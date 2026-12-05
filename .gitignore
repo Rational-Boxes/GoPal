@@ -1,0 +1,54 @@
+# --- Reference source (re-create with scripts/fetch-drupal-reference.sh) ---
+/drupal-latest/
+
+# --- Go build outputs ---
+/dist/
+/bin/
+*.so
+*.dylib
+*.dll
+*.exe
+*.test
+*.out
+*.prof
+coverage.*
+/go-implentation/**/vendor/
+go.work.sum
+
+# --- Gopal runtime data (sites, uploaded files, local settings) ---
+/go-implentation/sites/*/files/
+/go-implentation/sites/*/private/
+*.local.yaml
+*.local.yml
+gopal.settings.local.*
+
+# --- SQLite transient files (project-memory.db itself IS tracked) ---
+*.db-wal
+*.db-shm
+*.db-journal
+
+# --- Python tooling ---
+__pycache__/
+*.py[cod]
+.venv/
+
+# --- Node (conformance/Nightwatch tooling) ---
+node_modules/
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Editors / OS ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# --- Claude Code local settings ---
+.claude/settings.local.json
