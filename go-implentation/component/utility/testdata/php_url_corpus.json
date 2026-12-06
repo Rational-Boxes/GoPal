@@ -1,0 +1,528 @@
+{
+ "source": "PHP 8.4.28: parse_url(url) (false, or the parts) and filter_var(url, FILTER_VALIDATE_URL) !== FALSE",
+ "cases": [
+  {
+   "url": "http://example.com",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com"
+   },
+   "valid": true
+  },
+  {
+   "url": "https://example.com/path?q=1#frag",
+   "parse": {
+    "scheme": "https",
+    "host": "example.com",
+    "path": "/path",
+    "query": "q=1",
+    "fragment": "frag"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://example.com:8080/",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "port": 8080,
+    "path": "/"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://user:pass@example.com/",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "user": "user",
+    "pass": "pass",
+    "path": "/"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://user@example.com",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "user": "user"
+   },
+   "valid": true
+  },
+  {
+   "url": "example.com",
+   "parse": {
+    "path": "example.com"
+   },
+   "valid": false
+  },
+  {
+   "url": "example.com:80",
+   "parse": {
+    "host": "example.com",
+    "port": 80
+   },
+   "valid": false
+  },
+  {
+   "url": "example.com:80/path",
+   "parse": {
+    "host": "example.com",
+    "port": 80,
+    "path": "/path"
+   },
+   "valid": false
+  },
+  {
+   "url": "//example.com/path",
+   "parse": {
+    "host": "example.com",
+    "path": "/path"
+   },
+   "valid": false
+  },
+  {
+   "url": "/just/a/path",
+   "parse": {
+    "path": "/just/a/path"
+   },
+   "valid": false
+  },
+  {
+   "url": "?q=only",
+   "parse": {
+    "query": "q=only"
+   },
+   "valid": false
+  },
+  {
+   "url": "#frag",
+   "parse": {
+    "fragment": "frag"
+   },
+   "valid": false
+  },
+  {
+   "url": "mailto:someone@example.com",
+   "parse": {
+    "scheme": "mailto",
+    "path": "someone@example.com"
+   },
+   "valid": true
+  },
+  {
+   "url": "news:comp.lang",
+   "parse": {
+    "scheme": "news",
+    "path": "comp.lang"
+   },
+   "valid": true
+  },
+  {
+   "url": "file:///etc/passwd",
+   "parse": {
+    "scheme": "file",
+    "path": "/etc/passwd"
+   },
+   "valid": true
+  },
+  {
+   "url": "file:///c:/dir/file.txt",
+   "parse": {
+    "scheme": "file",
+    "path": "c:/dir/file.txt"
+   },
+   "valid": true
+  },
+  {
+   "url": "ftp://ftp.example.com/file",
+   "parse": {
+    "scheme": "ftp",
+    "host": "ftp.example.com",
+    "path": "/file"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://[::1]/",
+   "parse": {
+    "scheme": "http",
+    "host": "[::1]",
+    "path": "/"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://[::1]:8080/x",
+   "parse": {
+    "scheme": "http",
+    "host": "[::1]",
+    "port": 8080,
+    "path": "/x"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://[fe80::1%25eth0]/",
+   "parse": {
+    "scheme": "http",
+    "host": "[fe80::1%25eth0]",
+    "path": "/"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://[not-ipv6]/",
+   "parse": {
+    "scheme": "http",
+    "host": "[not-ipv6]",
+    "path": "/"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://",
+   "parse": false,
+   "valid": false
+  },
+  {
+   "url": "http:///path",
+   "parse": false,
+   "valid": false
+  },
+  {
+   "url": "http://:80",
+   "parse": false,
+   "valid": false
+  },
+  {
+   "url": "http://example.com:",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://example.com:99999",
+   "parse": false,
+   "valid": false
+  },
+  {
+   "url": "http://example.com:65535",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "port": 65535
+   },
+   "valid": true
+  },
+  {
+   "url": "http://example.com:123456",
+   "parse": false,
+   "valid": false
+  },
+  {
+   "url": "http://example.com:80abc",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "port": 80
+   },
+   "valid": true
+  },
+  {
+   "url": "http://-bad.com",
+   "parse": {
+    "scheme": "http",
+    "host": "-bad.com"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://bad-.com",
+   "parse": {
+    "scheme": "http",
+    "host": "bad-.com"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://a..b.com",
+   "parse": {
+    "scheme": "http",
+    "host": "a..b.com"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://example.com.",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com."
+   },
+   "valid": true
+  },
+  {
+   "url": "http://exa_mple.com",
+   "parse": {
+    "scheme": "http",
+    "host": "exa_mple.com"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+   "parse": {
+    "scheme": "http",
+    "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+   "parse": {
+    "scheme": "http",
+    "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://example.com/a b",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "path": "/a b"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://example.com/\u00e9",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "path": "/\u00e9"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://us%41r@example.com",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "user": "us%41r"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://us%4Gr@example.com",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "user": "us%4Gr"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://us er@example.com",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "user": "us er"
+   },
+   "valid": false
+  },
+  {
+   "url": "javascript:alert(1)",
+   "parse": {
+    "scheme": "javascript",
+    "path": "alert(1)"
+   },
+   "valid": false
+  },
+  {
+   "url": "javascript://x",
+   "parse": {
+    "scheme": "javascript",
+    "host": "x"
+   },
+   "valid": true
+  },
+  {
+   "url": "a:b",
+   "parse": {
+    "scheme": "a",
+    "path": "b"
+   },
+   "valid": false
+  },
+  {
+   "url": "1http://x",
+   "parse": {
+    "scheme": "1http",
+    "host": "x"
+   },
+   "valid": true
+  },
+  {
+   "url": "http:x",
+   "parse": {
+    "scheme": "http",
+    "path": "x"
+   },
+   "valid": false
+  },
+  {
+   "url": "http:/x",
+   "parse": {
+    "scheme": "http",
+    "path": "/x"
+   },
+   "valid": false
+  },
+  {
+   "url": "x:1234567",
+   "parse": {
+    "scheme": "x",
+    "path": "1234567"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://example.com?x",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "query": "x"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://example.com#x",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "fragment": "x"
+   },
+   "valid": true
+  },
+  {
+   "url": "HTTP://EXAMPLE.COM",
+   "parse": {
+    "scheme": "HTTP",
+    "host": "EXAMPLE.COM"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://localhost",
+   "parse": {
+    "scheme": "http",
+    "host": "localhost"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://127.0.0.1/",
+   "parse": {
+    "scheme": "http",
+    "host": "127.0.0.1",
+    "path": "/"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://example.com/path\ttab",
+   "parse": {
+    "scheme": "http",
+    "host": "example.com",
+    "path": "/path_tab"
+   },
+   "valid": false
+  },
+  {
+   "url": "",
+   "parse": {
+    "path": ""
+   },
+   "valid": false
+  },
+  {
+   "url": ":",
+   "parse": false,
+   "valid": false
+  },
+  {
+   "url": "::",
+   "parse": {
+    "path": "::"
+   },
+   "valid": false
+  },
+  {
+   "url": "http://u:p:q@h/",
+   "parse": {
+    "scheme": "http",
+    "host": "h",
+    "user": "u",
+    "pass": "p:q",
+    "path": "/"
+   },
+   "valid": true
+  },
+  {
+   "url": "http://a@b@c/",
+   "parse": {
+    "scheme": "http",
+    "host": "c",
+    "user": "a@b",
+    "path": "/"
+   },
+   "valid": false
+  },
+  {
+   "url": "www.example.com/path?x=y",
+   "parse": {
+    "path": "www.example.com/path",
+    "query": "x=y"
+   },
+   "valid": false
+  },
+  {
+   "url": "scheme+ext.v1-2://host",
+   "parse": {
+    "scheme": "scheme+ext.v1-2",
+    "host": "host"
+   },
+   "valid": true
+  },
+  {
+   "url": "s!ch://host",
+   "parse": {
+    "path": "s!ch://host"
+   },
+   "valid": false
+  },
+  {
+   "url": "s!ch:80",
+   "parse": {
+    "host": "s!ch",
+    "port": 80
+   },
+   "valid": false
+  },
+  {
+   "url": "/path:80",
+   "parse": false,
+   "valid": false
+  },
+  {
+   "url": "a/b:c",
+   "parse": {
+    "path": "a/b:c"
+   },
+   "valid": false
+  }
+ ]
+}
