@@ -42,6 +42,7 @@ type Connection struct {
 
 	client Client
 	schema Schema
+	pinned map[PinnedClient]struct{}
 
 	mu            sync.Mutex
 	driverClasses map[string]string

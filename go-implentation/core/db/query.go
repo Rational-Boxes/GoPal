@@ -116,8 +116,16 @@ func (c *Connection) SetClient(client Client) { c.client = client }
 // Client is getClientConnection().
 func (c *Connection) Client() Client { return c.client }
 
-// Close closes the client connection.
+// Close closes the client connection. Connections still held by unfinished transactions
+// are released first; their transactions are abandoned (rolled back by the server).
 func (c *Connection) Close() {
+	c.mu.Lock()
+	pinned := c.pinned
+	c.pinned = nil
+	c.mu.Unlock()
+	for p := range pinned {
+		p.Release()
+	}
 	if c.client != nil {
 		c.client.Close()
 	}
@@ -136,7 +144,7 @@ func (c *Connection) PrepareStatement(ctx context.Context, query string, opts Qu
 	if c.client == nil {
 		return nil, invalidQuery("The database connection has no client.")
 	}
-	cs, err := c.client.Prepare(ctx, query)
+	cs, err := c.clientFor(ctx).Prepare(ctx, query)
 	if err != nil {
 		return nil, handleStatementException(err, query)
 	}
@@ -162,6 +170,32 @@ func (s *Statement) Execute(ctx context.Context, args *phparray.Array) error {
 // Query is query(): arguments with a trailing "[]" are expanded, the query is prepared
 // and run, and the statement holds the rows. args may be nil.
 func (c *Connection) Query(ctx context.Context, query string, args *phparray.Array, opts *QueryOptions) (*Statement, error) {
+	// pgsql's query(): in a transaction each statement gets a savepoint, so a failing one
+	// does not abort the transaction.
+	if sp, ok := c.driver.(StatementSavepointer); ok && sp.SavepointPerStatement() && c.InTransaction(ctx) {
+		if m := c.TransactionManager(ctx); !m.Has("mimic_implicit_commit") && !isSavepointStatement(query) {
+			ctx, savepoint, err := c.StartTransaction(ctx, "mimic_implicit_commit")
+			if err != nil {
+				return nil, err
+			}
+			st, err := c.query(ctx, query, args, opts)
+			if err != nil {
+				if rerr := savepoint.Rollback(); rerr != nil {
+					return nil, rerr
+				}
+				_ = savepoint.Close()
+				return nil, err
+			}
+			if err := savepoint.CommitOrRelease(); err != nil {
+				return nil, err
+			}
+			return st, savepoint.Close()
+		}
+	}
+	return c.query(ctx, query, args, opts)
+}
+
+func (c *Connection) query(ctx context.Context, query string, args *phparray.Array, opts *QueryOptions) (*Statement, error) {
 	if args == nil {
 		args = phparray.New()
 	} else {

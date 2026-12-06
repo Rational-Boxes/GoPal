@@ -122,16 +122,75 @@ func (c *Client) Close() { c.pool.Close() }
 
 // Prepare is PDO::prepare() with emulated prepares: the SQL is only scanned.
 func (c *Client) Prepare(_ context.Context, sql string) (db.ClientStatement, error) {
+	return newStatement(c, sql)
+}
+
+// exec runs SQL on a pooled connection.
+func (c *Client) exec(ctx context.Context, sql string) ([]*pgconn.Result, error) {
+	conn, err := c.pool.Acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Release()
+	return conn.Conn().PgConn().Exec(ctx, sql).ReadAll()
+}
+
+// Pin holds one pooled connection for a transaction.
+func (c *Client) Pin(ctx context.Context) (db.PinnedClient, error) {
+	conn, err := c.pool.Acquire(ctx)
+	if err != nil {
+		return nil, clientError(err)
+	}
+	return &pinned{conn: conn}, nil
+}
+
+// pinned is a connection held for a transaction: PDO's beginTransaction(), commit() and
+// rollBack() are BEGIN, COMMIT and ROLLBACK on it.
+type pinned struct {
+	conn *pgxpool.Conn
+}
+
+func (p *pinned) Prepare(_ context.Context, sql string) (db.ClientStatement, error) {
+	return newStatement(p, sql)
+}
+
+func (p *pinned) exec(ctx context.Context, sql string) ([]*pgconn.Result, error) {
+	return p.conn.Conn().PgConn().Exec(ctx, sql).ReadAll()
+}
+
+func (p *pinned) run(ctx context.Context, sql string) error {
+	if _, err := p.exec(ctx, sql); err != nil {
+		return clientError(err)
+	}
+	return nil
+}
+
+func (p *pinned) Begin(ctx context.Context) error    { return p.run(ctx, "BEGIN") }
+func (p *pinned) Commit(ctx context.Context) error   { return p.run(ctx, "COMMIT") }
+func (p *pinned) Rollback(ctx context.Context) error { return p.run(ctx, "ROLLBACK") }
+
+// Release returns the connection to the pool; pgxpool closes one left in a transaction.
+func (p *pinned) Release() { p.conn.Release() }
+
+// Close is Release, for db.Client.
+func (p *pinned) Close() { p.Release() }
+
+// executor runs SQL with the simple query protocol.
+type executor interface {
+	exec(ctx context.Context, sql string) ([]*pgconn.Result, error)
+}
+
+type statement struct {
+	on       executor
+	prepared *prepared
+}
+
+func newStatement(on executor, sql string) (db.ClientStatement, error) {
 	p, err := prepare(sql)
 	if err != nil {
 		return nil, err
 	}
-	return &statement{client: c, prepared: p}, nil
-}
-
-type statement struct {
-	client   *Client
-	prepared *prepared
+	return &statement{on: on, prepared: p}, nil
 }
 
 // Execute binds the arguments into the SQL and runs it with the simple query protocol;
@@ -141,12 +200,7 @@ func (s *statement) Execute(ctx context.Context, args *phparray.Array) (*db.Resu
 	if err != nil {
 		return nil, err
 	}
-	conn, err := s.client.pool.Acquire(ctx)
-	if err != nil {
-		return nil, clientError(err)
-	}
-	defer conn.Release()
-	results, err := conn.Conn().PgConn().Exec(ctx, sql).ReadAll()
+	results, err := s.on.exec(ctx, sql)
 	if err != nil {
 		return nil, clientError(err)
 	}

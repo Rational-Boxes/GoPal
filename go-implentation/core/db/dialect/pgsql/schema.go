@@ -71,10 +71,33 @@ func (s *Schema) exists(ctx context.Context, sql string, args *phparray.Array) (
 	return ok && phparray.ToBool(v), err
 }
 
-// executeDdl is executeDdlStatement(); PostgreSQL supports transactional DDL.
+// executeDdl is executeDdlStatement().
 func (s *Schema) executeDdl(ctx context.Context, sql string) error {
-	_, err := s.query(ctx, sql, nil)
-	return err
+	return s.conn.ExecuteDDLStatement(ctx, sql, nil, nil)
+}
+
+// implicitCommit runs query in a "mimic_implicit_commit" savepoint when ctx is in a
+// transaction, as queryTableInformation() and queryFieldInformation() do.
+func (s *Schema) implicitCommit(ctx context.Context, query func(ctx context.Context) (*db.Statement, error)) (*db.Statement, error) {
+	if !s.conn.InTransaction(ctx) {
+		return query(ctx)
+	}
+	ctx, savepoint, err := s.conn.StartTransaction(ctx, "mimic_implicit_commit")
+	if err != nil {
+		return nil, err
+	}
+	st, err := query(ctx)
+	if err != nil {
+		if rerr := savepoint.Rollback(); rerr != nil {
+			return nil, rerr
+		}
+		_ = savepoint.Close()
+		return nil, err
+	}
+	if err := savepoint.CommitOrRelease(); err != nil {
+		return nil, err
+	}
+	return st, savepoint.Close()
 }
 
 // hashBase64 is hashBase64(): base64 of the SHA-256 with "+" and "/" as "_" and no "=".
@@ -141,7 +164,8 @@ func (s *Schema) QueryTableInformation(ctx context.Context, table string) (*Tabl
 		return info, nil
 	}
 	info = &TableInformation{BlobFields: map[string]bool{}}
-	st, err := s.query(ctx, `SELECT pg_attribute.attname AS column_name, format_type(pg_attribute.atttypid, pg_attribute.atttypmod) AS data_type, pg_get_expr(pg_attrdef.adbin, pg_attribute.attrelid) AS column_default
+	st, err := s.implicitCommit(ctx, func(ctx context.Context) (*db.Statement, error) {
+		return s.query(ctx, `SELECT pg_attribute.attname AS column_name, format_type(pg_attribute.atttypid, pg_attribute.atttypmod) AS data_type, pg_get_expr(pg_attrdef.adbin, pg_attribute.attrelid) AS column_default
 FROM pg_attribute
 LEFT JOIN pg_attrdef ON pg_attrdef.adrelid = pg_attribute.attrelid AND pg_attrdef.adnum = pg_attribute.attnum
 WHERE pg_attribute.attnum > 0
@@ -149,6 +173,7 @@ AND NOT pg_attribute.attisdropped
 AND pg_attribute.attrelid = :key::regclass
 AND (format_type(pg_attribute.atttypid, pg_attribute.atttypmod) = 'bytea'
 OR pg_get_expr(pg_attrdef.adbin, pg_attribute.attrelid) LIKE 'nextval%')`, phparray.Of(":key", quotedKey))
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -205,8 +230,10 @@ func (s *Schema) QueryFieldInformation(ctx context.Context, table, field, constr
 		constraintType = "c"
 	}
 	schema, name := s.prefixInfo(table, true)
-	st, err := s.query(ctx, "SELECT conname FROM pg_class cl INNER JOIN pg_constraint co ON co.conrelid = cl.oid INNER JOIN pg_attribute attr ON attr.attrelid = cl.oid AND attr.attnum = ANY (co.conkey) INNER JOIN pg_namespace ns ON cl.relnamespace = ns.oid WHERE co.contype = :constraint_type AND ns.nspname = :schema AND cl.relname = :table AND attr.attname = :column",
-		phparray.Of(":constraint_type", constraintType, ":schema", schema, ":table", name, ":column", field))
+	st, err := s.implicitCommit(ctx, func(ctx context.Context) (*db.Statement, error) {
+		return s.query(ctx, "SELECT conname FROM pg_class cl INNER JOIN pg_constraint co ON co.conrelid = cl.oid INNER JOIN pg_attribute attr ON attr.attrelid = cl.oid AND attr.attnum = ANY (co.conkey) INNER JOIN pg_namespace ns ON cl.relnamespace = ns.oid WHERE co.contype = :constraint_type AND ns.nspname = :schema AND cl.relname = :table AND attr.attname = :column",
+			phparray.Of(":constraint_type", constraintType, ":schema", schema, ":table", name, ":column", field))
+	})
 	if err != nil {
 		return nil, err
 	}

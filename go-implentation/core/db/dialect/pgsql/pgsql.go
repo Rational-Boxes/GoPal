@@ -13,13 +13,23 @@ import (
 type Dialect struct{}
 
 var (
-	_ db.Dialect       = Dialect{}
-	_ db.SelectDialect = Dialect{}
-	_ db.Driver        = Dialect{}
+	_ db.Dialect              = Dialect{}
+	_ db.SelectDialect        = Dialect{}
+	_ db.Driver               = Dialect{}
+	_ db.TransactionalDDL     = Dialect{}
+	_ db.StatementSavepointer = Dialect{}
+	_ db.TransactionClient    = (*Client)(nil)
 )
 
 // Name is driver().
 func (Dialect) Name() string { return "pgsql" }
+
+// SupportsTransactionalDDL is TRUE for PostgreSQL.
+func (Dialect) SupportsTransactionalDDL() bool { return true }
+
+// SavepointPerStatement: pgsql's query() runs each statement of a transaction in a
+// "mimic_implicit_commit" savepoint.
+func (Dialect) SavepointPerStatement() bool { return true }
 
 // DatabaseType is databaseType().
 func (Dialect) DatabaseType() string { return "pgsql" }

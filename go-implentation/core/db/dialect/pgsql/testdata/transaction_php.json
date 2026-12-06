@@ -1,0 +1,6440 @@
+{
+ "scenarios": {
+  "RollbackRoot": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "rollback",
+    "t"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "unset",
+    "t"
+   ]
+  ],
+  "RollbackRootAfterSavepointRollback": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "start",
+    "s",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "Roger"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "rollback",
+    "s"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "rollback",
+    "t"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "unset",
+    "s"
+   ],
+   [
+    "unset",
+    "t"
+   ]
+  ],
+  "RollbackRootWithActiveSavepoint": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "start",
+    "s",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "Roger"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "rollback",
+    "t"
+   ],
+   [
+    "dump"
+   ],
+   [
+    "unset",
+    "s"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "in"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "Roger"
+   ]
+  ],
+  "RollbackSavepoint": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "start",
+    "s",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "Roger"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "rollback",
+    "s"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "Syd"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "present",
+    "Syd"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "unset",
+    "s"
+   ]
+  ],
+  "RollbackTwiceSameSavepoint": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "start",
+    "s",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "Roger"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "rollback",
+    "s"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "insert",
+    "Syd"
+   ],
+   [
+    "rollback",
+    "s"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "present",
+    "Syd"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "unset",
+    "s"
+   ],
+   [
+    "unset",
+    "t"
+   ]
+  ],
+  "RollbackSavepointWithLaterSavepoint": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "start",
+    "s",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "Roger"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "start",
+    "s2",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "Syd"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "present",
+    "Syd"
+   ],
+   [
+    "rollback",
+    "s"
+   ],
+   [
+    "unset",
+    "s2"
+   ],
+   [
+    "unset",
+    "s"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "present",
+    "Syd"
+   ]
+  ],
+  "CommittedTransaction": [
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "o",
+    ""
+   ],
+   [
+    "insert",
+    "DavidA"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "i",
+    ""
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "DanielA"
+   ],
+   [
+    "in"
+   ],
+   [
+    "unset",
+    "i"
+   ],
+   [
+    "in"
+   ],
+   [
+    "unset",
+    "o"
+   ],
+   [
+    "query",
+    "SELECT [age] FROM {test} WHERE [name] = :name",
+    {
+     ":name": "DavidA"
+    }
+   ],
+   [
+    "query",
+    "SELECT [age] FROM {test} WHERE [name] = :name",
+    {
+     ":name": "DanielA"
+    }
+   ]
+  ],
+  "CommittedTransactionRollback": [
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "o",
+    ""
+   ],
+   [
+    "insert",
+    "DavidB"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "i",
+    ""
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "DanielB"
+   ],
+   [
+    "in"
+   ],
+   [
+    "rollback",
+    "i"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "unset",
+    "i"
+   ],
+   [
+    "in"
+   ],
+   [
+    "rollback",
+    "o"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "unset",
+    "o"
+   ],
+   [
+    "present",
+    "DavidB"
+   ],
+   [
+    "present",
+    "DanielB"
+   ]
+  ],
+  "CommittedTransactionDdl": [
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "o",
+    ""
+   ],
+   [
+    "insert",
+    "DavidC"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "i",
+    ""
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "DanielC"
+   ],
+   [
+    "in"
+   ],
+   [
+    "ddl",
+    "database_test_1"
+   ],
+   [
+    "in"
+   ],
+   [
+    "unset",
+    "i"
+   ],
+   [
+    "in"
+   ],
+   [
+    "unset",
+    "o"
+   ],
+   [
+    "present",
+    "DavidC"
+   ],
+   [
+    "present",
+    "DanielC"
+   ],
+   [
+    "exists",
+    "database_test_1"
+   ]
+  ],
+  "TransactionWithDdlStatement": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "ddl",
+    "database_test_1"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "truncate"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "ddl",
+    "database_test_2"
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "truncate"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t2",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "ddl",
+    "database_test_3"
+   ],
+   [
+    "unset",
+    "t2"
+   ],
+   [
+    "start",
+    "t3",
+    ""
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "unset",
+    "t3"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "truncate"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t2",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "ddl",
+    "database_test_4"
+   ],
+   [
+    "unset",
+    "t2"
+   ],
+   [
+    "start",
+    "t3",
+    ""
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "rollback",
+    "t3"
+   ],
+   [
+    "unset",
+    "t3"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "truncate"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "ddl",
+    "database_test_5"
+   ],
+   [
+    "rollback",
+    "t"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "exists",
+    "database_test_5"
+   ],
+   [
+    "truncate"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t2",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "ddl",
+    "database_test_6"
+   ],
+   [
+    "unset",
+    "t2"
+   ],
+   [
+    "start",
+    "t3",
+    ""
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "unset",
+    "t3"
+   ],
+   [
+    "rollback",
+    "t"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "exists",
+    "database_test_6"
+   ]
+  ],
+  "TransactionStacking": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "outer"
+   ],
+   [
+    "start",
+    "t2",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "inner"
+   ],
+   [
+    "unset",
+    "t2"
+   ],
+   [
+    "in"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "in"
+   ],
+   [
+    "present",
+    "outer"
+   ],
+   [
+    "present",
+    "inner"
+   ],
+   [
+    "truncate"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "outer"
+   ],
+   [
+    "start",
+    "t2",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "inner"
+   ],
+   [
+    "rollback",
+    "t2"
+   ],
+   [
+    "unset",
+    "t2"
+   ],
+   [
+    "in"
+   ],
+   [
+    "insert",
+    "outer-after-inner-rollback"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "in"
+   ],
+   [
+    "present",
+    "outer"
+   ],
+   [
+    "present",
+    "inner"
+   ],
+   [
+    "present",
+    "outer-after-inner-rollback"
+   ]
+  ],
+  "QueryFailureInTransaction": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    "test_transaction"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "dropTable",
+    "test"
+   ],
+   [
+    "query",
+    "SELECT [age] FROM {test} WHERE [name] = 'David'",
+    {}
+   ],
+   [
+    "query",
+    "SELECT test.name AS name FROM {test} test",
+    {}
+   ],
+   [
+    "query",
+    "INSERT INTO {test} ([name], [age]) VALUES ('David', 24)",
+    {}
+   ],
+   [
+    "query",
+    "UPDATE {test} SET [name] = 'Tiffany' WHERE [id] = 1",
+    {}
+   ],
+   [
+    "query",
+    "DELETE FROM {test} WHERE [id] = 1",
+    {}
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "dump"
+   ],
+   [
+    "installTest"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "query",
+    "SELECT [age] FROM {test} WHERE [name] = :name",
+    {
+     ":name": "David"
+    }
+   ],
+   [
+    "in"
+   ]
+  ],
+  "ReleaseIntermediateSavepoint": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "start",
+    "s1",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "s2",
+    ""
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "s3",
+    ""
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "s4",
+    ""
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "unset",
+    "s2"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "dump"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "unset",
+    "s1"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "in"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "unset",
+    "s3"
+   ],
+   [
+    "unset",
+    "s4"
+   ],
+   [
+    "depth"
+   ]
+  ],
+  "CommitWithActiveSavepoint": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "start",
+    "s1",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "s2",
+    ""
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "in"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "unset",
+    "s2"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "in"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "unset",
+    "s1"
+   ]
+  ],
+  "TransactionName": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "s1",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "x",
+    "savepoint_1"
+   ],
+   [
+    "start",
+    "y",
+    "drupal_transaction"
+   ],
+   [
+    "start",
+    "z",
+    "named"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "dump"
+   ],
+   [
+    "unset",
+    "z"
+   ],
+   [
+    "unset",
+    "s1"
+   ],
+   [
+    "unset",
+    "t"
+   ]
+  ],
+  "CallbackWithoutTransaction": [
+   [
+    "callback"
+   ]
+  ],
+  "CallbackOnCommit": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "callback"
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "rtcCommit"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "present",
+    "rtcCommit"
+   ]
+  ],
+  "CallbackAfterRollbackAndDestruction": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "callback"
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "action"
+   ],
+   [
+    "rollback",
+    "t"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "rtcCommit"
+   ],
+   [
+    "present",
+    "rtcRollback"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "rtcCommit"
+   ],
+   [
+    "present",
+    "rtcRollback"
+   ],
+   [
+    "present",
+    "row"
+   ]
+  ],
+  "CallbackAfterDdlAndDestruction": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "callback"
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "action"
+   ],
+   [
+    "dropTable",
+    "test_people"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "rtcCommit"
+   ],
+   [
+    "present",
+    "rtcRollback"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "rtcCommit"
+   ],
+   [
+    "present",
+    "rtcRollback"
+   ],
+   [
+    "present",
+    "row"
+   ]
+  ],
+  "CallbackAfterDdlAndRollback": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "callback"
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "action"
+   ],
+   [
+    "dropTable",
+    "test_people"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "rtcCommit"
+   ],
+   [
+    "present",
+    "rtcRollback"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "rollback",
+    "t"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "rtcCommit"
+   ],
+   [
+    "present",
+    "rtcRollback"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "rtcCommit"
+   ],
+   [
+    "present",
+    "rtcRollback"
+   ],
+   [
+    "present",
+    "row"
+   ],
+   [
+    "exists",
+    "test_people"
+   ]
+  ],
+  "CommitOrReleaseNested": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "start",
+    "s",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "Roger"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "commit",
+    "s"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "dump"
+   ],
+   [
+    "commit",
+    "s"
+   ],
+   [
+    "commit",
+    "t"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "in"
+   ],
+   [
+    "state"
+   ],
+   [
+    "commit",
+    "t"
+   ],
+   [
+    "rollback",
+    "t"
+   ],
+   [
+    "unset",
+    "s"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "Roger"
+   ],
+   [
+    "state"
+   ]
+  ],
+  "CommitIntermediateOutOfOrder": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "start",
+    "s1",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "s2",
+    ""
+   ],
+   [
+    "commit",
+    "s1"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "dump"
+   ],
+   [
+    "commit",
+    "s2"
+   ],
+   [
+    "unset",
+    "s2"
+   ],
+   [
+    "unset",
+    "s1"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "in"
+   ]
+  ],
+  "NewRootBeforeOldUnset": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "callback"
+   ],
+   [
+    "rollback",
+    "t"
+   ],
+   [
+    "start",
+    "t2",
+    ""
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "second"
+   ],
+   [
+    "unset",
+    "t2"
+   ],
+   [
+    "action"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "second"
+   ],
+   [
+    "present",
+    "rtcRollback"
+   ],
+   [
+    "present",
+    "rtcCommit"
+   ],
+   [
+    "state"
+   ]
+  ],
+  "CallbackInSavepointThenRootCommit": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "s",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "callback"
+   ],
+   [
+    "rollback",
+    "s"
+   ],
+   [
+    "action"
+   ],
+   [
+    "unset",
+    "s"
+   ],
+   [
+    "action"
+   ],
+   [
+    "commit",
+    "t"
+   ],
+   [
+    "action"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "rtcCommit"
+   ]
+  ],
+  "FailedStatementKeepsTransaction": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "query",
+    "SELECT * FROM {missing_table}",
+    {}
+   ],
+   [
+    "insert",
+    "Syd"
+   ],
+   [
+    "insert",
+    "Syd"
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "dump"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "Syd"
+   ]
+  ],
+  "CommitAllNested": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "insert",
+    "David"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "start",
+    "s1",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "s2",
+    ""
+   ],
+   [
+    "callback"
+   ],
+   [
+    "insert",
+    "row"
+   ],
+   [
+    "commitAll"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "in"
+   ],
+   [
+    "state"
+   ],
+   [
+    "action"
+   ],
+   [
+    "unset",
+    "s2"
+   ],
+   [
+    "unset",
+    "s1"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "action"
+   ],
+   [
+    "present",
+    "David"
+   ],
+   [
+    "present",
+    "row"
+   ]
+  ],
+  "DdlRollbackInSavepoint": [
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "t",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "start",
+    "s",
+    ""
+   ],
+   [
+    "in"
+   ],
+   [
+    "depth"
+   ],
+   [
+    "ddl",
+    "database_test_7"
+   ],
+   [
+    "rollback",
+    "s"
+   ],
+   [
+    "exists",
+    "database_test_7"
+   ],
+   [
+    "unset",
+    "s"
+   ],
+   [
+    "unset",
+    "t"
+   ],
+   [
+    "exists",
+    "database_test_7"
+   ]
+  ]
+ },
+ "results": {
+  "RollbackRoot": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "rollback",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "RollbackRootAfterSavepointRollback": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "start",
+     "s",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "insert",
+     "Roger"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "rollback",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "rollback",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "unset",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "RollbackRootWithActiveSavepoint": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "start",
+     "s",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "insert",
+     "Roger"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "rollback",
+     "t"
+    ],
+    "e": "TransactionOutOfOrderException",
+    "m": "Error attempting rollback of #1\\drupal_transaction. Active stack: #1\\drupal_transaction > #2\\savepoint_1"
+   },
+   {
+    "op": [
+     "dump"
+    ],
+    "v": "#1\\drupal_transaction > #2\\savepoint_1"
+   },
+   {
+    "op": [
+     "unset",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "RollbackSavepoint": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "start",
+     "s",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "insert",
+     "Roger"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "rollback",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "Syd"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "Syd"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "unset",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "RollbackTwiceSameSavepoint": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "start",
+     "s",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "insert",
+     "Roger"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "rollback",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "insert",
+     "Syd"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "rollback",
+     "s"
+    ],
+    "e": "TransactionOutOfOrderException",
+    "m": "Error attempting rollback of #1\\savepoint_1. Active stack: #2\\drupal_transaction"
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "Syd"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "unset",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "RollbackSavepointWithLaterSavepoint": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "start",
+     "s",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "insert",
+     "Roger"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "start",
+     "s2",
+     ""
+    ],
+    "v": "savepoint_2"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 3
+   },
+   {
+    "op": [
+     "insert",
+     "Syd"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Syd"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "rollback",
+     "s"
+    ],
+    "e": "TransactionOutOfOrderException",
+    "m": "Error attempting rollback of #1\\savepoint_1. Active stack: #2\\drupal_transaction > #1\\savepoint_1 > #3\\savepoint_2"
+   },
+   {
+    "op": [
+     "unset",
+     "s2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Syd"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CommittedTransaction": [
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "o",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "insert",
+     "DavidA"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "start",
+     "i",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "insert",
+     "DanielA"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "unset",
+     "i"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "unset",
+     "o"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "query",
+     "SELECT [age] FROM {test} WHERE [name] = :name",
+     {
+      ":name": "DavidA"
+     }
+    ],
+    "v": "0"
+   },
+   {
+    "op": [
+     "query",
+     "SELECT [age] FROM {test} WHERE [name] = :name",
+     {
+      ":name": "DanielA"
+     }
+    ],
+    "v": "0"
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CommittedTransactionRollback": [
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "o",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "insert",
+     "DavidB"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "start",
+     "i",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "insert",
+     "DanielB"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "rollback",
+     "i"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "unset",
+     "i"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "rollback",
+     "o"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "unset",
+     "o"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "DavidB"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "DanielB"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CommittedTransactionDdl": [
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "o",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "insert",
+     "DavidC"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "start",
+     "i",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "insert",
+     "DanielC"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "ddl",
+     "database_test_1"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "unset",
+     "i"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "unset",
+     "o"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "DavidC"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "DanielC"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "exists",
+     "database_test_1"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "TransactionWithDdlStatement": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "ddl",
+     "database_test_1"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "truncate"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "ddl",
+     "database_test_2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "truncate"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "start",
+     "t2",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "ddl",
+     "database_test_3"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "start",
+     "t3",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t3"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "truncate"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "start",
+     "t2",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "ddl",
+     "database_test_4"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "start",
+     "t3",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "rollback",
+     "t3"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t3"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "truncate"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "ddl",
+     "database_test_5"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "rollback",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "exists",
+     "database_test_5"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "truncate"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "start",
+     "t2",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "ddl",
+     "database_test_6"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "start",
+     "t3",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t3"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "rollback",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "exists",
+     "database_test_6"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "TransactionStacking": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "outer"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "start",
+     "t2",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "insert",
+     "inner"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "outer"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "inner"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "truncate"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "outer"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "start",
+     "t2",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "insert",
+     "inner"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "rollback",
+     "t2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "insert",
+     "outer-after-inner-rollback"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "outer"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "inner"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "outer-after-inner-rollback"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "QueryFailureInTransaction": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     "test_transaction"
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "dropTable",
+     "test"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "query",
+     "SELECT [age] FROM {test} WHERE [name] = 'David'",
+     []
+    ],
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"gopaltx_test\" does not exist\nLINE 1: SELECT \"age\" FROM \"gopaltx_test\" WHERE \"name\" = 'David'\n                          ^: SELECT \"age\" FROM \"gopaltx_test\" WHERE \"name\" = 'David'; Array\n(\n)\n"
+   },
+   {
+    "op": [
+     "query",
+     "SELECT test.name AS name FROM {test} test",
+     []
+    ],
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"gopaltx_test\" does not exist\nLINE 1: SELECT test.name AS name FROM \"gopaltx_test\" test\n                                      ^: SELECT test.name AS name FROM \"gopaltx_test\" test; Array\n(\n)\n"
+   },
+   {
+    "op": [
+     "query",
+     "INSERT INTO {test} ([name], [age]) VALUES ('David', 24)",
+     []
+    ],
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"gopaltx_test\" does not exist\nLINE 1: INSERT INTO \"gopaltx_test\" (\"name\", \"age\") VALUES ('David', ...\n                    ^: INSERT INTO \"gopaltx_test\" (\"name\", \"age\") VALUES ('David', 24); Array\n(\n)\n"
+   },
+   {
+    "op": [
+     "query",
+     "UPDATE {test} SET [name] = 'Tiffany' WHERE [id] = 1",
+     []
+    ],
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"gopaltx_test\" does not exist\nLINE 1: UPDATE \"gopaltx_test\" SET \"name\" = 'Tiffany' WHERE \"id\" = 1\n               ^: UPDATE \"gopaltx_test\" SET \"name\" = 'Tiffany' WHERE \"id\" = 1; Array\n(\n)\n"
+   },
+   {
+    "op": [
+     "query",
+     "DELETE FROM {test} WHERE [id] = 1",
+     []
+    ],
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"gopaltx_test\" does not exist\nLINE 1: DELETE FROM \"gopaltx_test\" WHERE \"id\" = 1\n                    ^: DELETE FROM \"gopaltx_test\" WHERE \"id\" = 1; Array\n(\n)\n"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "dump"
+    ],
+    "v": "#1\\drupal_transaction"
+   },
+   {
+    "op": [
+     "installTest"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "query",
+     "SELECT [age] FROM {test} WHERE [name] = :name",
+     {
+      ":name": "David"
+     }
+    ],
+    "v": "0"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "ReleaseIntermediateSavepoint": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "start",
+     "s1",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "start",
+     "s2",
+     ""
+    ],
+    "v": "savepoint_2"
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 3
+   },
+   {
+    "op": [
+     "start",
+     "s3",
+     ""
+    ],
+    "v": "savepoint_3"
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 4
+   },
+   {
+    "op": [
+     "start",
+     "s4",
+     ""
+    ],
+    "v": "savepoint_4"
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 5
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "s2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "dump"
+    ],
+    "v": "#1\\drupal_transaction > #2\\savepoint_1"
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "unset",
+     "s1"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "unset",
+     "s3"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "s4"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CommitWithActiveSavepoint": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "start",
+     "s1",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "start",
+     "s2",
+     ""
+    ],
+    "v": "savepoint_2"
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 3
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "unset",
+     "s2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "unset",
+     "s1"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "TransactionName": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "start",
+     "s1",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "start",
+     "x",
+     "savepoint_1"
+    ],
+    "e": "TransactionNameNonUniqueException",
+    "m": "A transaction named savepoint_1 is already in use. Active stack: #1\\drupal_transaction > #2\\savepoint_1"
+   },
+   {
+    "op": [
+     "start",
+     "y",
+     "drupal_transaction"
+    ],
+    "e": "TransactionNameNonUniqueException",
+    "m": "A transaction named drupal_transaction is already in use. Active stack: #1\\drupal_transaction > #2\\savepoint_1"
+   },
+   {
+    "op": [
+     "start",
+     "z",
+     "named"
+    ],
+    "v": "named"
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 3
+   },
+   {
+    "op": [
+     "dump"
+    ],
+    "v": "#1\\drupal_transaction > #2\\savepoint_1 > #3\\named"
+   },
+   {
+    "op": [
+     "unset",
+     "z"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "s1"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CallbackWithoutTransaction": [
+   {
+    "op": [
+     "callback"
+    ],
+    "e": "LogicException",
+    "m": "Root transaction end callbacks can only be added when there is an active transaction."
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CallbackOnCommit": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "callback"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "rtcCommit"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": "rtcCommit"
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "rtcCommit"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CallbackAfterRollbackAndDestruction": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "callback"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "rollback",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "rtcCommit"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "rtcRollback"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": "rtcRollback"
+   },
+   {
+    "op": [
+     "present",
+     "rtcCommit"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "rtcRollback"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CallbackAfterDdlAndDestruction": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "callback"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "dropTable",
+     "test_people"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "rtcCommit"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "rtcRollback"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": "rtcCommit"
+   },
+   {
+    "op": [
+     "present",
+     "rtcCommit"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "rtcRollback"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CallbackAfterDdlAndRollback": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "callback"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "dropTable",
+     "test_people"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "rtcCommit"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "rtcRollback"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "rollback",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "rtcCommit"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "rtcRollback"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": "rtcRollback"
+   },
+   {
+    "op": [
+     "present",
+     "rtcCommit"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "rtcRollback"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "exists",
+     "test_people"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CommitOrReleaseNested": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "start",
+     "s",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "insert",
+     "Roger"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "commit",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "dump"
+    ],
+    "v": "#1\\drupal_transaction"
+   },
+   {
+    "op": [
+     "commit",
+     "s"
+    ],
+    "e": "TransactionOutOfOrderException",
+    "m": "Error attempting commit of #2\\savepoint_1. Active stack: #1\\drupal_transaction"
+   },
+   {
+    "op": [
+     "commit",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "state"
+    ],
+    "v": "Committed"
+   },
+   {
+    "op": [
+     "commit",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "rollback",
+     "t"
+    ],
+    "e": "TransactionOutOfOrderException",
+    "m": "Error attempting rollback of #1\\drupal_transaction. Active stack: *** empty ***"
+   },
+   {
+    "op": [
+     "unset",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Roger"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "state"
+    ],
+    "v": "Committed"
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CommitIntermediateOutOfOrder": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "start",
+     "s1",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "start",
+     "s2",
+     ""
+    ],
+    "v": "savepoint_2"
+   },
+   {
+    "op": [
+     "commit",
+     "s1"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "dump"
+    ],
+    "v": "#1\\drupal_transaction"
+   },
+   {
+    "op": [
+     "commit",
+     "s2"
+    ],
+    "e": "TransactionOutOfOrderException",
+    "m": "Error attempting commit of #2\\savepoint_2. Active stack: #1\\drupal_transaction"
+   },
+   {
+    "op": [
+     "unset",
+     "s2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "s1"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "NewRootBeforeOldUnset": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "callback"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "rollback",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "start",
+     "t2",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "second"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": "rtcCommit"
+   },
+   {
+    "op": [
+     "present",
+     "second"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "rtcRollback"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "present",
+     "rtcCommit"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "state"
+    ],
+    "v": "Committed"
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CallbackInSavepointThenRootCommit": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "start",
+     "s",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "callback"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "rollback",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "commit",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": "rtcCommit"
+   },
+   {
+    "op": [
+     "present",
+     "rtcCommit"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "FailedStatementKeepsTransaction": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "query",
+     "SELECT * FROM {missing_table}",
+     []
+    ],
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"gopaltx_missing_table\" does not exist\nLINE 1: SELECT * FROM \"gopaltx_missing_table\"\n                      ^: SELECT * FROM \"gopaltx_missing_table\"; Array\n(\n)\n"
+   },
+   {
+    "op": [
+     "insert",
+     "Syd"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "insert",
+     "Syd"
+    ],
+    "e": "IntegrityConstraintViolationException",
+    "m": "SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value violates unique constraint \"gopaltx_test__name__key\"\nDETAIL:  Key (name)=(Syd) already exists.: INSERT INTO \"gopaltx_test\" (\"name\") VALUES (:db_insert_placeholder_0) RETURNING id; Array\n(\n)\n"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "dump"
+    ],
+    "v": "#1\\drupal_transaction"
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "Syd"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "CommitAllNested": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "insert",
+     "David"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "start",
+     "s1",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "start",
+     "s2",
+     ""
+    ],
+    "v": "savepoint_2"
+   },
+   {
+    "op": [
+     "callback"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "insert",
+     "row"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "commitAll"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "state"
+    ],
+    "v": "Committed"
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": "rtcCommit"
+   },
+   {
+    "op": [
+     "unset",
+     "s2"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "s1"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "action"
+    ],
+    "v": "rtcCommit"
+   },
+   {
+    "op": [
+     "present",
+     "David"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "present",
+     "row"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ],
+  "DdlRollbackInSavepoint": [
+   {
+    "op": [
+     "in"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 0
+   },
+   {
+    "op": [
+     "start",
+     "t",
+     ""
+    ],
+    "v": "drupal_transaction"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 1
+   },
+   {
+    "op": [
+     "start",
+     "s",
+     ""
+    ],
+    "v": "savepoint_1"
+   },
+   {
+    "op": [
+     "in"
+    ],
+    "v": true
+   },
+   {
+    "op": [
+     "depth"
+    ],
+    "v": 2
+   },
+   {
+    "op": [
+     "ddl",
+     "database_test_7"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "rollback",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "exists",
+     "database_test_7"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "unset",
+     "s"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "unset",
+     "t"
+    ],
+    "v": null
+   },
+   {
+    "op": [
+     "exists",
+     "database_test_7"
+    ],
+    "v": false
+   },
+   {
+    "op": [
+     "end"
+    ],
+    "v": 0
+   }
+  ]
+ }
+}
