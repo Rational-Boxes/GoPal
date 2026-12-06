@@ -1,0 +1,956 @@
+{
+ "modules": [
+  "a",
+  "b",
+  "c",
+  "d"
+ ],
+ "scenarios": [
+  {
+   "name": "single type keeps the collector's order",
+   "types": [
+    "x"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::b1": "b",
+     "Rec::a1": "a",
+     "Rec::b2": "b",
+     "Rec::zz": "zz"
+    }
+   },
+   "result": {
+    "calls": [
+     "b1",
+     "a1",
+     "b2"
+    ],
+    "again": [
+     "b1",
+     "a1",
+     "b2"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "single type ignores ordering rules",
+   "types": [
+    "x"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::b1": "b",
+     "Rec::a1": "a"
+    }
+   },
+   "ops": {
+    "x_alter": [
+     [
+      false,
+      {
+       "identifier": "Rec::b1",
+       "isLast": true
+      }
+     ]
+    ]
+   },
+   "result": {
+    "calls": [
+     "b1",
+     "a1"
+    ],
+    "again": [
+     "b1",
+     "a1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "two types combine in module order, core last",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::c1": "c",
+     "Rec::b1": "b"
+    },
+    "y_alter": {
+     "Rec::core1": "core",
+     "Rec::a2": "a",
+     "Rec::c2": "c"
+    }
+   },
+   "result": {
+    "calls": [
+     "a2",
+     "b1",
+     "c1",
+     "c2",
+     "core1"
+    ],
+    "again": [
+     "a2",
+     "b1",
+     "c1",
+     "c2",
+     "core1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "only the second type implemented",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "y_alter": {
+     "Rec::d1": "d",
+     "Rec::a1": "a"
+    }
+   },
+   "result": {
+    "calls": [
+     "a1",
+     "d1"
+    ],
+    "again": [
+     "a1",
+     "d1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "only the first type implemented",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::d1": "d",
+     "Rec::a1": "a"
+    }
+   },
+   "result": {
+    "calls": [
+     "d1",
+     "a1"
+    ],
+    "again": [
+     "d1",
+     "a1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "neither implemented",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {},
+   "result": {
+    "calls": [],
+    "again": [],
+    "errors": []
+   }
+  },
+  {
+   "name": "same listener twice, same module",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::s": "a",
+     "Rec::b1": "b"
+    },
+    "y_alter": {
+     "Rec::s": "a"
+    }
+   },
+   "result": {
+    "calls": [
+     "s",
+     "b1"
+    ],
+    "again": [
+     "s",
+     "b1"
+    ],
+    "errors": [
+     [
+      "notice",
+      "The method Rec::s() is registered for more than one of the alter hooks [&#039;x_alter&#039;, &#039;y_alter&#039;] from the current ->alter() call. Only one instance will be part of the implementation list for this hook combination."
+     ]
+    ]
+   }
+  },
+  {
+   "name": "same listener twice, different modules",
+   "types": [
+    "x",
+    "y",
+    "w"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::t": "c"
+    },
+    "y_alter": {
+     "Rec::t": "a",
+     "Rec::a1": "a"
+    },
+    "w_alter": {
+     "Rec::t": "b"
+    }
+   },
+   "result": {
+    "calls": [
+     "a1",
+     "t"
+    ],
+    "again": [
+     "a1",
+     "t"
+    ],
+    "errors": [
+     [
+      "warning",
+      "The method Rec::t() is registered for more than one of the alter hooks [&#039;x_alter&#039;, &#039;y_alter&#039;, &#039;w_alter&#039;] from the current ->alter() call, on behalf of different modules &#039;a&#039; and &#039;c&#039;. Only one instance will be part of the implementation list for this hook combination. For the purpose of ordering, the module &#039;a&#039; will be used."
+     ],
+     [
+      "warning",
+      "The method Rec::t() is registered for more than one of the alter hooks [&#039;x_alter&#039;, &#039;y_alter&#039;, &#039;w_alter&#039;] from the current ->alter() call, on behalf of different modules &#039;b&#039; and &#039;c&#039;. Only one instance will be part of the implementation list for this hook combination. For the purpose of ordering, the module &#039;b&#039; will be used."
+     ]
+    ]
+   }
+  },
+  {
+   "name": "first and last",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::a1": "a",
+     "Rec::b1": "b",
+     "Rec::c1": "c",
+     "Rec::d1": "d"
+    },
+    "y_alter": {
+     "Rec::a2": "a",
+     "Rec::d2": "d",
+     "Rec::core1": "core",
+     "Rec::zz1": "zz"
+    }
+   },
+   "ops": {
+    "x_alter": [
+     [
+      false,
+      {
+       "identifier": "Rec::d1",
+       "isLast": false
+      }
+     ],
+     [
+      false,
+      {
+       "identifier": "Rec::a1",
+       "isLast": true
+      }
+     ],
+     [
+      false,
+      {
+       "identifier": "Rec::nope",
+       "isLast": true
+      }
+     ]
+    ]
+   },
+   "result": {
+    "calls": [
+     "d1",
+     "a2",
+     "b1",
+     "c1",
+     "d2",
+     "core1",
+     "a1"
+    ],
+    "again": [
+     "d1",
+     "a2",
+     "b1",
+     "c1",
+     "d2",
+     "core1",
+     "a1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "after a module",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::a1": "a",
+     "Rec::b1": "b",
+     "Rec::c1": "c",
+     "Rec::d1": "d"
+    },
+    "y_alter": {
+     "Rec::a2": "a",
+     "Rec::d2": "d",
+     "Rec::core1": "core",
+     "Rec::zz1": "zz"
+    }
+   },
+   "ops": {
+    "x_alter": [
+     [
+      true,
+      {
+       "identifier": "Rec::a1",
+       "modulesToOrderAgainst": [
+        "c"
+       ],
+       "identifiersToOrderAgainst": [],
+       "isAfter": true
+      }
+     ]
+    ]
+   },
+   "result": {
+    "calls": [
+     "a2",
+     "b1",
+     "c1",
+     "a1",
+     "d1",
+     "d2",
+     "core1"
+    ],
+    "again": [
+     "a2",
+     "b1",
+     "c1",
+     "a1",
+     "d1",
+     "d2",
+     "core1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "after a module already after",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::a1": "a",
+     "Rec::b1": "b",
+     "Rec::c1": "c",
+     "Rec::d1": "d"
+    },
+    "y_alter": {
+     "Rec::a2": "a",
+     "Rec::d2": "d",
+     "Rec::core1": "core",
+     "Rec::zz1": "zz"
+    }
+   },
+   "ops": {
+    "x_alter": [
+     [
+      true,
+      {
+       "identifier": "Rec::d1",
+       "modulesToOrderAgainst": [
+        "a",
+        "b"
+       ],
+       "identifiersToOrderAgainst": [],
+       "isAfter": true
+      }
+     ]
+    ]
+   },
+   "result": {
+    "calls": [
+     "a1",
+     "a2",
+     "b1",
+     "c1",
+     "d1",
+     "d2",
+     "core1"
+    ],
+    "again": [
+     "a1",
+     "a2",
+     "b1",
+     "c1",
+     "d1",
+     "d2",
+     "core1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "before an identifier",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::a1": "a",
+     "Rec::b1": "b",
+     "Rec::c1": "c",
+     "Rec::d1": "d"
+    },
+    "y_alter": {
+     "Rec::a2": "a",
+     "Rec::d2": "d",
+     "Rec::core1": "core",
+     "Rec::zz1": "zz"
+    }
+   },
+   "ops": {
+    "y_alter": [
+     [
+      true,
+      {
+       "identifier": "Rec::d2",
+       "modulesToOrderAgainst": [],
+       "identifiersToOrderAgainst": [
+        "Rec::b1"
+       ],
+       "isAfter": false
+      }
+     ]
+    ]
+   },
+   "result": {
+    "calls": [
+     "a1",
+     "a2",
+     "d2",
+     "b1",
+     "c1",
+     "d1",
+     "core1"
+    ],
+    "again": [
+     "a1",
+     "a2",
+     "d2",
+     "b1",
+     "c1",
+     "d1",
+     "core1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "before a module already before",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::a1": "a",
+     "Rec::b1": "b",
+     "Rec::c1": "c",
+     "Rec::d1": "d"
+    },
+    "y_alter": {
+     "Rec::a2": "a",
+     "Rec::d2": "d",
+     "Rec::core1": "core",
+     "Rec::zz1": "zz"
+    }
+   },
+   "ops": {
+    "y_alter": [
+     [
+      true,
+      {
+       "identifier": "Rec::a1",
+       "modulesToOrderAgainst": [
+        "d"
+       ],
+       "identifiersToOrderAgainst": [],
+       "isAfter": false
+      }
+     ]
+    ]
+   },
+   "result": {
+    "calls": [
+     "a1",
+     "a2",
+     "b1",
+     "c1",
+     "d1",
+     "d2",
+     "core1"
+    ],
+    "again": [
+     "a1",
+     "a2",
+     "b1",
+     "c1",
+     "d1",
+     "d2",
+     "core1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "before modules and identifiers",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::a1": "a",
+     "Rec::b1": "b",
+     "Rec::c1": "c",
+     "Rec::d1": "d"
+    },
+    "y_alter": {
+     "Rec::a2": "a",
+     "Rec::d2": "d",
+     "Rec::core1": "core",
+     "Rec::zz1": "zz"
+    }
+   },
+   "ops": {
+    "x_alter": [
+     [
+      true,
+      {
+       "identifier": "Rec::core1",
+       "modulesToOrderAgainst": [
+        "c"
+       ],
+       "identifiersToOrderAgainst": [
+        "Rec::d1"
+       ],
+       "isAfter": false
+      }
+     ]
+    ]
+   },
+   "result": {
+    "calls": [
+     "a1",
+     "a2",
+     "b1",
+     "core1",
+     "c1",
+     "d1",
+     "d2"
+    ],
+    "again": [
+     "a1",
+     "a2",
+     "b1",
+     "core1",
+     "c1",
+     "d1",
+     "d2"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "order against nothing present",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::a1": "a",
+     "Rec::b1": "b",
+     "Rec::c1": "c",
+     "Rec::d1": "d"
+    },
+    "y_alter": {
+     "Rec::a2": "a",
+     "Rec::d2": "d",
+     "Rec::core1": "core",
+     "Rec::zz1": "zz"
+    }
+   },
+   "ops": {
+    "x_alter": [
+     [
+      true,
+      {
+       "identifier": "Rec::a1",
+       "modulesToOrderAgainst": [
+        "zz"
+       ],
+       "identifiersToOrderAgainst": [],
+       "isAfter": true
+      }
+     ],
+     [
+      true,
+      {
+       "identifier": "Rec::d2",
+       "modulesToOrderAgainst": [],
+       "identifiersToOrderAgainst": [
+        "Rec::nope"
+       ],
+       "isAfter": false
+      }
+     ]
+    ]
+   },
+   "result": {
+    "calls": [
+     "a1",
+     "a2",
+     "b1",
+     "c1",
+     "d1",
+     "d2",
+     "core1"
+    ],
+    "again": [
+     "a1",
+     "a2",
+     "b1",
+     "c1",
+     "d1",
+     "d2",
+     "core1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "rules of both hooks in turn",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::a1": "a",
+     "Rec::b1": "b",
+     "Rec::c1": "c",
+     "Rec::d1": "d"
+    },
+    "y_alter": {
+     "Rec::a2": "a",
+     "Rec::d2": "d",
+     "Rec::core1": "core",
+     "Rec::zz1": "zz"
+    }
+   },
+   "ops": {
+    "x_alter": [
+     [
+      false,
+      {
+       "identifier": "Rec::core1",
+       "isLast": false
+      }
+     ]
+    ],
+    "y_alter": [
+     [
+      true,
+      {
+       "identifier": "Rec::core1",
+       "modulesToOrderAgainst": [
+        "b"
+       ],
+       "identifiersToOrderAgainst": [],
+       "isAfter": true
+      }
+     ],
+     [
+      false,
+      {
+       "identifier": "Rec::c1",
+       "isLast": true
+      }
+     ]
+    ]
+   },
+   "result": {
+    "calls": [
+     "a1",
+     "a2",
+     "b1",
+     "core1",
+     "d1",
+     "d2",
+     "c1"
+    ],
+    "again": [
+     "a1",
+     "a2",
+     "b1",
+     "core1",
+     "d1",
+     "d2",
+     "c1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "a module's own implementations move together only by rule",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::b1": "b",
+     "Rec::a1": "a",
+     "Rec::b2": "b"
+    },
+    "y_alter": {
+     "Rec::a2": "a"
+    }
+   },
+   "ops": {
+    "x_alter": [
+     [
+      true,
+      {
+       "identifier": "Rec::b2",
+       "modulesToOrderAgainst": [],
+       "identifiersToOrderAgainst": [
+        "Rec::a1"
+       ],
+       "isAfter": false
+      }
+     ]
+    ]
+   },
+   "result": {
+    "calls": [
+     "b2",
+     "a1",
+     "a2",
+     "b1"
+    ],
+    "again": [
+     "b2",
+     "a1",
+     "a2",
+     "b1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "module_implements_alter reverses",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::a1": "a",
+     "Rec::b1": "b",
+     "Rec::c1": "c",
+     "Rec::d1": "d"
+    },
+    "y_alter": {
+     "Rec::a2": "a",
+     "Rec::d2": "d",
+     "Rec::core1": "core",
+     "Rec::zz1": "zz"
+    },
+    "module_implements_alter": {
+     "mia_reverse": "d"
+    }
+   },
+   "result": {
+    "calls": [
+     "mia_reverse(x_alter)",
+     "core1",
+     "d1",
+     "d2",
+     "c1",
+     "b1",
+     "a1",
+     "a2"
+    ],
+    "again": [
+     "core1",
+     "d1",
+     "d2",
+     "c1",
+     "b1",
+     "a1",
+     "a2"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "module_implements_alter moves a last, rules still apply",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::a1": "a",
+     "Rec::b1": "b",
+     "Rec::c1": "c",
+     "Rec::d1": "d"
+    },
+    "y_alter": {
+     "Rec::a2": "a",
+     "Rec::d2": "d",
+     "Rec::core1": "core",
+     "Rec::zz1": "zz"
+    },
+    "module_implements_alter": {
+     "mia_a_last": "b"
+    }
+   },
+   "ops": {
+    "y_alter": [
+     [
+      false,
+      {
+       "identifier": "Rec::a2",
+       "isLast": false
+      }
+     ]
+    ]
+   },
+   "result": {
+    "calls": [
+     "mia_a_last(x_alter)",
+     "a2",
+     "b1",
+     "c1",
+     "d1",
+     "d2",
+     "core1",
+     "a1"
+    ],
+    "again": [
+     "a2",
+     "b1",
+     "c1",
+     "d1",
+     "d2",
+     "core1",
+     "a1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "module_implements_alter not used for one type",
+   "types": [
+    "x"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::b1": "b",
+     "Rec::a1": "a"
+    },
+    "module_implements_alter": {
+     "mia_reverse": "d"
+    }
+   },
+   "result": {
+    "calls": [
+     "b1",
+     "a1"
+    ],
+    "again": [
+     "b1",
+     "a1"
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "module_implements_alter removes a module",
+   "types": [
+    "x",
+    "y"
+   ],
+   "hook_list": {
+    "x_alter": {
+     "Rec::a1": "a",
+     "Rec::b1": "b",
+     "Rec::c1": "c",
+     "Rec::d1": "d"
+    },
+    "y_alter": {
+     "Rec::a2": "a",
+     "Rec::d2": "d",
+     "Rec::core1": "core",
+     "Rec::zz1": "zz"
+    },
+    "module_implements_alter": {
+     "mia_drop_c": "a"
+    }
+   },
+   "result": {
+    "calls": [
+     "mia_drop_c(x_alter)",
+     "a1",
+     "a2",
+     "b1",
+     "d1",
+     "d2",
+     "core1"
+    ],
+    "again": [
+     "a1",
+     "a2",
+     "b1",
+     "d1",
+     "d2",
+     "core1"
+    ],
+    "errors": []
+   }
+  }
+ ],
+ "source": "Drupal 11.4.14 ModuleHandler::alter() on PHP 8.4.28, called twice per scenario (the second call uses the cached listeners), modules a, b, c, d installed in that order. Listeners Rec::NAME record NAME; mia_reverse, mia_a_last and mia_drop_c are hook_module_implements_alter() implementations that record mia_NAME(hook) and reverse the modules, move module a last, or drop module c. Errors are E_USER_WARNING and E_USER_NOTICE messages."
+}
