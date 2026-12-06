@@ -194,4 +194,4 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestPlura
 github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestStringTranslationTraitTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestTranslatableMarkupTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestTranslationManagerTest: passing
-github.com/Rational-Boxes/GoPal/go-implentation/core/template/loader.TestThemeRegistryLoaderTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/template/loader.TestThemeRegistryLoaderTest: passing

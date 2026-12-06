@@ -1,0 +1,17 @@
+{
+    "container": "<div class=\"form-actions\" id=\"edit-actions\"><em>inside</em></div>\n",
+    "region": "  <div class=\"region region-content\">\n    Region content\n  </div>\n",
+    "region_breadcrumb": "<div class=\"region region-breadcrumb\">\n  Crumbs\n</div>\n",
+    "region_empty": "",
+    "page_title": "\n  <h1 class=\"page-title\">Log in</h1>\n\n",
+    "block": "<div id=\"block-claro-content\" class=\"block block-system block-system-main-block\">\n  \n    \n      Block body\n  </div>\n",
+    "block_with_label": "<div id=\"block-claro-login\" role=\"form\" class=\"block block-user block-user-login-block\">\n  \n      <h2>User login</h2>\n    \n      Form here\n  </div>\n",
+    "block_local_tasks": "<div id=\"block-claro-primary-local-tasks\" class=\"block block-core block-local-tasks-block\">\n  \n    \n        <nav>tabs</nav>\n  </div>\n",
+    "block_messages": "Messages\n",
+    "textfield": "<div class=\"js-form-item form-item js-form-type-textfield form-type--textfield js-form-item-name form-item--name\">\n      <label for=\"edit-name\" class=\"form-item__label js-form-required form-required\">Username</label>\n          <input type=\"text\" id=\"edit-name\" name=\"name\" value=\"\" size=\"60\" maxlength=\"60\" class=\"form-text required form-element form-element--type-text form-element--api-textfield\" required=\"required\" aria-required=\"true\" autocorrect=\"none\" autocapitalize=\"none\" spellcheck=\"false\" autofocus=\"autofocus\" autocomplete=\"username\"/>\n            <div id=\"edit-name--description\" class=\"form-item__description\">\n      Enter your username.\n    </div>\n  </div>\n",
+    "password": "<div class=\"js-form-item form-item js-form-type-password form-type--password js-form-item-pass form-item--pass\">\n      <label for=\"edit-pass\" class=\"form-item__label js-form-required form-required\">Password</label>\n          <input type=\"password\" id=\"edit-pass\" name=\"pass\" size=\"60\" maxlength=\"128\" class=\"form-text required form-element form-element--type-password form-element--api-password\" required=\"required\" aria-required=\"true\" autocomplete=\"current-password\"/>\n        </div>\n",
+    "hidden": "  <input type=\"hidden\" name=\"form_id\" value=\"user_login_form\"/>",
+    "submit": "  <input type=\"submit\" id=\"edit-submit\" name=\"op\" value=\"Log in\" class=\"button js-form-submit form-submit\"/>",
+    "form": "<form class=\"user-login-form\" action=\"/user/login\" method=\"post\" id=\"user-login-form\" accept-charset=\"UTF-8\">\n  fields\n</form>\n",
+    "form_element_label_only": "<label for=\"edit-remember\" class=\"form-item__label option\">Remember</label>"
+}

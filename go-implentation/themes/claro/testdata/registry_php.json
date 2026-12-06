@@ -1,0 +1,2511 @@
+{
+ "modules": [
+  "announcements_feed",
+  "automated_cron",
+  "basic_auth",
+  "big_pipe",
+  "block",
+  "block_content",
+  "ckeditor5",
+  "comment",
+  "config",
+  "contextual",
+  "datetime",
+  "dblog",
+  "dynamic_page_cache",
+  "editor",
+  "field",
+  "field_ui",
+  "file",
+  "filter",
+  "help",
+  "image",
+  "jsonapi",
+  "layout_builder",
+  "layout_discovery",
+  "link",
+  "menu_link_content",
+  "menu_ui",
+  "navigation",
+  "node",
+  "options",
+  "page_cache",
+  "path",
+  "path_alias",
+  "pgsql",
+  "rest",
+  "serialization",
+  "system",
+  "taxonomy",
+  "text",
+  "update",
+  "user",
+  "views_ui",
+  "views"
+ ],
+ "registry": {
+  "preprocess invokes": {
+   "contextual_preprocess": {
+    "module": "contextual",
+    "hook": "preprocess"
+   },
+   "comment_preprocess_block": {
+    "module": "comment",
+    "hook": "preprocess_block"
+   },
+   "help_preprocess_block": {
+    "module": "help",
+    "hook": "preprocess_block"
+   },
+   "menu_ui_preprocess_block": {
+    "module": "menu_ui",
+    "hook": "preprocess_block"
+   },
+   "node_preprocess_block": {
+    "module": "node",
+    "hook": "preprocess_block"
+   },
+   "system_preprocess_block": {
+    "module": "system",
+    "hook": "preprocess_block"
+   },
+   "user_preprocess_block": {
+    "module": "user",
+    "hook": "preprocess_block"
+   },
+   "views_preprocess_comment": {
+    "module": "views",
+    "hook": "preprocess_comment"
+   },
+   "field_ui_preprocess_form_element__new_storage_type": {
+    "module": "field_ui",
+    "hook": "preprocess_form_element__new_storage_type"
+   },
+   "views_preprocess_node": {
+    "module": "views",
+    "hook": "preprocess_node"
+   },
+   "node_preprocess_html": {
+    "module": "node",
+    "hook": "preprocess_html"
+   },
+   "comment_preprocess_field": {
+    "module": "comment",
+    "hook": "preprocess_field"
+   },
+   "block_content_preprocess_entity_add_list": {
+    "module": "block_content",
+    "hook": "preprocess_entity_add_list"
+   },
+   "views_ui_preprocess_views_view": {
+    "module": "views_ui",
+    "hook": "preprocess_views_view"
+   },
+   "claro_preprocess_block": {
+    "theme": "claro",
+    "hook": "preprocess_block"
+   },
+   "claro_preprocess_block_content_add_list": {
+    "theme": "claro",
+    "hook": "preprocess_block_content_add_list"
+   },
+   "claro_preprocess_field_ui_table": {
+    "theme": "claro",
+    "hook": "preprocess_field_ui_table"
+   },
+   "claro_preprocess_file_managed_file": {
+    "theme": "claro",
+    "hook": "preprocess_file_managed_file"
+   },
+   "claro_preprocess_file_widget_multiple": {
+    "theme": "claro",
+    "hook": "preprocess_file_widget_multiple"
+   },
+   "claro_preprocess_filter_tips": {
+    "theme": "claro",
+    "hook": "preprocess_filter_tips"
+   },
+   "claro_preprocess_text_format_wrapper": {
+    "theme": "claro",
+    "hook": "preprocess_text_format_wrapper"
+   },
+   "claro_preprocess_image_widget": {
+    "theme": "claro",
+    "hook": "preprocess_image_widget"
+   },
+   "claro_preprocess_node_add_list": {
+    "theme": "claro",
+    "hook": "preprocess_node_add_list"
+   },
+   "claro_preprocess_datetime_wrapper": {
+    "theme": "claro",
+    "hook": "preprocess_datetime_wrapper"
+   },
+   "claro_preprocess_status_messages": {
+    "theme": "claro",
+    "hook": "preprocess_status_messages"
+   },
+   "claro_preprocess_links": {
+    "theme": "claro",
+    "hook": "preprocess_links"
+   },
+   "claro_preprocess_table": {
+    "theme": "claro",
+    "hook": "preprocess_table"
+   },
+   "claro_preprocess_maintenance_page": {
+    "theme": "claro",
+    "hook": "preprocess_maintenance_page"
+   },
+   "claro_preprocess_install_page": {
+    "theme": "claro",
+    "hook": "preprocess_install_page"
+   },
+   "claro_preprocess_menu_local_task": {
+    "theme": "claro",
+    "hook": "preprocess_menu_local_task"
+   },
+   "claro_preprocess_menu_local_action": {
+    "theme": "claro",
+    "hook": "preprocess_menu_local_action"
+   },
+   "claro_preprocess_menu_local_tasks": {
+    "theme": "claro",
+    "hook": "preprocess_menu_local_tasks"
+   },
+   "claro_preprocess_input": {
+    "theme": "claro",
+    "hook": "preprocess_input"
+   },
+   "claro_preprocess_select": {
+    "theme": "claro",
+    "hook": "preprocess_select"
+   },
+   "claro_preprocess_fieldset": {
+    "theme": "claro",
+    "hook": "preprocess_fieldset"
+   },
+   "claro_preprocess_details": {
+    "theme": "claro",
+    "hook": "preprocess_details"
+   },
+   "claro_preprocess_form_element": {
+    "theme": "claro",
+    "hook": "preprocess_form_element"
+   },
+   "claro_preprocess_field_multiple_value_form": {
+    "theme": "claro",
+    "hook": "preprocess_field_multiple_value_form"
+   },
+   "claro_preprocess_system_themes_page": {
+    "theme": "claro",
+    "hook": "preprocess_system_themes_page"
+   },
+   "claro_preprocess_admin_block": {
+    "theme": "claro",
+    "hook": "preprocess_admin_block"
+   },
+   "claro_preprocess_admin_block_content": {
+    "theme": "claro",
+    "hook": "preprocess_admin_block_content"
+   },
+   "claro_preprocess_entity_add_list": {
+    "theme": "claro",
+    "hook": "preprocess_entity_add_list"
+   },
+   "claro_preprocess_views_ui_display_tab_bucket": {
+    "theme": "claro",
+    "hook": "preprocess_views_ui_display_tab_bucket"
+   },
+   "claro_preprocess_views_ui_rearrange_filter_form": {
+    "theme": "claro",
+    "hook": "preprocess_views_ui_rearrange_filter_form"
+   },
+   "claro_preprocess_views_view_table": {
+    "theme": "claro",
+    "hook": "preprocess_views_view_table"
+   },
+   "claro_preprocess_views_exposed_form": {
+    "theme": "claro",
+    "hook": "preprocess_views_exposed_form"
+   },
+   "claro_preprocess_links__media_library_menu": {
+    "theme": "claro",
+    "hook": "preprocess_links__media_library_menu"
+   },
+   "claro_preprocess_item_list__media_library_add_form_media_list": {
+    "theme": "claro",
+    "hook": "preprocess_item_list__media_library_add_form_media_list"
+   },
+   "claro_preprocess_menu_local_task__views_ui": {
+    "theme": "claro",
+    "hook": "preprocess_menu_local_task__views_ui"
+   },
+   "claro_preprocess_fieldset__media_library_widget": {
+    "theme": "claro",
+    "hook": "preprocess_fieldset__media_library_widget"
+   },
+   "node_preprocess_field__node": {
+    "module": "node",
+    "hook": "preprocess_field__node"
+   },
+   "claro_preprocess_form_element__password_confirm": {
+    "theme": "claro",
+    "hook": "preprocess_form_element__password_confirm"
+   },
+   "claro_preprocess_form_element__password": {
+    "theme": "claro",
+    "hook": "preprocess_form_element__password"
+   },
+   "claro_preprocess_links__dropbutton": {
+    "theme": "claro",
+    "hook": "preprocess_links__dropbutton"
+   },
+   "claro_preprocess_links__action_links": {
+    "theme": "claro",
+    "hook": "preprocess_links__action_links"
+   },
+   "claro_preprocess_views_view_fields__media_library": {
+    "theme": "claro",
+    "hook": "preprocess_views_view_fields__media_library"
+   }
+  },
+  "global preprocess": [
+   "contextual_preprocess"
+  ],
+  "announcements_feed": {
+   "variables": {
+    "featured": null,
+    "standard": null,
+    "count": 0,
+    "feed_link": ""
+   },
+   "type": "module",
+   "theme path": "core/modules/announcements_feed",
+   "template": "announcements-feed",
+   "path": "core/modules/announcements_feed/templates"
+  },
+  "announcements_feed_admin": {
+   "variables": {
+    "featured": null,
+    "standard": null,
+    "count": 0,
+    "feed_link": ""
+   },
+   "type": "module",
+   "theme path": "core/modules/announcements_feed",
+   "template": "announcements-feed-admin",
+   "path": "core/modules/announcements_feed/templates"
+  },
+  "big_pipe_interface_preview": {
+   "variables": {
+    "callback": null,
+    "arguments": null,
+    "preview": null
+   },
+   "type": "module",
+   "theme path": "core/modules/big_pipe",
+   "template": "big-pipe-interface-preview",
+   "path": "core/modules/big_pipe/templates"
+  },
+  "block": {
+   "render element": "elements",
+   "initial preprocess": "Drupal\\block\\Hook\\BlockHooks:preprocessBlock",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "block",
+   "path": "core/themes/claro/templates/classy/block",
+   "preprocess functions": {
+    "0": "comment_preprocess_block",
+    "1": "help_preprocess_block",
+    "2": "menu_ui_preprocess_block",
+    "3": "node_preprocess_block",
+    "4": "system_preprocess_block",
+    "5": "user_preprocess_block",
+    "12": "claro_preprocess_block"
+   }
+  },
+  "block_content_add_list": {
+   "variables": {
+    "content": null
+   },
+   "deprecated": "The \"block_content_add_list\" template is deprecated in drupal:11.3.0 and is removed from drupal:12.0.0. Use \"entity_add_list\" instead. See https://www.drupal.org/node/3530643.",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "block-content-add-list",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": {
+    "0": "template_preprocess_block_content_add_list",
+    "2": "claro_preprocess_block_content_add_list"
+   }
+  },
+  "ckeditor5_settings_toolbar": {
+   "render element": "form",
+   "type": "module",
+   "theme path": "core/modules/ckeditor5",
+   "template": "ckeditor5-settings-toolbar",
+   "path": "core/modules/ckeditor5/templates"
+  },
+  "comment": {
+   "render element": "elements",
+   "initial preprocess": "Drupal\\comment\\Hook\\CommentThemeHooks:preprocessComment",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "comment",
+   "path": "core/themes/claro/templates/classy/content",
+   "preprocess functions": [
+    "views_preprocess_comment"
+   ]
+  },
+  "field__comment": {
+   "base hook": "field",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "field--comment",
+   "path": "core/themes/claro/templates/classy/field",
+   "preprocess functions": [
+    "comment_preprocess_field"
+   ],
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Field\\FieldPreprocess:preprocessField"
+  },
+  "field_ui_table": {
+   "variables": {
+    "header": null,
+    "rows": null,
+    "footer": null,
+    "attributes": [],
+    "caption": null,
+    "colgroups": [],
+    "sticky": false,
+    "responsive": true,
+    "empty": ""
+   },
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessTable",
+   "type": "module",
+   "theme path": "core/themes/claro",
+   "template": "field-ui-table",
+   "path": "core/modules/field_ui/templates",
+   "preprocess functions": [
+    "claro_preprocess_field_ui_table"
+   ]
+  },
+  "form_element__new_storage_type": {
+   "base hook": "form_element",
+   "render element": "element",
+   "type": "module",
+   "theme path": "core/modules/field_ui",
+   "template": "form-element--new-storage-type",
+   "path": "core/modules/field_ui/templates",
+   "preprocess functions": [
+    "claro_preprocess_form_element",
+    "field_ui_preprocess_form_element__new_storage_type"
+   ],
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessFormElement"
+  },
+  "file_link": {
+   "variables": {
+    "file": null,
+    "description": null,
+    "attributes": [],
+    "with_size": true
+   },
+   "initial preprocess": "Drupal\\file\\Hook\\FileThemeHooks:preprocessFileLink",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "file-link",
+   "path": "core/themes/claro/templates/field"
+  },
+  "file_managed_file": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\file\\Hook\\FileThemeHooks:preprocessManagedFile",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "file-managed-file",
+   "path": "core/themes/claro/templates/content-edit",
+   "preprocess functions": [
+    "claro_preprocess_file_managed_file"
+   ]
+  },
+  "file_audio": {
+   "variables": {
+    "files": [],
+    "attributes": null
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "file-audio",
+   "path": "core/themes/claro/templates/classy/field"
+  },
+  "file_video": {
+   "variables": {
+    "files": [],
+    "attributes": null
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "file-video",
+   "path": "core/themes/claro/templates/classy/field"
+  },
+  "file_widget_multiple": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\file\\Hook\\FileThemeHooks:preprocessFileWidgetMultiple",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "file-widget-multiple",
+   "path": "core/themes/claro/templates/content-edit",
+   "preprocess functions": [
+    "claro_preprocess_file_widget_multiple"
+   ]
+  },
+  "file_upload_help": {
+   "variables": {
+    "description": null,
+    "upload_validators": null,
+    "cardinality": null
+   },
+   "initial preprocess": "Drupal\\file\\Hook\\FileThemeHooks:preprocessFileUploadHelp",
+   "type": "module",
+   "theme path": "core/modules/file",
+   "template": "file-upload-help",
+   "path": "core/modules/file/templates"
+  },
+  "filter_tips": {
+   "variables": {
+    "tips": null,
+    "long": false
+   },
+   "initial preprocess": "Drupal\\filter\\Hook\\FilterThemeHooks:preprocessFilterTips",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "filter-tips",
+   "path": "core/themes/claro/templates/filter",
+   "preprocess functions": [
+    "claro_preprocess_filter_tips"
+   ]
+  },
+  "text_format_wrapper": {
+   "variables": {
+    "children": null,
+    "description": null,
+    "attributes": [],
+    "disabled": false
+   },
+   "initial preprocess": "Drupal\\filter\\Hook\\FilterThemeHooks:preprocessTextFormatWrapper",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "text-format-wrapper",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_text_format_wrapper"
+   ]
+  },
+  "filter_guidelines": {
+   "variables": {
+    "format": null
+   },
+   "initial preprocess": "Drupal\\filter\\Hook\\FilterThemeHooks:preprocessFilterGuidelines",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "filter-guidelines",
+   "path": "core/themes/claro/templates/filter"
+  },
+  "filter_caption": {
+   "variables": {
+    "node": null,
+    "tag": null,
+    "caption": null,
+    "classes": null
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "filter-caption",
+   "path": "core/themes/claro/templates/classy/content-edit"
+  },
+  "help_section": {
+   "variables": {
+    "plugin_id": null,
+    "title": null,
+    "description": null,
+    "links": null,
+    "empty": null
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "help-section",
+   "path": "core/themes/claro/templates/classy/misc"
+  },
+  "help_topic": {
+   "variables": {
+    "body": [],
+    "related": []
+   },
+   "type": "module",
+   "theme path": "core/modules/help",
+   "template": "help-topic",
+   "path": "core/modules/help/templates"
+  },
+  "image_style": {
+   "variables": {
+    "style_name": null,
+    "uri": null,
+    "width": null,
+    "height": null,
+    "alt": "",
+    "title": null,
+    "attributes": []
+   },
+   "initial preprocess": "Drupal\\image\\Hook\\ImageThemeHooks:preprocessImageStyle",
+   "type": "module",
+   "theme path": "core/modules/image",
+   "template": "image-style",
+   "path": "core/modules/image/templates"
+  },
+  "image_style_preview": {
+   "variables": {
+    "style": null
+   },
+   "initial preprocess": "Drupal\\image\\Hook\\ImageThemeHooks:preprocessImageStylePreview",
+   "type": "module",
+   "theme path": "core/modules/image",
+   "template": "image-style-preview",
+   "path": "core/modules/image/templates"
+  },
+  "image_anchor": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\image\\Hook\\ImageThemeHooks:preprocessImageAnchor",
+   "type": "module",
+   "theme path": "core/modules/image",
+   "template": "image-anchor",
+   "path": "core/modules/image/templates"
+  },
+  "image_resize_summary": {
+   "variables": {
+    "data": null,
+    "effect": []
+   },
+   "type": "module",
+   "theme path": "core/modules/image",
+   "template": "image-resize-summary",
+   "path": "core/modules/image/templates"
+  },
+  "image_scale_summary": {
+   "variables": {
+    "data": null,
+    "effect": []
+   },
+   "type": "module",
+   "theme path": "core/modules/image",
+   "template": "image-scale-summary",
+   "path": "core/modules/image/templates"
+  },
+  "image_crop_summary": {
+   "variables": {
+    "data": null,
+    "effect": []
+   },
+   "type": "module",
+   "theme path": "core/modules/image",
+   "template": "image-crop-summary",
+   "path": "core/modules/image/templates"
+  },
+  "image_scale_and_crop_summary": {
+   "variables": {
+    "data": null,
+    "effect": []
+   },
+   "type": "module",
+   "theme path": "core/modules/image",
+   "template": "image-scale-and-crop-summary",
+   "path": "core/modules/image/templates"
+  },
+  "image_rotate_summary": {
+   "variables": {
+    "data": null,
+    "effect": []
+   },
+   "type": "module",
+   "theme path": "core/modules/image",
+   "template": "image-rotate-summary",
+   "path": "core/modules/image/templates"
+  },
+  "image_widget": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\image\\Hook\\ImageThemeHooks:preprocessImageWidget",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "image-widget",
+   "path": "core/themes/claro/templates/content-edit",
+   "preprocess functions": [
+    "claro_preprocess_image_widget"
+   ]
+  },
+  "image_formatter": {
+   "variables": {
+    "item": null,
+    "attributes": null,
+    "item_attributes": null,
+    "url": null,
+    "image_style": null
+   },
+   "initial preprocess": "Drupal\\image\\Hook\\ImageThemeHooks:preprocessImageFormatter",
+   "type": "module",
+   "theme path": "core/modules/image",
+   "template": "image-formatter",
+   "path": "core/modules/image/templates"
+  },
+  "layout": {
+   "render element": "content",
+   "initial preprocess": "Drupal\\layout_discovery\\Hook\\LayoutDiscoveryThemeHooks:preprocessLayout",
+   "type": "module",
+   "theme path": "core/modules/layout_discovery",
+   "template": "layout",
+   "path": "core/modules/layout_discovery/templates"
+  },
+  "layout__twocol_section": {
+   "render element": "content",
+   "base hook": "layout",
+   "template": "layout--twocol-section",
+   "path": "core/modules/layout_builder/layouts/twocol_section",
+   "type": "module",
+   "theme path": "core/modules/layout_discovery",
+   "initial preprocess": "Drupal\\layout_discovery\\Hook\\LayoutDiscoveryThemeHooks:preprocessLayout"
+  },
+  "layout__threecol_section": {
+   "render element": "content",
+   "base hook": "layout",
+   "template": "layout--threecol-section",
+   "path": "core/modules/layout_builder/layouts/threecol_section",
+   "type": "module",
+   "theme path": "core/modules/layout_discovery",
+   "initial preprocess": "Drupal\\layout_discovery\\Hook\\LayoutDiscoveryThemeHooks:preprocessLayout"
+  },
+  "layout__fourcol_section": {
+   "render element": "content",
+   "base hook": "layout",
+   "template": "layout--fourcol-section",
+   "path": "core/modules/layout_builder/layouts/fourcol_section",
+   "type": "module",
+   "theme path": "core/modules/layout_discovery",
+   "initial preprocess": "Drupal\\layout_discovery\\Hook\\LayoutDiscoveryThemeHooks:preprocessLayout"
+  },
+  "layout__onecol": {
+   "render element": "content",
+   "base hook": "layout",
+   "template": "layout--onecol",
+   "path": "core/modules/layout_discovery/layouts/onecol",
+   "type": "module",
+   "theme path": "core/modules/layout_discovery",
+   "initial preprocess": "Drupal\\layout_discovery\\Hook\\LayoutDiscoveryThemeHooks:preprocessLayout"
+  },
+  "layout__twocol": {
+   "render element": "content",
+   "base hook": "layout",
+   "template": "layout--twocol",
+   "path": "core/modules/layout_discovery/layouts/twocol",
+   "type": "module",
+   "theme path": "core/modules/layout_discovery",
+   "initial preprocess": "Drupal\\layout_discovery\\Hook\\LayoutDiscoveryThemeHooks:preprocessLayout"
+  },
+  "layout__twocol_bricks": {
+   "render element": "content",
+   "base hook": "layout",
+   "template": "layout--twocol-bricks",
+   "path": "core/modules/layout_discovery/layouts/twocol_bricks",
+   "type": "module",
+   "theme path": "core/modules/layout_discovery",
+   "initial preprocess": "Drupal\\layout_discovery\\Hook\\LayoutDiscoveryThemeHooks:preprocessLayout"
+  },
+  "layout__threecol_25_50_25": {
+   "render element": "content",
+   "base hook": "layout",
+   "template": "layout--threecol-25-50-25",
+   "path": "core/modules/layout_discovery/layouts/threecol_25_50_25",
+   "type": "module",
+   "theme path": "core/modules/layout_discovery",
+   "initial preprocess": "Drupal\\layout_discovery\\Hook\\LayoutDiscoveryThemeHooks:preprocessLayout"
+  },
+  "layout__threecol_33_34_33": {
+   "render element": "content",
+   "base hook": "layout",
+   "template": "layout--threecol-33-34-33",
+   "path": "core/modules/layout_discovery/layouts/threecol_33_34_33",
+   "type": "module",
+   "theme path": "core/modules/layout_discovery",
+   "initial preprocess": "Drupal\\layout_discovery\\Hook\\LayoutDiscoveryThemeHooks:preprocessLayout"
+  },
+  "navigation": {
+   "render element": "content",
+   "base hook": "layout",
+   "template": "navigation",
+   "path": "core/modules/navigation/layouts",
+   "type": "module",
+   "theme path": "core/modules/layout_discovery",
+   "initial preprocess": "Drupal\\layout_discovery\\Hook\\LayoutDiscoveryThemeHooks:preprocessLayout"
+  },
+  "link_formatter_link_separate": {
+   "variables": {
+    "title": null,
+    "url_title": null,
+    "url": null
+   },
+   "initial preprocess": "Drupal\\link\\Hook\\LinkThemeHooks:preprocessLinkFormatterLinkSeparate",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "link-formatter-link-separate",
+   "path": "core/themes/claro/templates/classy/field"
+  },
+  "menu_link_form": {
+   "render element": "form",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "menu-link-form",
+   "path": "core/themes/claro/templates"
+  },
+  "top_bar": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\navigation\\Hook\\NavigationThemeHooks:preprocessTopBar",
+   "type": "module",
+   "theme path": "core/modules/navigation",
+   "template": "top-bar",
+   "path": "core/modules/navigation/templates"
+  },
+  "top_bar_page_actions": {
+   "variables": {
+    "page_actions": [],
+    "featured_page_actions": []
+   },
+   "type": "module",
+   "theme path": "core/modules/navigation",
+   "template": "top-bar-page-actions",
+   "path": "core/modules/navigation/templates"
+  },
+  "top_bar_page_action": {
+   "variables": {
+    "link": []
+   },
+   "type": "module",
+   "theme path": "core/modules/navigation",
+   "template": "top-bar-page-action",
+   "path": "core/modules/navigation/templates"
+  },
+  "block__navigation": {
+   "render element": "elements",
+   "base hook": "block",
+   "type": "module",
+   "theme path": "core/modules/navigation",
+   "template": "block--navigation",
+   "path": "core/modules/navigation/templates",
+   "preprocess functions": [
+    "comment_preprocess_block",
+    "help_preprocess_block",
+    "menu_ui_preprocess_block",
+    "node_preprocess_block",
+    "system_preprocess_block",
+    "user_preprocess_block",
+    "claro_preprocess_block"
+   ],
+   "initial preprocess": "Drupal\\block\\Hook\\BlockHooks:preprocessBlock"
+  },
+  "navigation_menu": {
+   "base hook": "menu",
+   "variables": {
+    "menu_name": null,
+    "title": null,
+    "items": [],
+    "attributes": []
+   },
+   "type": "module",
+   "theme path": "core/modules/navigation",
+   "template": "navigation-menu",
+   "path": "core/modules/navigation/templates"
+  },
+  "navigation_content_top": {
+   "variables": {
+    "items": []
+   },
+   "type": "module",
+   "theme path": "core/modules/navigation",
+   "template": "navigation-content-top",
+   "path": "core/modules/navigation/templates"
+  },
+  "navigation__messages": {
+   "variables": {
+    "message_list": null
+   },
+   "type": "module",
+   "theme path": "core/modules/navigation",
+   "template": "navigation--messages",
+   "path": "core/modules/navigation/templates"
+  },
+  "node": {
+   "render element": "elements",
+   "initial preprocess": "Drupal\\node\\Hook\\NodeThemeHooks:preprocessNode",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "node",
+   "path": "core/themes/claro/templates/classy/content",
+   "preprocess functions": [
+    "views_preprocess_node"
+   ]
+  },
+  "node_add_list": {
+   "variables": {
+    "content": null
+   },
+   "initial preprocess": "Drupal\\node\\Hook\\NodeThemeHooks:preprocessNodeAddList",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "node-add-list",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_node_add_list"
+   ]
+  },
+  "node_edit_form": {
+   "render element": "form",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "node-edit-form",
+   "path": "core/themes/claro/templates"
+  },
+  "field__node__title": {
+   "base hook": "field",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "field--node--title",
+   "path": "core/themes/claro/templates/classy/field",
+   "preprocess functions": {
+    "0": "comment_preprocess_field",
+    "2": "node_preprocess_field__node"
+   },
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Field\\FieldPreprocess:preprocessField"
+  },
+  "field__node__uid": {
+   "base hook": "field",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "field--node--uid",
+   "path": "core/themes/claro/templates/classy/field",
+   "preprocess functions": {
+    "0": "comment_preprocess_field",
+    "2": "node_preprocess_field__node"
+   },
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Field\\FieldPreprocess:preprocessField"
+  },
+  "field__node__created": {
+   "base hook": "field",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "field--node--created",
+   "path": "core/themes/claro/templates/classy/field",
+   "preprocess functions": {
+    "0": "comment_preprocess_field",
+    "2": "node_preprocess_field__node"
+   },
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Field\\FieldPreprocess:preprocessField"
+  },
+  "html": {
+   "render element": "html",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessHtml",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "html",
+   "path": "core/themes/claro/templates/classy/layout",
+   "preprocess functions": [
+    "node_preprocess_html"
+   ]
+  },
+  "page": {
+   "render element": "page",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessPage",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "page",
+   "path": "core/themes/claro/templates"
+  },
+  "page_title": {
+   "variables": {
+    "title": null
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "page-title",
+   "path": "core/themes/claro/templates/classy/content"
+  },
+  "region": {
+   "render element": "elements",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessRegion",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "region",
+   "path": "core/themes/claro/templates/classy/layout"
+  },
+  "time": {
+   "variables": {
+    "timestamp": null,
+    "text": null,
+    "attributes": []
+   },
+   "initial preprocess": "Drupal\\Core\\Datetime\\DatePreprocess:preprocessTime",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "time",
+   "path": "core/themes/claro/templates/classy/field"
+  },
+  "datetime_form": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Datetime\\DatePreprocess:preprocessDatetimeForm",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "datetime-form",
+   "path": "core/themes/claro/templates"
+  },
+  "datetime_wrapper": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Datetime\\DatePreprocess:preprocessDatetimeWrapper",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "datetime-wrapper",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_datetime_wrapper"
+   ]
+  },
+  "status_messages": {
+   "variables": {
+    "status_headings": [],
+    "message_list": null
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "status-messages",
+   "path": "core/themes/claro/templates/misc",
+   "preprocess functions": [
+    "claro_preprocess_status_messages"
+   ]
+  },
+  "links": {
+   "variables": {
+    "links": [],
+    "attributes": {
+     "class": [
+      "links"
+     ]
+    },
+    "heading": [],
+    "set_active_class": false
+   },
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessLinks",
+   "type": "module",
+   "theme path": "core/themes/claro",
+   "template": "links",
+   "path": "core/modules/system/templates",
+   "preprocess functions": [
+    "claro_preprocess_links"
+   ]
+  },
+  "dropbutton_wrapper": {
+   "variables": {
+    "children": null
+   },
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "dropbutton-wrapper",
+   "path": "core/modules/system/templates"
+  },
+  "image": {
+   "variables": {
+    "uri": null,
+    "width": null,
+    "height": null,
+    "alt": "",
+    "title": null,
+    "attributes": [],
+    "sizes": null,
+    "srcset": [],
+    "style_name": null
+   },
+   "initial preprocess": "Drupal\\Core\\Theme\\ImagePreprocess:preprocessImage",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "image",
+   "path": "core/themes/claro/templates/classy/field"
+  },
+  "breadcrumb": {
+   "variables": {
+    "links": []
+   },
+   "initial preprocess": "Drupal\\Core\\Breadcrumb\\BreadcrumbPreprocess:preprocessBreadcrumb",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "breadcrumb",
+   "path": "core/themes/claro/templates"
+  },
+  "table": {
+   "variables": {
+    "header": null,
+    "rows": null,
+    "footer": null,
+    "attributes": [],
+    "caption": null,
+    "colgroups": [],
+    "sticky": false,
+    "responsive": true,
+    "empty": ""
+   },
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessTable",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "table",
+   "path": "core/themes/claro/templates/classy/dataset",
+   "preprocess functions": [
+    "claro_preprocess_table"
+   ]
+  },
+  "tablesort_indicator": {
+   "variables": {
+    "style": null
+   },
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessTablesortIndicator",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "tablesort-indicator",
+   "path": "core/themes/claro/templates/admin"
+  },
+  "mark": {
+   "variables": {
+    "status": 1
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "mark",
+   "path": "core/themes/claro/templates/classy/content"
+  },
+  "item_list": {
+   "variables": {
+    "items": [],
+    "title": "",
+    "list_type": "ul",
+    "wrapper_attributes": [],
+    "attributes": [],
+    "empty": null,
+    "context": []
+   },
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessItemList",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "item-list",
+   "path": "core/themes/claro/templates/classy/dataset"
+  },
+  "feed_icon": {
+   "variables": {
+    "url": null,
+    "title": null,
+    "attributes": []
+   },
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "feed-icon",
+   "path": "core/modules/system/templates"
+  },
+  "progress_bar": {
+   "variables": {
+    "label": null,
+    "percent": null,
+    "message": null
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "progress-bar",
+   "path": "core/themes/claro/templates/classy/misc"
+  },
+  "indentation": {
+   "variables": {
+    "size": 1
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "indentation",
+   "path": "core/themes/claro/templates/admin"
+  },
+  "maintenance_page": {
+   "render element": "page",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessMaintenancePage",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "maintenance-page",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_maintenance_page"
+   ]
+  },
+  "install_page": {
+   "render element": "page",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessInstallPage",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "install-page",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_install_page"
+   ]
+  },
+  "maintenance_task_list": {
+   "variables": {
+    "items": null,
+    "active": null,
+    "variant": null
+   },
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessMaintenanceTaskList",
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "maintenance-task-list",
+   "path": "core/modules/system/templates"
+  },
+  "authorize_report": {
+   "variables": {
+    "messages": [],
+    "attributes": []
+   },
+   "template": "authorize-report",
+   "deprecated": "The \"authorize-report\" template is deprecated in drupal:11.2.0 and is removed from drupal:12.0.0. There is no replacement. Use composer to manage the code for your site. See https://www.drupal.org/node/3522119",
+   "type": "module",
+   "theme path": "core/modules/system",
+   "path": "core/modules/system/templates",
+   "preprocess functions": [
+    "template_preprocess_authorize_report"
+   ]
+  },
+  "pager": {
+   "render element": "pager",
+   "initial preprocess": "Drupal\\Core\\Pager\\PagerPreprocess:preprocessPager",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "pager",
+   "path": "core/themes/claro/templates"
+  },
+  "menu": {
+   "variables": {
+    "menu_name": null,
+    "items": [],
+    "attributes": []
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "menu",
+   "path": "core/themes/claro/templates/classy/navigation"
+  },
+  "menu_local_task": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Menu\\MenuPreprocess:preprocessMenuLocalTask",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "menu-local-task",
+   "path": "core/themes/claro/templates/navigation",
+   "preprocess functions": [
+    "claro_preprocess_menu_local_task"
+   ]
+  },
+  "menu_local_action": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Menu\\MenuPreprocess:preprocessMenuLocalAction",
+   "type": "module",
+   "theme path": "core/themes/claro",
+   "template": "menu-local-action",
+   "path": "core/modules/system/templates",
+   "preprocess functions": [
+    "claro_preprocess_menu_local_action"
+   ]
+  },
+  "menu_local_tasks": {
+   "variables": {
+    "primary": [],
+    "secondary": []
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "menu-local-tasks",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_menu_local_tasks"
+   ]
+  },
+  "input": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessInput",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "input",
+   "path": "core/themes/claro/templates/form",
+   "preprocess functions": [
+    "claro_preprocess_input"
+   ]
+  },
+  "select": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessSelect",
+   "type": "module",
+   "theme path": "core/themes/claro",
+   "template": "select",
+   "path": "core/modules/system/templates",
+   "preprocess functions": [
+    "claro_preprocess_select"
+   ]
+  },
+  "fieldset": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessFieldset",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "fieldset",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_fieldset"
+   ]
+  },
+  "details": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessDetails",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "details",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_details"
+   ]
+  },
+  "radios": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessRadios",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "radios",
+   "path": "core/themes/claro/templates/form"
+  },
+  "checkboxes": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessCheckboxes",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "checkboxes",
+   "path": "core/themes/claro/templates/form"
+  },
+  "form": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessForm",
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "form",
+   "path": "core/modules/system/templates"
+  },
+  "textarea": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessTextArea",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "textarea",
+   "path": "core/themes/claro/templates/form"
+  },
+  "form_element": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessFormElement",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "form-element",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_form_element"
+   ]
+  },
+  "form_element_label": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessFormElementLabel",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "form-element-label",
+   "path": "core/themes/claro/templates"
+  },
+  "vertical_tabs": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessVerticalTabs",
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "vertical-tabs",
+   "path": "core/modules/system/templates"
+  },
+  "container": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessContainer",
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "container",
+   "path": "core/modules/system/templates"
+  },
+  "field": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Field\\FieldPreprocess:preprocessField",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "field",
+   "path": "core/themes/claro/templates/classy/field",
+   "preprocess functions": [
+    "comment_preprocess_field"
+   ]
+  },
+  "field_multiple_value_form": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Field\\FieldPreprocess:preprocessFieldMultipleValueForm",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "field-multiple-value-form",
+   "path": "core/themes/claro/templates/form",
+   "preprocess functions": [
+    "claro_preprocess_field_multiple_value_form"
+   ]
+  },
+  "off_canvas_page_wrapper": {
+   "variables": {
+    "children": null
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "off-canvas-page-wrapper",
+   "path": "core/themes/claro/templates"
+  },
+  "status_report_grouped": {
+   "variables": {
+    "grouped_requirements": null,
+    "requirements": null
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "status-report-grouped",
+   "path": "core/themes/claro/templates"
+  },
+  "block__system_branding_block": {
+   "render element": "elements",
+   "base hook": "block",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "block--system-branding-block",
+   "path": "core/themes/claro/templates/classy/block",
+   "preprocess functions": [
+    "comment_preprocess_block",
+    "help_preprocess_block",
+    "menu_ui_preprocess_block",
+    "node_preprocess_block",
+    "system_preprocess_block",
+    "user_preprocess_block",
+    "claro_preprocess_block"
+   ],
+   "initial preprocess": "Drupal\\block\\Hook\\BlockHooks:preprocessBlock"
+  },
+  "block__system_messages_block": {
+   "base hook": "block",
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "block--system-messages-block",
+   "path": "core/modules/system/templates",
+   "preprocess functions": [
+    "comment_preprocess_block",
+    "help_preprocess_block",
+    "menu_ui_preprocess_block",
+    "node_preprocess_block",
+    "system_preprocess_block",
+    "user_preprocess_block",
+    "claro_preprocess_block"
+   ],
+   "render element": "elements",
+   "initial preprocess": "Drupal\\block\\Hook\\BlockHooks:preprocessBlock"
+  },
+  "block__system_menu_block": {
+   "render element": "elements",
+   "base hook": "block",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "block--system-menu-block",
+   "path": "core/themes/claro/templates/classy/block",
+   "preprocess functions": [
+    "comment_preprocess_block",
+    "help_preprocess_block",
+    "menu_ui_preprocess_block",
+    "node_preprocess_block",
+    "system_preprocess_block",
+    "user_preprocess_block",
+    "claro_preprocess_block"
+   ],
+   "initial preprocess": "Drupal\\block\\Hook\\BlockHooks:preprocessBlock"
+  },
+  "system_themes_page": {
+   "variables": {
+    "theme_groups": [],
+    "theme_group_titles": []
+   },
+   "initial preprocess": "Drupal\\system\\Theme\\SystemAdminThemePreprocess:preprocessSystemThemesPage",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "system-themes-page",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_system_themes_page"
+   ]
+  },
+  "system_config_form": {
+   "render element": "form",
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "system-config-form",
+   "path": "core/modules/system/templates"
+  },
+  "confirm_form": {
+   "render element": "form",
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "confirm-form",
+   "path": "core/modules/system/templates"
+  },
+  "system_modules_details": {
+   "render element": "form",
+   "initial preprocess": "Drupal\\system\\Theme\\SystemAdminThemePreprocess:preprocessSystemModulesDetails",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "system-modules-details",
+   "path": "core/themes/claro/templates/admin"
+  },
+  "system_modules_uninstall": {
+   "render element": "form",
+   "initial preprocess": "Drupal\\system\\Theme\\SystemAdminThemePreprocess:preprocessSystemModulesUninstall",
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "system-modules-uninstall",
+   "path": "core/modules/system/templates"
+  },
+  "status_report_page": {
+   "variables": {
+    "counters": [],
+    "general_info": [],
+    "requirements": null
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "status-report-page",
+   "path": "core/themes/claro/templates"
+  },
+  "status_report": {
+   "variables": {
+    "grouped_requirements": null,
+    "requirements": null
+   },
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "status-report",
+   "path": "core/modules/system/templates"
+  },
+  "status_report_counter": {
+   "variables": {
+    "amount": null,
+    "text": null,
+    "severity": null
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "status-report-counter",
+   "path": "core/themes/claro/templates"
+  },
+  "status_report_general_info": {
+   "variables": {
+    "drupal": [],
+    "cron": [],
+    "database_system": [],
+    "database_system_version": [],
+    "php": [],
+    "php_memory_limit": [],
+    "webserver": []
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "status-report-general-info",
+   "path": "core/themes/claro/templates"
+  },
+  "admin_page": {
+   "variables": {
+    "blocks": null
+   },
+   "initial preprocess": "Drupal\\system\\Theme\\SystemAdminThemePreprocess:preprocessAdminPage",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "admin-page",
+   "path": "core/themes/claro/templates/admin"
+  },
+  "admin_block": {
+   "variables": {
+    "block": null,
+    "attributes": []
+   },
+   "type": "module",
+   "theme path": "core/themes/claro",
+   "template": "admin-block",
+   "path": "core/modules/system/templates",
+   "preprocess functions": [
+    "claro_preprocess_admin_block"
+   ]
+  },
+  "admin_block_content": {
+   "variables": {
+    "content": null,
+    "attributes": []
+   },
+   "initial preprocess": "Drupal\\system\\Theme\\SystemAdminThemePreprocess:preprocessAdminBlockContent",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "admin-block-content",
+   "path": "core/themes/claro/templates/admin",
+   "preprocess functions": [
+    "claro_preprocess_admin_block_content"
+   ]
+  },
+  "system_admin_index": {
+   "variables": {
+    "menu_items": null
+   },
+   "initial preprocess": "Drupal\\system\\Theme\\SystemAdminThemePreprocess:preprocessSystemAdminIndex",
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "system-admin-index",
+   "path": "core/modules/system/templates"
+  },
+  "entity_add_list": {
+   "variables": {
+    "bundles": [],
+    "add_bundle_message": null
+   },
+   "template": "entity-add-list",
+   "initial preprocess": "Drupal\\system\\Hook\\SystemThemeHooks:preprocessEntityAddList",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": {
+    "0": "block_content_preprocess_entity_add_list",
+    "2": "claro_preprocess_entity_add_list"
+   }
+  },
+  "system_security_advisories_fetch_error_message": {
+   "variables": {
+    "error_message": []
+   },
+   "initial preprocess": "Drupal\\system\\Theme\\SystemAdminThemePreprocess:preprocessSystemSecurityAdvisoriesFetchErrorMessage",
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "system-security-advisories-fetch-error-message",
+   "path": "core/modules/system/templates"
+  },
+  "entity_page_title": {
+   "variables": {
+    "attributes": [],
+    "title": null,
+    "entity": null,
+    "view_mode": null
+   },
+   "type": "module",
+   "theme path": "core/modules/system",
+   "template": "entity-page-title",
+   "path": "core/modules/system/templates"
+  },
+  "taxonomy_term": {
+   "render element": "elements",
+   "initial preprocess": "Drupal\\taxonomy\\Hook\\TaxonomyThemeHooks:preprocessTaxonomyTerm",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "taxonomy-term",
+   "path": "core/themes/claro/templates/classy/content"
+  },
+  "update_last_check": {
+   "initial preprocess": "Drupal\\update\\Hook\\UpdateThemeHooks:preprocessUpdateLastCheck",
+   "variables": {
+    "last": 0
+   },
+   "type": "module",
+   "theme path": "core/modules/update",
+   "template": "update-last-check",
+   "path": "core/modules/update/templates"
+  },
+  "update_report": {
+   "initial preprocess": "Drupal\\update\\Hook\\UpdateThemeHooks:preprocessUpdateReport",
+   "variables": {
+    "data": null
+   },
+   "type": "module",
+   "theme path": "core/modules/update",
+   "template": "update-report",
+   "path": "core/modules/update/templates"
+  },
+  "update_project_status": {
+   "initial preprocess": "Drupal\\update\\Hook\\UpdateThemeHooks:preprocessUpdateProjectStatus",
+   "variables": {
+    "project": []
+   },
+   "type": "module",
+   "theme path": "core/modules/update",
+   "template": "update-project-status",
+   "path": "core/modules/update/templates"
+  },
+  "update_version": {
+   "initial preprocess": "Drupal\\update\\Hook\\UpdateThemeHooks:preprocessUpdateVersion",
+   "variables": {
+    "version": null,
+    "title": null,
+    "attributes": []
+   },
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "update-version",
+   "path": "core/themes/claro/templates/admin"
+  },
+  "update_fetch_error_message": {
+   "initial preprocess": "Drupal\\update\\Hook\\UpdateThemeHooks:preprocessUpdateFetchErrorMessage",
+   "render element": "element",
+   "variables": {
+    "error_message": []
+   },
+   "type": "module",
+   "theme path": "core/modules/update",
+   "template": "update-fetch-error-message",
+   "path": "core/modules/update/templates"
+  },
+  "user": {
+   "render element": "elements",
+   "initial preprocess": "Drupal\\user\\Hook\\UserThemeHooks:preprocessUser",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "user",
+   "path": "core/themes/claro/templates/classy/user"
+  },
+  "username": {
+   "variables": {
+    "account": null,
+    "attributes": [],
+    "link_options": []
+   },
+   "initial preprocess": "Drupal\\user\\Hook\\UserThemeHooks:preprocessUsername",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "username",
+   "path": "core/themes/claro/templates/classy/user"
+  },
+  "views_ui_display_tab_setting": {
+   "variables": {
+    "description": "",
+    "link": "",
+    "settings_links": [],
+    "overridden": false,
+    "defaulted": false,
+    "description_separator": true,
+    "class": []
+   },
+   "initial preprocess": "Drupal\\views_ui\\Hook\\ViewsUiThemeHooks:preprocessDisplayTabSetting",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "views-ui-display-tab-setting",
+   "path": "core/themes/claro/templates/views"
+  },
+  "views_ui_display_tab_bucket": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\views_ui\\Hook\\ViewsUiThemeHooks:preprocessDisplayTabBucket",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "views-ui-display-tab-bucket",
+   "path": "core/themes/claro/templates/views",
+   "preprocess functions": [
+    "claro_preprocess_views_ui_display_tab_bucket"
+   ]
+  },
+  "views_ui_rearrange_filter_form": {
+   "render element": "form",
+   "initial preprocess": "Drupal\\views_ui\\Hook\\ViewsUiThemeHooks:preprocessRearrangeFilterForm",
+   "type": "module",
+   "theme path": "core/themes/claro",
+   "template": "views-ui-rearrange-filter-form",
+   "path": "core/modules/views_ui/templates",
+   "preprocess functions": [
+    "claro_preprocess_views_ui_rearrange_filter_form"
+   ]
+  },
+  "views_ui_expose_filter_form": {
+   "render element": "form",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "views-ui-expose-filter-form",
+   "path": "core/themes/claro/templates/views"
+  },
+  "views_ui_view_info": {
+   "variables": {
+    "view": null,
+    "displays": null
+   },
+   "type": "module",
+   "theme path": "core/modules/views_ui",
+   "template": "views-ui-view-info",
+   "path": "core/modules/views_ui/templates"
+  },
+  "views_ui_views_listing_table": {
+   "variables": {
+    "headers": null,
+    "rows": null,
+    "attributes": []
+   },
+   "initial preprocess": "Drupal\\views_ui\\Hook\\ViewsUiThemeHooks:preprocessViewsListingTable",
+   "type": "module",
+   "theme path": "core/modules/views_ui",
+   "template": "views-ui-views-listing-table",
+   "path": "core/modules/views_ui/templates"
+  },
+  "views_ui_view_displays_list": {
+   "variables": {
+    "displays": []
+   },
+   "type": "module",
+   "theme path": "core/modules/views_ui",
+   "template": "views-ui-view-displays-list",
+   "path": "core/modules/views_ui/templates"
+  },
+  "views_ui_build_group_filter_form": {
+   "render element": "form",
+   "initial preprocess": "Drupal\\views_ui\\Hook\\ViewsUiThemeHooks:preprocessBuildGroupFilterForm",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "views-ui-build-group-filter-form",
+   "path": "core/themes/claro/templates/views"
+  },
+  "views_ui_style_plugin_table": {
+   "render element": "form",
+   "initial preprocess": "Drupal\\views_ui\\Hook\\ViewsUiThemeHooks:preprocessStylePluginTable",
+   "type": "module",
+   "theme path": "core/modules/views_ui",
+   "template": "views-ui-style-plugin-table",
+   "path": "core/modules/views_ui/templates"
+  },
+  "views_ui_view_preview_section": {
+   "variables": {
+    "view": null,
+    "section": null,
+    "content": null,
+    "links": ""
+   },
+   "initial preprocess": "Drupal\\views_ui\\Hook\\ViewsUiThemeHooks:preprocessViewPreviewSection",
+   "type": "module",
+   "theme path": "core/modules/views_ui",
+   "template": "views-ui-view-preview-section",
+   "path": "core/modules/views_ui/templates"
+  },
+  "views_ui_container": {
+   "variables": {
+    "children": null,
+    "attributes": []
+   },
+   "type": "module",
+   "theme path": "core/modules/views_ui",
+   "template": "views-ui-container",
+   "path": "core/modules/views_ui/templates"
+  },
+  "views_mini_pager": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "tags": [],
+    "quantity": 9,
+    "element": 0,
+    "pagination_heading_level": "h4",
+    "parameters": []
+   },
+   "path": "core/themes/claro/templates/views",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsMiniPager",
+   "template": "views-mini-pager",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro"
+  },
+  "views_view_field": {
+   "variables": {
+    "view": null,
+    "field": null,
+    "row": null
+   },
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewField",
+   "type": "module",
+   "theme path": "core/modules/views",
+   "template": "views-view-field",
+   "path": "core/modules/views/templates"
+  },
+  "views_view_grouping": {
+   "variables": {
+    "view": null,
+    "grouping": null,
+    "grouping_level": null,
+    "rows": null,
+    "title": null
+   },
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewGrouping",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "views-view-grouping",
+   "path": "core/themes/claro/templates/classy/views"
+  },
+  "views_view": {
+   "variables": {
+    "view_array": [],
+    "view": null,
+    "rows": [],
+    "header": [],
+    "footer": [],
+    "empty": [],
+    "exposed": [],
+    "more": [],
+    "feed_icons": [],
+    "pager": [],
+    "title": "",
+    "attachment_before": [],
+    "attachment_after": []
+   },
+   "path": "core/themes/claro/templates/classy/views",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsView",
+   "template": "views-view",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "views_ui_preprocess_views_view"
+   ]
+  },
+  "views_view_fields": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "row": null,
+    "field_alias": null
+   },
+   "path": "core/modules/views/templates",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewFields",
+   "template": "views-view-fields",
+   "type": "module",
+   "theme path": "core/modules/views"
+  },
+  "views_view_row_rss": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "row": null,
+    "field_alias": null
+   },
+   "path": "core/themes/claro/templates/classy/views",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewRowRss",
+   "template": "views-view-row-rss",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro"
+  },
+  "views_view_row_opml": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "row": null,
+    "field_alias": null
+   },
+   "path": "core/modules/views/templates",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewRowOpml",
+   "template": "views-view-row-opml",
+   "type": "module",
+   "theme path": "core/modules/views"
+  },
+  "views_view_grid": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "rows": null,
+    "title": null
+   },
+   "path": "core/modules/views/templates",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewGrid",
+   "template": "views-view-grid",
+   "type": "module",
+   "theme path": "core/modules/views"
+  },
+  "views_view_opml": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "rows": null,
+    "title": null
+   },
+   "path": "core/modules/views/templates",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewOpml",
+   "template": "views-view-opml",
+   "type": "module",
+   "theme path": "core/modules/views"
+  },
+  "views_view_grid_responsive": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "rows": null,
+    "title": null
+   },
+   "path": "core/modules/views/templates",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewGridResponsive",
+   "template": "views-view-grid-responsive",
+   "type": "module",
+   "theme path": "core/modules/views"
+  },
+  "views_view_list": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "rows": null,
+    "title": null
+   },
+   "path": "core/modules/views/templates",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewList",
+   "template": "views-view-list",
+   "type": "module",
+   "theme path": "core/modules/views"
+  },
+  "views_view_summary": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "rows": null,
+    "title": null
+   },
+   "path": "core/themes/claro/templates/classy/views",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewSummary",
+   "template": "views-view-summary",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro"
+  },
+  "views_view_unformatted": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "rows": null,
+    "title": null
+   },
+   "path": "core/modules/views/templates",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewUnformatted",
+   "template": "views-view-unformatted",
+   "type": "module",
+   "theme path": "core/modules/views"
+  },
+  "views_view_rss": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "rows": null,
+    "title": null
+   },
+   "path": "core/modules/views/templates",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewRss",
+   "template": "views-view-rss",
+   "type": "module",
+   "theme path": "core/modules/views"
+  },
+  "views_view_table": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "rows": null,
+    "title": null
+   },
+   "path": "core/themes/claro/templates/views",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewTable",
+   "template": "views-view-table",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "claro_preprocess_views_view_table"
+   ]
+  },
+  "views_view_summary_unformatted": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "rows": null,
+    "title": null
+   },
+   "path": "core/themes/claro/templates/classy/views",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewSummaryUnformatted",
+   "template": "views-view-summary-unformatted",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro"
+  },
+  "views_form_views_form": {
+   "render element": "form",
+   "type": "module",
+   "theme path": "core/modules/views",
+   "template": "views-form-views-form",
+   "path": "core/modules/views/templates"
+  },
+  "views_exposed_form": {
+   "render element": "form",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsExposedForm",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "views-exposed-form",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_views_exposed_form"
+   ]
+  },
+  "block__local_tasks_block": {
+   "template": "block--local-tasks-block",
+   "path": "core/themes/claro/templates/block",
+   "render element": "elements",
+   "base hook": "block",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "comment_preprocess_block",
+    "help_preprocess_block",
+    "menu_ui_preprocess_block",
+    "node_preprocess_block",
+    "system_preprocess_block",
+    "user_preprocess_block",
+    "claro_preprocess_block"
+   ],
+   "initial preprocess": "Drupal\\block\\Hook\\BlockHooks:preprocessBlock"
+  },
+  "block__search_form_block": {
+   "template": "block--search-form-block",
+   "path": "core/themes/claro/templates/classy/block",
+   "render element": "elements",
+   "base hook": "block",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "comment_preprocess_block",
+    "help_preprocess_block",
+    "menu_ui_preprocess_block",
+    "node_preprocess_block",
+    "system_preprocess_block",
+    "user_preprocess_block",
+    "claro_preprocess_block"
+   ],
+   "initial preprocess": "Drupal\\block\\Hook\\BlockHooks:preprocessBlock"
+  },
+  "block__local_actions_block": {
+   "template": "block--local-actions-block",
+   "path": "core/themes/claro/templates",
+   "render element": "elements",
+   "base hook": "block",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "comment_preprocess_block",
+    "help_preprocess_block",
+    "menu_ui_preprocess_block",
+    "node_preprocess_block",
+    "system_preprocess_block",
+    "user_preprocess_block",
+    "claro_preprocess_block"
+   ],
+   "initial preprocess": "Drupal\\block\\Hook\\BlockHooks:preprocessBlock"
+  },
+  "region__breadcrumb": {
+   "template": "region--breadcrumb",
+   "path": "core/themes/claro/templates",
+   "render element": "elements",
+   "base hook": "region",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessRegion"
+  },
+  "links__media_library_menu": {
+   "template": "links--media-library-menu",
+   "path": "core/themes/claro/templates/classy/media-library",
+   "variables": {
+    "links": [],
+    "attributes": {
+     "class": [
+      "links"
+     ]
+    },
+    "heading": [],
+    "set_active_class": false
+   },
+   "base hook": "links",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "claro_preprocess_links",
+    "claro_preprocess_links__media_library_menu"
+   ],
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessLinks"
+  },
+  "links__node": {
+   "template": "links--node",
+   "path": "core/themes/claro/templates/classy/content",
+   "variables": {
+    "links": [],
+    "attributes": {
+     "class": [
+      "links"
+     ]
+    },
+    "heading": [],
+    "set_active_class": false
+   },
+   "base hook": "links",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "claro_preprocess_links"
+   ],
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessLinks"
+  },
+  "item_list__media_library_add_form_media_list": {
+   "template": "item-list--media-library-add-form-media-list",
+   "path": "core/themes/claro/templates/media-library",
+   "variables": {
+    "items": [],
+    "title": "",
+    "list_type": "ul",
+    "wrapper_attributes": [],
+    "attributes": [],
+    "empty": null,
+    "context": []
+   },
+   "base hook": "item_list",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "claro_preprocess_item_list__media_library_add_form_media_list"
+   ],
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessItemList"
+  },
+  "item_list__search_results": {
+   "template": "item-list--search-results",
+   "path": "core/themes/claro/templates/classy/dataset",
+   "variables": {
+    "items": [],
+    "title": "",
+    "list_type": "ul",
+    "wrapper_attributes": [],
+    "attributes": [],
+    "empty": null,
+    "context": []
+   },
+   "base hook": "item_list",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessItemList"
+  },
+  "maintenance_page__front": {
+   "template": "maintenance-page--front",
+   "path": "core/themes/claro/templates",
+   "render element": "page",
+   "base hook": "maintenance_page",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "claro_preprocess_maintenance_page"
+   ],
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessMaintenancePage"
+  },
+  "menu__toolbar": {
+   "template": "menu--toolbar",
+   "path": "core/themes/claro/templates/navigation",
+   "variables": {
+    "menu_name": null,
+    "items": [],
+    "attributes": []
+   },
+   "base hook": "menu",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro"
+  },
+  "menu_local_task__views_ui": {
+   "template": "menu-local-task--views-ui",
+   "path": "core/themes/claro/templates/navigation",
+   "render element": "element",
+   "base hook": "menu_local_task",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "claro_preprocess_menu_local_task",
+    "claro_preprocess_menu_local_task__views_ui"
+   ],
+   "initial preprocess": "Drupal\\Core\\Menu\\MenuPreprocess:preprocessMenuLocalTask"
+  },
+  "fieldset__media_library_widget": {
+   "template": "fieldset--media-library-widget",
+   "path": "core/themes/claro/templates/media-library",
+   "render element": "element",
+   "base hook": "fieldset",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "claro_preprocess_fieldset",
+    "claro_preprocess_fieldset__media_library_widget"
+   ],
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessFieldset"
+  },
+  "details__vertical_tabs": {
+   "template": "details--vertical-tabs",
+   "path": "core/themes/claro/templates/navigation",
+   "render element": "element",
+   "base hook": "details",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "claro_preprocess_details"
+   ],
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessDetails"
+  },
+  "details__media_library_add_form_selected_media": {
+   "template": "details--media-library-add-form-selected-media",
+   "path": "core/themes/claro/templates/media-library",
+   "render element": "element",
+   "base hook": "details",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "claro_preprocess_details"
+   ],
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessDetails"
+  },
+  "container__media_library_content": {
+   "template": "container--media-library-content",
+   "path": "core/themes/claro/templates/classy/media-library",
+   "render element": "element",
+   "base hook": "container",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessContainer"
+  },
+  "container__media_library_widget_selection": {
+   "template": "container--media-library-widget-selection",
+   "path": "core/themes/claro/templates/classy/media-library",
+   "render element": "element",
+   "base hook": "container",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessContainer"
+  },
+  "container__text_format_filter_help": {
+   "template": "container--text-format-filter-help",
+   "path": "core/themes/claro/templates/text_format",
+   "render element": "element",
+   "base hook": "container",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessContainer"
+  },
+  "container__text_format_filter_guidelines": {
+   "template": "container--text-format-filter-guidelines",
+   "path": "core/themes/claro/templates/text_format",
+   "render element": "element",
+   "base hook": "container",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessContainer"
+  },
+  "container__text_format_filter_wrapper": {
+   "template": "container--text-format-filter-wrapper",
+   "path": "core/themes/claro/templates/text_format",
+   "render element": "element",
+   "base hook": "container",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessContainer"
+  },
+  "field__text_with_summary": {
+   "template": "field--text-with-summary",
+   "path": "core/themes/claro/templates/classy/field",
+   "render element": "element",
+   "base hook": "field",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "comment_preprocess_field"
+   ],
+   "initial preprocess": "Drupal\\Core\\Field\\FieldPreprocess:preprocessField"
+  },
+  "field__text_long": {
+   "template": "field--text-long",
+   "path": "core/themes/claro/templates/classy/field",
+   "render element": "element",
+   "base hook": "field",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "comment_preprocess_field"
+   ],
+   "initial preprocess": "Drupal\\Core\\Field\\FieldPreprocess:preprocessField"
+  },
+  "field__text": {
+   "template": "field--text",
+   "path": "core/themes/claro/templates/classy/field",
+   "render element": "element",
+   "base hook": "field",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "comment_preprocess_field"
+   ],
+   "initial preprocess": "Drupal\\Core\\Field\\FieldPreprocess:preprocessField"
+  },
+  "views_ui_view_preview_section__exposed": {
+   "template": "views-ui-view-preview-section--exposed",
+   "path": "core/themes/claro/templates/views",
+   "variables": {
+    "view": null,
+    "section": null,
+    "content": null,
+    "links": ""
+   },
+   "base hook": "views_ui_view_preview_section",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "initial preprocess": "Drupal\\views_ui\\Hook\\ViewsUiThemeHooks:preprocessViewPreviewSection"
+  },
+  "views_view__media_library": {
+   "template": "views-view--media-library",
+   "path": "core/themes/claro/templates/media-library",
+   "variables": {
+    "view_array": [],
+    "view": null,
+    "rows": [],
+    "header": [],
+    "footer": [],
+    "empty": [],
+    "exposed": [],
+    "more": [],
+    "feed_icons": [],
+    "pager": [],
+    "title": "",
+    "attachment_before": [],
+    "attachment_after": []
+   },
+   "base hook": "views_view",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "preprocess functions": [
+    "views_ui_preprocess_views_view"
+   ],
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsView"
+  },
+  "views_view_unformatted__media_library": {
+   "template": "views-view-unformatted--media-library",
+   "path": "core/themes/claro/templates/media-library",
+   "variables": {
+    "view": null,
+    "options": null,
+    "rows": null,
+    "title": null
+   },
+   "base hook": "views_view_unformatted",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewUnformatted"
+  },
+  "field__node": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Field\\FieldPreprocess:preprocessField",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "field",
+   "path": "core/themes/claro/templates/classy/field",
+   "preprocess functions": {
+    "0": "comment_preprocess_field",
+    "2": "node_preprocess_field__node"
+   },
+   "base hook": "field"
+  },
+  "form_element__password_confirm": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessFormElement",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "form-element",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_form_element",
+    "claro_preprocess_form_element__password_confirm"
+   ],
+   "base hook": "form_element"
+  },
+  "form_element__password": {
+   "render element": "element",
+   "initial preprocess": "Drupal\\Core\\Form\\FormPreprocess:preprocessFormElement",
+   "type": "theme_engine",
+   "theme path": "core/themes/claro",
+   "template": "form-element",
+   "path": "core/themes/claro/templates",
+   "preprocess functions": [
+    "claro_preprocess_form_element",
+    "claro_preprocess_form_element__password"
+   ],
+   "base hook": "form_element"
+  },
+  "links__dropbutton": {
+   "variables": {
+    "links": [],
+    "attributes": {
+     "class": [
+      "links"
+     ]
+    },
+    "heading": [],
+    "set_active_class": false
+   },
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessLinks",
+   "type": "module",
+   "theme path": "core/themes/claro",
+   "template": "links",
+   "path": "core/modules/system/templates",
+   "preprocess functions": [
+    "claro_preprocess_links",
+    "claro_preprocess_links__dropbutton"
+   ],
+   "base hook": "links"
+  },
+  "links__action_links": {
+   "variables": {
+    "links": [],
+    "attributes": {
+     "class": [
+      "links"
+     ]
+    },
+    "heading": [],
+    "set_active_class": false
+   },
+   "initial preprocess": "Drupal\\Core\\Theme\\ThemePreprocess:preprocessLinks",
+   "type": "module",
+   "theme path": "core/themes/claro",
+   "template": "links",
+   "path": "core/modules/system/templates",
+   "preprocess functions": [
+    "claro_preprocess_links",
+    "claro_preprocess_links__action_links"
+   ],
+   "base hook": "links"
+  },
+  "views_view_fields__media_library": {
+   "variables": {
+    "view": null,
+    "options": null,
+    "row": null,
+    "field_alias": null
+   },
+   "path": "core/modules/views/templates",
+   "initial preprocess": "Drupal\\views\\Hook\\ViewsThemeHooks:preprocessViewsViewFields",
+   "template": "views-view-fields",
+   "type": "module",
+   "theme path": "core/modules/views",
+   "preprocess functions": [
+    "claro_preprocess_views_view_fields__media_library"
+   ],
+   "base hook": "views_view_fields"
+  }
+ }
+}

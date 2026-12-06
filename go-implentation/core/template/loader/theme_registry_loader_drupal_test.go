@@ -7,8 +7,18 @@ package loader_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/template/loader"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// runtimeRegistry is the prophesized runtime registry: has() records the hooks asked for.
+type runtimeRegistry struct{ asked []string }
+
+func (r *runtimeRegistry) Get(hook string) *phparray.Array {
+	r.asked = append(r.asked, hook)
+	return nil
+}
 
 // ThemeRegistryLoaderTest_testLoaderReturnsFalseForExistsOnNonexistent ports:
 //
@@ -24,5 +34,9 @@ import (
 //	  $this->assertFalse($loader->exists('foo'));
 //	}
 func ThemeRegistryLoaderTest_testLoaderReturnsFalseForExistsOnNonexistent(t *testing.T) {
-	testkit.TODO(t)
+	runtime := &runtimeRegistry{}
+	l := &loader.ThemeRegistryLoader{Registry: runtime}
+	assert.False(t, l.Exists("foo"))
+	// ->shouldBeCalled()
+	assert.Equal(t, []string{"foo"}, runtime.asked)
 }

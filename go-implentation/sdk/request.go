@@ -22,6 +22,11 @@ type Request struct {
 	// User is the current user (the current_user service); never nil once authentication
 	// has run (anonymous is an Account too).
 	User Account
+	// CurrentPath is the path.current service: the internal path being served, such as
+	// /user/login, after inbound path processing.
+	CurrentPath string
+	// FrontPage is path.matcher's isFrontPage() for the request.
+	FrontPage bool
 }
 
 // Session is the part of SessionInterface ported code uses so far.
@@ -35,6 +40,11 @@ type Account interface {
 	ID() int64
 	Roles() []string
 	IsAuthenticated() bool
+	// HasPermission is hasPermission(): whether one of the account's roles grants
+	// permission (the superuser and admin roles have every permission).
+	HasPermission(permission string) bool
+	// DisplayName is getDisplayName().
+	DisplayName() string
 }
 
 // HTTPError is an error with an HTTP status code (Symfony's HttpExceptionInterface).

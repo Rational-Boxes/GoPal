@@ -18,9 +18,11 @@ type account struct {
 	roles []string
 }
 
-func (a account) ID() int64             { return a.id }
-func (a account) Roles() []string       { return a.roles }
-func (a account) IsAuthenticated() bool { return a.id > 0 }
+func (a account) ID() int64                 { return a.id }
+func (a account) Roles() []string           { return a.roles }
+func (a account) IsAuthenticated() bool     { return a.id > 0 }
+func (a account) HasPermission(string) bool { return false }
+func (a account) DisplayName() string       { return "" }
 
 // UserRolesCacheContextTest_testCalculatedRole ports:
 //

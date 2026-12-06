@@ -1,0 +1,276 @@
+[
+  {
+    "name": "container",
+    "build": {
+      "#theme_wrappers": [
+        "container"
+      ],
+      "#attributes": {
+        "class": [
+          "form-actions"
+        ],
+        "id": "edit-actions"
+      },
+      "child": {
+        "#markup": "<em>inside</em>"
+      }
+    }
+  },
+  {
+    "name": "region",
+    "build": {
+      "#theme_wrappers": [
+        "region"
+      ],
+      "#region": "content",
+      "child": {
+        "#markup": "Region content"
+      }
+    }
+  },
+  {
+    "name": "region_breadcrumb",
+    "build": {
+      "#theme_wrappers": [
+        "region"
+      ],
+      "#region": "breadcrumb",
+      "child": {
+        "#markup": "Crumbs"
+      }
+    }
+  },
+  {
+    "name": "region_empty",
+    "build": {
+      "#theme_wrappers": [
+        "region"
+      ],
+      "#region": "header"
+    }
+  },
+  {
+    "name": "page_title",
+    "build": {
+      "#theme": "page_title",
+      "#title": "Log in"
+    }
+  },
+  {
+    "name": "block",
+    "build": {
+      "#theme": "block",
+      "#attributes": [],
+      "#configuration": {
+        "id": "system_main_block",
+        "label": "Main page content",
+        "label_display": "0",
+        "provider": "system"
+      },
+      "#plugin_id": "system_main_block",
+      "#base_plugin_id": "system_main_block",
+      "#derivative_plugin_id": null,
+      "#id": "claro_content",
+      "content": {
+        "#markup": "Block body"
+      }
+    }
+  },
+  {
+    "name": "block_with_label",
+    "build": {
+      "#theme": "block",
+      "#attributes": [],
+      "#configuration": {
+        "id": "user_login_block",
+        "label": "User login",
+        "label_display": "visible",
+        "provider": "user"
+      },
+      "#plugin_id": "user_login_block",
+      "#base_plugin_id": "user_login_block",
+      "#derivative_plugin_id": null,
+      "#id": "claro_login",
+      "content": {
+        "#markup": "Form here"
+      }
+    }
+  },
+  {
+    "name": "block_local_tasks",
+    "build": {
+      "#theme": "block",
+      "#attributes": [],
+      "#configuration": {
+        "id": "local_tasks_block",
+        "label": "Primary tabs",
+        "label_display": "0",
+        "provider": "core",
+        "primary": true,
+        "secondary": true
+      },
+      "#plugin_id": "local_tasks_block",
+      "#base_plugin_id": "local_tasks_block",
+      "#derivative_plugin_id": null,
+      "#id": "claro_primary_local_tasks",
+      "content": {
+        "#markup": "<nav>tabs</nav>"
+      }
+    }
+  },
+  {
+    "name": "block_messages",
+    "build": {
+      "#theme": "block",
+      "#attributes": [],
+      "#configuration": {
+        "id": "system_messages_block",
+        "label": "Status messages",
+        "label_display": "0",
+        "provider": "system"
+      },
+      "#plugin_id": "system_messages_block",
+      "#base_plugin_id": "system_messages_block",
+      "#derivative_plugin_id": null,
+      "#id": "claro_messages",
+      "content": {
+        "#markup": "Messages"
+      }
+    }
+  },
+  {
+    "name": "textfield",
+    "build": {
+      "#type": "textfield",
+      "#theme": "input__textfield",
+      "#theme_wrappers": [
+        "form_element"
+      ],
+      "#title": "Username",
+      "#description": "Enter your username.",
+      "#required": true,
+      "#id": "edit-name",
+      "#name": "name",
+      "#value": "",
+      "#size": 60,
+      "#maxlength": 60,
+      "#attributes": {
+        "type": "text",
+        "id": "edit-name",
+        "name": "name",
+        "value": "",
+        "size": 60,
+        "maxlength": 60,
+        "class": [
+          "form-text",
+          "required"
+        ],
+        "required": "required",
+        "aria-required": "true",
+        "autocorrect": "none",
+        "autocapitalize": "none",
+        "spellcheck": "false",
+        "autofocus": "autofocus",
+        "autocomplete": "username"
+      },
+      "#defaults_loaded": true,
+      "#description_display": "after"
+    }
+  },
+  {
+    "name": "password",
+    "build": {
+      "#type": "password",
+      "#theme": "input__password",
+      "#theme_wrappers": [
+        "form_element"
+      ],
+      "#title": "Password",
+      "#required": true,
+      "#id": "edit-pass",
+      "#name": "pass",
+      "#size": 60,
+      "#maxlength": 128,
+      "#attributes": {
+        "type": "password",
+        "id": "edit-pass",
+        "name": "pass",
+        "size": 60,
+        "maxlength": 128,
+        "class": [
+          "form-text",
+          "required"
+        ],
+        "required": "required",
+        "aria-required": "true",
+        "autocomplete": "current-password"
+      },
+      "#defaults_loaded": true
+    }
+  },
+  {
+    "name": "hidden",
+    "build": {
+      "#type": "hidden",
+      "#theme": "input__hidden",
+      "#name": "form_id",
+      "#value": "user_login_form",
+      "#attributes": {
+        "type": "hidden",
+        "name": "form_id",
+        "value": "user_login_form"
+      },
+      "#defaults_loaded": true
+    }
+  },
+  {
+    "name": "submit",
+    "build": {
+      "#type": "submit",
+      "#theme": "input__submit",
+      "#name": "op",
+      "#value": "Log in",
+      "#attributes": {
+        "type": "submit",
+        "id": "edit-submit",
+        "name": "op",
+        "value": "Log in",
+        "class": [
+          "button",
+          "js-form-submit",
+          "form-submit"
+        ]
+      },
+      "#defaults_loaded": true
+    }
+  },
+  {
+    "name": "form",
+    "build": {
+      "#theme_wrappers": [
+        "form"
+      ],
+      "#action": "/user/login",
+      "#method": "post",
+      "#id": "user-login-form",
+      "#attributes": {
+        "class": [
+          "user-login-form"
+        ]
+      },
+      "child": {
+        "#markup": "fields"
+      }
+    }
+  },
+  {
+    "name": "form_element_label_only",
+    "build": {
+      "#theme": "form_element_label",
+      "#title": "Remember",
+      "#title_display": "after",
+      "#id": "edit-remember",
+      "#required": false
+    }
+  }
+]

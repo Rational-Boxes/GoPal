@@ -45,3 +45,17 @@ func (m *Markup) Count() int { return utf8.RuneCountInString(m.s) }
 
 // MarshalJSON is jsonSerialize().
 func (m *Markup) MarshalJSON() ([]byte, error) { return json.Marshal(m.s) }
+
+// MarkupValue is Markup::create() as PHP returns it: markup as it is, "" for an empty string,
+// a new Markup otherwise. Render arrays hold this value in #markup and #children, so an empty
+// result is falsy in templates.
+func MarkupValue(v any) any {
+	if m, ok := v.(crender.Markup); ok {
+		return m
+	}
+	m := CreateMarkup(v)
+	if m.String() == "" {
+		return ""
+	}
+	return m
+}

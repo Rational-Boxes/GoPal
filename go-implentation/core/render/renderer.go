@@ -341,10 +341,10 @@ func (r *Renderer) doRender(ctx context.Context, elements *phparray.Array, _ *Re
 			}
 			b.WriteString(out.String())
 		}
-		elements.Set("#children", CreateMarkup(b.String()))
+		elements.Set("#children", MarkupValue(b.String()))
 	}
 	if !themeImplemented && isset(elements, "#markup") {
-		elements.Set("#children", CreateMarkup(stringOf(elements.Value("#markup"))+stringOf(elements.Value("#children"))))
+		elements.Set("#children", MarkupValue(stringOf(elements.Value("#markup"))+stringOf(elements.Value("#children"))))
 	}
 	if wrappers, ok := elements.Value("#theme_wrappers").(*phparray.Array); ok && !isset(elements, "#render_children") {
 		for key, value := range wrappers.All() {
@@ -384,7 +384,7 @@ func (r *Renderer) doRender(ctx context.Context, elements *phparray.Array, _ *Re
 		}
 	}
 	if isset(elements, "#render_children") {
-		elements.Set("#markup", CreateMarkup(stringOf(elements.Value("#children"))))
+		elements.Set("#markup", MarkupValue(stringOf(elements.Value("#children"))))
 	} else {
 		prefix, suffix := "", ""
 		if isset(elements, "#prefix") {
@@ -393,7 +393,7 @@ func (r *Renderer) doRender(ctx context.Context, elements *phparray.Array, _ *Re
 		if isset(elements, "#suffix") {
 			suffix = xssFilterAdminIfUnsafe(elements.Value("#suffix")).String()
 		}
-		elements.Set("#markup", CreateMarkup(prefix+stringOf(elements.Value("#children"))+suffix))
+		elements.Set("#markup", MarkupValue(prefix+stringOf(elements.Value("#children"))+suffix))
 	}
 	rc.Update(elements)
 	rc.Bubble()
@@ -459,7 +459,7 @@ func (r *Renderer) RenderPlaceholder(ctx context.Context, placeholder string, el
 	if err != nil {
 		return err
 	}
-	elements.Set("#markup", CreateMarkup(strings.ReplaceAll(stringOf(elements.Value("#markup")), placeholder, markup.String())))
+	elements.Set("#markup", MarkupValue(strings.ReplaceAll(stringOf(elements.Value("#markup")), placeholder, markup.String())))
 	merged := MergeBubbleableMetadata(elements, pe)
 	replaceContents(elements, merged)
 	if attached, ok := elements.Value("#attached").(*phparray.Array); ok {
@@ -621,7 +621,7 @@ func xssFilterAdminIfUnsafe(v any) crender.Markup {
 // filtered with #allowed_tags (the admin tags by default) unless it is markup.
 func ensureMarkupIsSafe(elements *phparray.Array) {
 	if isset(elements, "#plain_text") {
-		elements.Set("#markup", CreateMarkup(utility.Escape(stringOf(elements.Value("#plain_text")))))
+		elements.Set("#markup", MarkupValue(utility.Escape(stringOf(elements.Value("#plain_text")))))
 		return
 	}
 	if _, ok := elements.Value("#markup").(crender.Markup); ok {
@@ -631,7 +631,7 @@ func ensureMarkupIsSafe(elements *phparray.Array) {
 	if allowed, ok := elements.Value("#allowed_tags").(*phparray.Array); ok {
 		tags = toStrings(allowed)
 	}
-	elements.Set("#markup", CreateMarkup(utility.XssFilter(stringOf(elements.Value("#markup")), tags, nil)))
+	elements.Set("#markup", MarkupValue(utility.XssFilter(stringOf(elements.Value("#markup")), tags, nil)))
 }
 
 // ---- helpers ------------------------------------------------------------------------------

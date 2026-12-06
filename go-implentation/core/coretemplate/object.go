@@ -94,3 +94,10 @@ func requireArgs(class, method string, args []any, n int) {
 		panic(php.Throw("ArgumentCountError", "Too few arguments to function %s::%s(), %d passed and at least %d expected", class, method, len(args), n))
 	}
 }
+
+// ObjectAttribute is CoreExtension::getAttribute() for a Go value standing for a PHP object:
+// o's offsets (nil when it is not ArrayAccess) and methods, as twig.AttributeObject's
+// Attribute() returns them.
+func ObjectAttribute(o ArrayAccess, methods []Method, item string, args []any, typ string, isDefinedTest bool) (any, bool) {
+	return twigAttribute(o, newMethodCache(methods), item, args, typ, isDefinedTest)
+}
