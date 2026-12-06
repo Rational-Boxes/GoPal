@@ -145,6 +145,7 @@ func (r *Result) fetch(mode FetchAs, opts FetchOptions) (any, bool, error) {
 // Statement is StatementPrefetchIterator: a prepared query and, once executed, its rows.
 type Statement struct {
 	conn            *Connection
+	client          ClientStatement
 	queryString     string
 	rowCountEnabled bool
 

@@ -125,11 +125,17 @@ func (c *Condition) Count() int { return len(c.Items) }
 var scalarOnlyOperators = []string{"=", "<", ">", "<=", ">=", "IS NULL", "IS NOT NULL"}
 
 // Condition is condition($field, $value, $operator): "" for operator is "=". A value list
-// is []any; an empty list, or a list with an operator that takes one value, is
-// ErrInvalidQuery.
+// is []any or a PHP array (*phparray.Array, stored as the []any of its values); an empty
+// list, or a list with an operator that takes one value, is ErrInvalidQuery.
 func (c *Condition) Condition(field any, value any, operator string) (*Condition, error) {
 	if operator == "" {
 		operator = "="
+	}
+	if a, ok := value.(*phparray.Array); ok {
+		value = a.Values()
+		if value == nil {
+			value = []any{}
+		}
 	}
 	if list, ok := value.([]any); ok {
 		if len(list) == 0 {

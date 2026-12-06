@@ -33,9 +33,14 @@ type Connection struct {
 	quotes  Identifiers
 	options *phparray.Array
 	prefix  string
+	// tablePrefix is what {table} placeholders are prefixed with: the prefix, after the
+	// driver's schema (pgsql's "schema" option).
+	tablePrefix string
 
 	target, key       string
 	hasTarget, hasKey bool
+
+	client Client
 
 	mu            sync.Mutex
 	driverClasses map[string]string
@@ -55,12 +60,11 @@ func NewConnection(d Driver, options *phparray.Array) *Connection {
 		prefix = ""
 	}
 	options.Set("prefix", prefix)
-	c := &Connection{driver: d, quotes: d.Quotes(), driverClasses: map[string]string{}}
+	c := &Connection{driver: d, quotes: d.Quotes(), driverClasses: map[string]string{}, options: options}
 	c.SetPrefix(phpString(prefix))
 	if !phparray.ToBool(options.Value("namespace")) {
 		options.Set("namespace", d.Namespace())
 	}
-	c.options = options
 	return c
 }
 
@@ -79,22 +83,42 @@ func (c *Connection) Prefix() string { return c.prefix }
 
 // SetPrefix is setPrefix(). PHP keeps it protected; the drivers and the test kernel set it
 // once when the connection is opened.
-func (c *Connection) SetPrefix(prefix string) { c.prefix = prefix }
+func (c *Connection) SetPrefix(prefix string) {
+	c.prefix, c.tablePrefix = prefix, prefix
+	if s, ok := c.driver.(SchemaDriver); ok {
+		if schema := s.SchemaName(c.options); schema != "" {
+			c.tablePrefix = schema + "." + prefix
+		}
+	}
+}
+
+// SchemaDriver is implemented by drivers whose tables live in a schema the connection
+// options name (pgsql's "schema"; "" or "public" for none).
+type SchemaDriver interface {
+	SchemaName(options *phparray.Array) string
+	// FullQualifiedTableName is getFullQualifiedTableName().
+	FullQualifiedTableName(options *phparray.Array, prefix, table string) string
+}
 
 // PrefixTables is prefixTables().
-func (c *Connection) PrefixTables(sql string) string { return c.quotes.PrefixTables(c.prefix, sql) }
+func (c *Connection) PrefixTables(sql string) string {
+	return c.quotes.PrefixTables(c.tablePrefix, sql)
+}
 
 // QuoteIdentifiers is quoteIdentifiers().
 func (c *Connection) QuoteIdentifiers(sql string) string { return c.quotes.QuoteIdentifiers(sql) }
 
 // FullQualifiedTableName is getFullQualifiedTableName(): database.prefixtable.
 func (c *Connection) FullQualifiedTableName(table string) string {
+	if s, ok := c.driver.(SchemaDriver); ok {
+		return s.FullQualifiedTableName(c.options, c.prefix, table)
+	}
 	return phpString(c.options.Value("database")) + "." + c.prefix + table
 }
 
 // PreprocessStatement is preprocessStatement().
 func (c *Connection) PreprocessStatement(query string, opts StatementOptions) (string, error) {
-	return c.quotes.PreprocessStatement(c.prefix, query, opts)
+	return c.quotes.PreprocessStatement(c.tablePrefix, query, opts)
 }
 
 // SetTarget is setTarget(): only the first call counts.
@@ -131,7 +155,9 @@ func (c *Connection) EscapeAlias(alias string) string { return c.driver.EscapeAl
 
 // Select is select().
 func (c *Connection) Select(table any, alias string, options *phparray.Array) *Select {
-	return NewSelect(c.driver, table, alias, options)
+	q := NewSelect(c.driver, table, alias, options)
+	q.conn = c
+	return q
 }
 
 // Condition is condition().

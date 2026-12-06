@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"strconv"
@@ -75,6 +76,7 @@ type Select struct {
 	Alter QueryAlterer
 
 	dialect         Dialect
+	conn            *Connection // set by Connection.Select; nil for a query only compiled
 	options         *phparray.Array
 	uniqueID        string
 	nextPlaceholder int
@@ -791,7 +793,37 @@ func (q *Select) prepareCountQuery() *Select {
 // CountQuery is countQuery(): SELECT COUNT(*) FROM (the query, selecting 1 per row).
 func (q *Select) CountQuery() *Select {
 	count := NewSelect(q.dialect, q.prepareCountQuery(), "", q.options)
+	count.conn = q.conn
 	count.Alter = q.Alter
 	count.AddExpression("COUNT(*)", "", nil)
 	return count
+}
+
+// Execute is execute(): the query alter hooks run (PreExecute), then the query is run on
+// the connection that made it with its arguments. stmt is nil when PreExecute stops it.
+func (q *Select) Execute(ctx context.Context) (*Statement, error) {
+	if q.conn == nil {
+		return nil, invalidQuery("The query has no connection to run on.")
+	}
+	if !q.PreExecute(nil) {
+		return nil, nil
+	}
+	sql, err := q.SQL()
+	if err != nil {
+		return nil, err
+	}
+	return q.conn.Query(ctx, sql, q.Arguments(), q.queryOptions())
+}
+
+// queryOptions are the query options among the Select's $options.
+func (q *Select) queryOptions() *QueryOptions {
+	var o QueryOptions
+	if v, ok := q.options.Get("fetch"); ok {
+		if f, ok := v.(FetchAs); ok {
+			o.Fetch = f
+		}
+	}
+	o.AllowDelimiterInQuery = phparray.ToBool(q.options.Value("allow_delimiter_in_query"))
+	o.AllowSquareBrackets = phparray.ToBool(q.options.Value("allow_square_brackets"))
+	return &o
 }

@@ -131,7 +131,8 @@ func TestConnectionBehaviour(t *testing.T) {
 	t.Run("options", func(t *testing.T) {
 		opts := phparray.Of("database", "drupal", "prefix", "p_")
 		conn := db.NewConnection(pgsql.Dialect{}, opts)
-		assert.Equal(t, "drupal.p_node", conn.FullQualifiedTableName("node"))
+		assert.Equal(t, "drupal.public.p_node", conn.FullQualifiedTableName("node"))
+		assert.Equal(t, "drupal.p_node", newStubConnection(opts).FullQualifiedTableName("node"))
 		assert.Equal(t, `"p_node" n`, conn.PrefixTables("{node} n"))
 		assert.Equal(t, `Drupal\pgsql\Driver\Database\pgsql`, conn.ConnectionOptions().Value("namespace").(string))
 		assert.False(t, opts.Has("namespace"), "the caller's options are not changed")
@@ -150,6 +151,16 @@ func TestConnectionBehaviour(t *testing.T) {
 		assert.Equal(t, stubNamespace+`\PagerSelectExtender`, got)
 		got, _ = conn.DriverClass("Other")
 		assert.Equal(t, "Other", got)
+	})
+	t.Run("PHP arrays are value lists", func(t *testing.T) {
+		c := db.NewCondition("AND")
+		_, err := c.Condition("f", phparray.New(), "IN")
+		assert.ErrorIs(t, err, db.ErrInvalidQuery)
+		_, err = c.Condition("f", phparray.List(1, 2), "=")
+		assert.ErrorIs(t, err, db.ErrInvalidQuery)
+		_, err = c.Condition("f", phparray.Of("k", 1, "j", 2), "IN")
+		assert.NoError(t, err)
+		assert.Equal(t, []any{1, 2}, c.Items[0].Value.([]any))
 	})
 	t.Run("unknown fetch mode", func(t *testing.T) {
 		_, err := db.PDOToFetchAs(99)

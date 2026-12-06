@@ -1,0 +1,1812 @@
+[
+ {
+  "name": "types",
+  "query": "SELECT 1::int2 AS a, 2::int4 AS b, 3::int8 AS c, 1.5::float4 AS d, 2.25::float8 AS e, 3.10::numeric(5,2) AS f, true AS g, false AS h, 'x'::text AS i, NULL AS j, '2020-01-02 03:04:05'::timestamp AS k, '2020-01-02'::date AS l, '{\"a\": 1}'::jsonb AS m, 'ab'::bytea AS n, '00000000-0000-0000-0000-000000000001'::uuid AS o, ''::text AS p",
+  "args": [],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type json\nLINE 1: ...:04:05'::timestamp AS k, '2020-01-02'::date AS l, '\"\"a\": 1\"'...\n                                                             ^\nDETAIL:  Token \"a\" is invalid.\nCONTEXT:  JSON data, line 1: \"\"a...: SELECT 1::int2 AS a, 2::int4 AS b, 3::int8 AS c, 1.5::float4 AS d, 2.25::float8 AS e, 3.10::numeric(5,2) AS f, true AS g, false AS h, 'x'::text AS i, NULL AS j, '2020-01-02 03:04:05'::timestamp AS k, '2020-01-02'::date AS l, '\"\"a\": 1\"'::jsonb AS m, 'ab'::bytea AS n, '00000000-0000-0000-0000-000000000001'::uuid AS o, ''::text AS p; Array\n(\n)\n"
+ },
+ {
+  "name": "named",
+  "query": "SELECT :a AS a, :b AS b, :a AS c",
+  "args": [
+   [
+    ":a",
+    "x"
+   ],
+   [
+    ":b",
+    5
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "x",
+     "string"
+    ],
+    [
+     "b",
+     "5",
+     "string"
+    ],
+    [
+     "c",
+     "x",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "int arg",
+  "query": "SELECT :a + 1 AS a",
+  "args": [
+   [
+    ":a",
+    5
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "6",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "float arg",
+  "query": "SELECT :a AS a, :b AS b",
+  "args": [
+   [
+    ":a",
+    1.5
+   ],
+   [
+    ":b",
+    0.1
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "1.5",
+     "string"
+    ],
+    [
+     "b",
+     "0.1",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "bool arg",
+  "query": "SELECT :a AS a, :b AS b",
+  "args": [
+   [
+    ":a",
+    true
+   ],
+   [
+    ":b",
+    false
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "1",
+     "string"
+    ],
+    [
+     "b",
+     "0",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "null arg",
+  "query": "SELECT :a AS a",
+  "args": [
+   [
+    ":a",
+    null
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     null,
+     "NULL"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "quote in arg",
+  "query": "SELECT :a AS a",
+  "args": [
+   [
+    ":a",
+    "it's \\ \"q\""
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "it's \\ \"q\"",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "cast",
+  "query": "SELECT :a::int AS a, '5'::int AS b",
+  "args": [
+   [
+    ":a",
+    "7"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "7",
+     "string"
+    ],
+    [
+     "b",
+     "5",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "in string",
+  "query": "SELECT ':a' AS a, \":b\" AS b FROM (SELECT 1 AS \":b\") t",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     ":a",
+     "string"
+    ],
+    [
+     "b",
+     "1",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "in string with arg",
+  "query": "SELECT ':a' AS a, :a AS b",
+  "args": [
+   [
+    ":a",
+    "v"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     ":a",
+     "string"
+    ],
+    [
+     "b",
+     "v",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "escaped string",
+  "query": "SELECT E'\\\\':a' AS a",
+  "args": [],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \":\"\nLINE 1: SELECT E'\\\\':a' AS a\n                    ^: SELECT E'\\\\':a' AS a; Array\n(\n)\n"
+ },
+ {
+  "name": "doubled quote",
+  "query": "SELECT 'it''s :a' AS a, :a AS b",
+  "args": [
+   [
+    ":a",
+    "v"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "it's :a",
+     "string"
+    ],
+    [
+     "b",
+     "v",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "line comment",
+  "query": "SELECT :a AS a -- :b\n",
+  "args": [
+   [
+    ":a",
+    "v"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "v",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "block comment",
+  "query": "SELECT :a /* :b */ AS a",
+  "args": [
+   [
+    ":a",
+    "v"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "v",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "dollar quote",
+  "query": "SELECT $$ :a $$ AS a, $x$ :b $x$ AS b, :c AS c",
+  "args": [
+   [
+    ":c",
+    "v"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     " :a ",
+     "string"
+    ],
+    [
+     "b",
+     " :b ",
+     "string"
+    ],
+    [
+     "c",
+     "v",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "missing arg",
+  "query": "SELECT :a AS a, :b AS b",
+  "args": [
+   [
+    ":a",
+    "v"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: number of bound variables does not match number of tokens: SELECT :a AS a, :b AS b; Array\n(\n    [:a] => v\n)\n"
+ },
+ {
+  "name": "extra arg",
+  "query": "SELECT :a AS a",
+  "args": [
+   [
+    ":a",
+    "v"
+   ],
+   [
+    ":b",
+    "w"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: number of bound variables does not match number of tokens: SELECT :a AS a; Array\n(\n    [:a] => v\n    [:b] => w\n)\n"
+ },
+ {
+  "name": "key without colon",
+  "query": "SELECT :a AS a",
+  "args": [
+   [
+    "a",
+    "v"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "v",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "positional",
+  "query": "SELECT ? AS a, ? AS b",
+  "args": [
+   [
+    0,
+    "x"
+   ],
+   [
+    1,
+    2
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "x",
+     "string"
+    ],
+    [
+     "b",
+     "2",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "question operator",
+  "query": "SELECT '{\"a\":1}'::jsonb ?? 'a' AS a",
+  "args": [],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type json\nLINE 1: SELECT '\"\"a\":1\"'::jsonb ? 'a' AS a\n               ^\nDETAIL:  Token \"a\" is invalid.\nCONTEXT:  JSON data, line 1: \"\"a...: SELECT '\"\"a\":1\"'::jsonb ?? 'a' AS a; Array\n(\n)\n"
+ },
+ {
+  "name": "unicode",
+  "query": "SELECT :a AS a, length(:a) AS b",
+  "args": [
+   [
+    ":a",
+    "héllo ☃"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "héllo ☃",
+     "string"
+    ],
+    [
+     "b",
+     "7",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "several rows",
+  "query": "SELECT g AS n, g * 2 AS m FROM generate_series(1, 3) g",
+  "args": [],
+  "rows": [
+   [
+    [
+     "n",
+     "1",
+     "string"
+    ],
+    [
+     "m",
+     "2",
+     "string"
+    ]
+   ],
+   [
+    [
+     "n",
+     "2",
+     "string"
+    ],
+    [
+     "m",
+     "4",
+     "string"
+    ]
+   ],
+   [
+    [
+     "n",
+     "3",
+     "string"
+    ],
+    [
+     "m",
+     "6",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "no rows",
+  "query": "SELECT 1 AS a WHERE false",
+  "args": [],
+  "rows": []
+ },
+ {
+  "name": "syntax error",
+  "query": "SELEC 1",
+  "args": [],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \"SELEC\"\nLINE 1: SELEC 1\n        ^: SELEC 1; Array\n(\n)\n"
+ },
+ {
+  "name": "duplicate column",
+  "query": "SELECT 1 AS a, 2 AS a",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "2",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "big int",
+  "query": "SELECT 9223372036854775807::int8 AS a, :b AS b",
+  "args": [
+   [
+    ":b",
+    9007199254740993
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "9223372036854775807",
+     "string"
+    ],
+    [
+     "b",
+     "9007199254740993",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "numeric",
+  "query": "SELECT 1e400::numeric > 0 AS a, 'NaN'::float8 AS b, 'Infinity'::float8 AS c, -0.0::float8 AS d, 1e20::float8 AS e, 0.000001::float8 AS f",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "1",
+     "string"
+    ],
+    [
+     "b",
+     "NAN",
+     "string"
+    ],
+    [
+     "c",
+     "INF",
+     "string"
+    ],
+    [
+     "d",
+     "-0",
+     "string"
+    ],
+    [
+     "e",
+     "1.0E+20",
+     "string"
+    ],
+    [
+     "f",
+     "1.0E-6",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "ints",
+  "query": "SELECT 1::int2 AS a, 2::int4 AS b, 3::int8 AS c, -5::int4 AS d, 1::oid AS e",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "1",
+     "string"
+    ],
+    [
+     "b",
+     "2",
+     "string"
+    ],
+    [
+     "c",
+     "3",
+     "string"
+    ],
+    [
+     "d",
+     "-5",
+     "string"
+    ],
+    [
+     "e",
+     "1",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "floats",
+  "query": "SELECT 1.5::float4 AS a, 1.1::float4 AS b, 2.25::float8 AS c, 0.1::float8 AS d, (1.0/3)::float8 AS e, 100000000000000000::float8 AS f, 123456789012345678::float8 AS g, 1e15::float8 AS h, 1e14::float8 AS i, 0.0001::float8 AS j, 0.00001::float8 AS k, 3::float8 AS l, 1.23456789012345678::float8 AS m",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "1.5",
+     "string"
+    ],
+    [
+     "b",
+     "1.1",
+     "string"
+    ],
+    [
+     "c",
+     "2.25",
+     "string"
+    ],
+    [
+     "d",
+     "0.1",
+     "string"
+    ],
+    [
+     "e",
+     "0.33333333333333",
+     "string"
+    ],
+    [
+     "f",
+     "1.0E+17",
+     "string"
+    ],
+    [
+     "g",
+     "1.2345678901235E+17",
+     "string"
+    ],
+    [
+     "h",
+     "1.0E+15",
+     "string"
+    ],
+    [
+     "i",
+     "1.0E+14",
+     "string"
+    ],
+    [
+     "j",
+     "0.0001",
+     "string"
+    ],
+    [
+     "k",
+     "1.0E-5",
+     "string"
+    ],
+    [
+     "l",
+     "3",
+     "string"
+    ],
+    [
+     "m",
+     "1.2345678901235",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "numeric",
+  "query": "SELECT 3.10::numeric(5,2) AS a, 1e20::numeric AS b, 'NaN'::numeric AS c",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "3.10",
+     "string"
+    ],
+    [
+     "b",
+     "100000000000000000000",
+     "string"
+    ],
+    [
+     "c",
+     "NaN",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "bools",
+  "query": "SELECT true AS a, false AS b, NULL::boolean AS c",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "1",
+     "string"
+    ],
+    [
+     "b",
+     "0",
+     "string"
+    ],
+    [
+     "c",
+     null,
+     "NULL"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "text",
+  "query": "SELECT 'x'::text AS a, ''::text AS b, 'y'::varchar(3) AS c, 'z'::char(3) AS d, 'n'::name AS e",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "x",
+     "string"
+    ],
+    [
+     "b",
+     "",
+     "string"
+    ],
+    [
+     "c",
+     "y",
+     "string"
+    ],
+    [
+     "d",
+     "z  ",
+     "string"
+    ],
+    [
+     "e",
+     "n",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "dates",
+  "query": "SELECT '2020-01-02 03:04:05'::timestamp AS a, '2020-01-02'::date AS b, '03:04:05'::time AS c, '2020-01-02 03:04:05+00'::timestamptz AS d, '1 day'::interval AS e",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "2020-01-02 03:04:05",
+     "string"
+    ],
+    [
+     "b",
+     "2020-01-02",
+     "string"
+    ],
+    [
+     "c",
+     "03:04:05",
+     "string"
+    ],
+    [
+     "d",
+     "2020-01-02 03:04:05+00",
+     "string"
+    ],
+    [
+     "e",
+     "1 day",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "json",
+  "query": "SELECT jsonb_build_object('a', 1) AS a, json_build_object('b', 2) AS b",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "{\"a\": 1}",
+     "string"
+    ],
+    [
+     "b",
+     "{\"b\" : 2}",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "bytea",
+  "query": "SELECT 'ab'::bytea AS a, decode('00ff', 'hex') AS b, ''::bytea AS c",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "ab",
+     "string"
+    ],
+    [
+     "b",
+     {
+      "hex": "00ff"
+     },
+     "array"
+    ],
+    [
+     "c",
+     "",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "misc",
+  "query": "SELECT '00000000-0000-0000-0000-000000000001'::uuid AS a, ARRAY[1,2] AS b, '127.0.0.1'::inet AS c, 5::money AS d",
+  "args": [],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \"\"1,2\"\"\nLINE 1: ...000-0000-0000-0000-000000000001'::uuid AS a, ARRAY\"1,2\" AS b...\n                                                             ^: SELECT '00000000-0000-0000-0000-000000000001'::uuid AS a, ARRAY\"1,2\" AS b, '127.0.0.1'::inet AS c, 5::money AS d; Array\n(\n)\n"
+ },
+ {
+  "name": "question operator",
+  "query": "SELECT jsonb_build_object('a', 1) ?? 'a' AS a",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "1",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "question operator with arg",
+  "query": "SELECT jsonb_build_object('a', 1) ?? :k AS a",
+  "args": [
+   [
+    ":k",
+    "a"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "1",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "mixed",
+  "query": "SELECT :a AS a, ? AS b",
+  "args": [
+   [
+    ":a",
+    "x"
+   ],
+   [
+    0,
+    "y"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: mixed named and positional parameters: SELECT :a AS a, ? AS b; "
+ },
+ {
+  "name": "escaped string with arg",
+  "query": "SELECT E'\\\\' AS a, E'\\':b' AS b, :a AS c",
+  "args": [
+   [
+    ":a",
+    "v"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "\\",
+     "string"
+    ],
+    [
+     "b",
+     "':b",
+     "string"
+    ],
+    [
+     "c",
+     "v",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "placeholder chars",
+  "query": "SELECT :a_1 AS a, :a_10 AS b, :1x AS c",
+  "args": [
+   [
+    ":a_1",
+    "p"
+   ],
+   [
+    ":a_10",
+    "q"
+   ],
+   [
+    ":1x",
+    "r"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "p",
+     "string"
+    ],
+    [
+     "b",
+     "q",
+     "string"
+    ],
+    [
+     "c",
+     "r",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "colon after word",
+  "query": "SELECT :a AS a, ARRAY[1,2,3][1:2] AS b",
+  "args": [
+   [
+    ":a",
+    "v"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \"\"1,2,3\"\"1:2\"\"\nLINE 1: SELECT 'v' AS a, ARRAY\"1,2,3\"\"1:2\" AS b\n                              ^: SELECT :a AS a, ARRAY\"1,2,3\"\"1:2\" AS b; Array\n(\n    [:a] => v\n)\n"
+ },
+ {
+  "name": "float args",
+  "query": "SELECT :a AS a, :b AS b, :c AS c, :d AS d",
+  "args": [
+   [
+    ":a",
+    1e+20
+   ],
+   [
+    ":b",
+    0.30000000000000004
+   ],
+   [
+    ":c",
+    -0.0
+   ],
+   [
+    ":d",
+    3.0
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "1.0E+20",
+     "string"
+    ],
+    [
+     "b",
+     "0.3",
+     "string"
+    ],
+    [
+     "c",
+     "-0",
+     "string"
+    ],
+    [
+     "d",
+     "3",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "nested arg array",
+  "query": "SELECT :a AS a",
+  "args": [
+   [
+    ":a",
+    "x\u0000y"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "x",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "same count wrong name",
+  "query": "SELECT :a AS a, :b AS b",
+  "args": [
+   [
+    ":a",
+    "v"
+   ],
+   [
+    ":c",
+    "w"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: parameter was not defined: SELECT :a AS a, :b AS b; Array\n(\n    [:a] => v\n    [:c] => w\n)\n"
+ },
+ {
+  "name": "positional too few",
+  "query": "SELECT ? AS a, ? AS b",
+  "args": [
+   [
+    0,
+    "x"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: number of bound variables does not match number of tokens: SELECT ? AS a, ? AS b; Array\n(\n    [0] => x\n)\n"
+ },
+ {
+  "name": "positional too many",
+  "query": "SELECT ? AS a",
+  "args": [
+   [
+    0,
+    "x"
+   ],
+   [
+    1,
+    "y"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: number of bound variables does not match number of tokens: SELECT ? AS a; Array\n(\n    [0] => x\n    [1] => y\n)\n"
+ },
+ {
+  "name": "positional keys 1-based",
+  "query": "SELECT ? AS a, ? AS b",
+  "args": [
+   [
+    1,
+    "x"
+   ],
+   [
+    2,
+    "y"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: parameter was not defined: SELECT ? AS a, ? AS b; Array\n(\n    [1] => x\n    [2] => y\n)\n"
+ },
+ {
+  "name": "positional string keys",
+  "query": "SELECT ? AS a",
+  "args": [
+   [
+    ":a",
+    "x"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: parameter was not defined: SELECT ? AS a; Array\n(\n    [:a] => x\n)\n"
+ },
+ {
+  "name": "named with int key",
+  "query": "SELECT :a AS a",
+  "args": [
+   [
+    0,
+    "x"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: parameter was not defined: SELECT :a AS a; Array\n(\n    [0] => x\n)\n"
+ },
+ {
+  "name": "adjacent",
+  "query": "SELECT :a||:b AS a, 'x':: text AS b",
+  "args": [
+   [
+    ":a",
+    "p"
+   ],
+   [
+    ":b",
+    "q"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "pq",
+     "string"
+    ],
+    [
+     "b",
+     "x",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "triple colon",
+  "query": "SELECT 1 AS \"x:::a\", :a AS b",
+  "args": [
+   [
+    ":a",
+    "p"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "x:::a",
+     "1",
+     "string"
+    ],
+    [
+     "b",
+     "p",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "triple question",
+  "query": "SELECT 1 AS a WHERE 'a' ??? 'b' OR true",
+  "args": [],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42883]: Undefined function: 7 ERROR:  operator does not exist: unknown ?? unknown\nLINE 1: SELECT 1 AS a WHERE 'a' ?? 'b' OR true\n                                ^\nHINT:  No operator matches the given name and argument types. You might need to add explicit type casts.: SELECT 1 AS a WHERE 'a' ??? 'b' OR true; Array\n(\n)\n"
+ },
+ {
+  "name": "unterminated quote",
+  "query": "SELECT :a AS a -- it's\n",
+  "args": [
+   [
+    ":a",
+    "p"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "p",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "dollar n",
+  "query": "SELECT :a AS a, $1",
+  "args": [
+   [
+    ":a",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42P02]: Undefined parameter: 7 ERROR:  there is no parameter $1\nLINE 1: SELECT 'p' AS a, $1\n                         ^: SELECT :a AS a, $1; Array\n(\n    [:a] => p\n)\n"
+ },
+ {
+  "name": "nested args",
+  "query": "SELECT :a AS a",
+  "args": [
+   [
+    ":a",
+    "x"
+   ],
+   [
+    ":b",
+    {
+     "k": [
+      1,
+      true,
+      null,
+      1.5,
+      "s"
+     ],
+     "e": []
+    }
+   ]
+  ],
+  "error": "InvalidArgumentException",
+  "message": "Placeholders must have a trailing [] if they are to be expanded with an array of values."
+ },
+ {
+  "name": "print_r scalars",
+  "query": "SELECT :a AS a",
+  "args": [
+   [
+    ":a",
+    "x"
+   ],
+   [
+    ":t",
+    true
+   ],
+   [
+    ":f",
+    false
+   ],
+   [
+    ":n",
+    null
+   ],
+   [
+    ":d",
+    0.1
+   ],
+   [
+    ":i",
+    3
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: number of bound variables does not match number of tokens: SELECT :a AS a; Array\n(\n    [:a] => x\n    [:t] => 1\n    [:f] => 0\n    [:n] => \n    [:d] => 0.1\n    [:i] => 3\n)\n"
+ },
+ {
+  "name": "empty arg string",
+  "query": "SELECT :a AS a, :b IS NULL AS b",
+  "args": [
+   [
+    ":a",
+    ""
+   ],
+   [
+    ":b",
+    null
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "",
+     "string"
+    ],
+    [
+     "b",
+     "1",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "integrity",
+  "query": "SELECT 1/0 AS a",
+  "args": [],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[22012]: Division by zero: 7 ERROR:  division by zero: SELECT 1/0 AS a; Array\n(\n)\n"
+ },
+ {
+  "name": "unique violation",
+  "query": "INSERT INTO {key_value} (collection, name, value) SELECT collection, name, value FROM {key_value} LIMIT 1",
+  "args": [],
+  "error": "Drupal\\Core\\Database\\IntegrityConstraintViolationException",
+  "message": "SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value violates unique constraint \"key_value____pkey\"\nDETAIL:  Key (collection, name)=(state, twig_extension_hash_prefix) already exists.: INSERT INTO \"key_value\" (collection, name, value) SELECT collection, name, value FROM \"key_value\" LIMIT 1; Array\n(\n)\n"
+ },
+ {
+  "name": "like rewrite",
+  "query": "SELECT 1 AS a WHERE 5 LIKE '5' AND 'ab'  NOT  ILIKE 'x' AND 'a' ~* 'A'",
+  "args": [],
+  "rows": [
+   [
+    [
+     "a",
+     "1",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "unicode name",
+  "query": "SELECT :aé AS a",
+  "args": [
+   [
+    ":aé",
+    "x"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: parameter was not defined: SELECT :aé AS a; Array\n(\n    [:aé] => x\n)\n"
+ },
+ {
+  "name": "backslash in standard string",
+  "query": "SELECT 'a\\' AS a, :x AS b",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "a\\",
+     "string"
+    ],
+    [
+     "b",
+     "p",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "E after word",
+  "query": "SELECT 1 AS a WHERE'a\\':x' = 'a'':x' OR :y = 'q'",
+  "args": [
+   [
+    ":y",
+    "q"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \":\"\nLINE 1: SELECT 1 AS a WHERE'a\\':x' = 'a'':x' OR 'q' = 'q'\n                               ^: SELECT 1 AS a WHERE'a\\':x' = 'a'':x' OR :y = 'q'; Array\n(\n    [:y] => q\n)\n"
+ },
+ {
+  "name": "args without placeholders",
+  "query": "SELECT 1 AS a",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: number of bound variables does not match number of tokens: SELECT 1 AS a; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "unterminated quote then placeholder",
+  "query": "SELECT :x AS a, 'b",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  unterminated quoted string at or near \"'b\"\nLINE 1: SELECT 'p' AS a, 'b\n                         ^: SELECT :x AS a, 'b; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "quote char placeholder",
+  "query": "SELECT :x AS \"a:y\"",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a:y",
+     "p",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "unterminated double quote",
+  "query": "SELECT :x AS a, \"b",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  unterminated quoted identifier at or near \"\"b\"\nLINE 1: SELECT 'p' AS a, \"b\n                         ^: SELECT :x AS a, \"b; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "unterminated block comment",
+  "query": "SELECT :x AS a /* :y",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  unterminated /* comment at or near \"/* :y\"\nLINE 1: SELECT 'p' AS a /* :y\n                        ^: SELECT :x AS a /* :y; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "unterminated dollar quote",
+  "query": "SELECT :x AS a, $t$ :y",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  unterminated dollar-quoted string at or near \"$t$ :y\"\nLINE 1: SELECT 'p' AS a, $t$ :y\n                         ^: SELECT :x AS a, $t$ :y; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "dollar digit tag",
+  "query": "SELECT $1a$ :y $1a$ AS a",
+  "args": [
+   [
+    ":y",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  trailing junk after parameter at or near \"$1a$\"\nLINE 1: SELECT $1a$ 'p' $1a$ AS a\n               ^: SELECT $1a$ :y $1a$ AS a; Array\n(\n    [:y] => p\n)\n"
+ },
+ {
+  "name": "dollar underscore tag",
+  "query": "SELECT $_x1$ :y $_x1$ AS a, :z AS b",
+  "args": [
+   [
+    ":z",
+    "p"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     " :y ",
+     "string"
+    ],
+    [
+     "b",
+     "p",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "nested dollar",
+  "query": "SELECT $a$ $b$ :y $b$ $a$ AS a, :z AS b",
+  "args": [
+   [
+    ":z",
+    "p"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     " $b$ :y $b$ ",
+     "string"
+    ],
+    [
+     "b",
+     "p",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "comment dash in word",
+  "query": "SELECT 5-:x AS a, 5 - - 1 AS b",
+  "args": [
+   [
+    ":x",
+    2
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "3",
+     "string"
+    ],
+    [
+     "b",
+     "6",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "colon alone",
+  "query": "SELECT ARRAY(SELECT 1)::int[] AS a, :x AS b",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  zero-length delimited identifier at or near \"\"\"\"\nLINE 1: SELECT ARRAY(SELECT 1)::int\"\" AS a, 'p' AS b\n                                   ^: SELECT ARRAY(SELECT 1)::int\"\" AS a, :x AS b; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "slash star in string",
+  "query": "SELECT '/*' AS a, :x AS b, '*/' AS c",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "/*",
+     "string"
+    ],
+    [
+     "b",
+     "p",
+     "string"
+    ],
+    [
+     "c",
+     "*/",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "line comment CR",
+  "query": "SELECT :x AS a -- c\r, :x AS b",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \":\"\nLINE 2: , :x AS b\n          ^: SELECT :x AS a -- c\r, :x AS b; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "positional in dollar",
+  "query": "SELECT $$?$$ AS a, ? AS b",
+  "args": [
+   [
+    0,
+    "p"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "?",
+     "string"
+    ],
+    [
+     "b",
+     "p",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "escaped question with args",
+  "query": "SELECT 'a' AS a, ? AS b WHERE jsonb_build_object('a', 1) ?? 'a'",
+  "args": [
+   [
+    0,
+    "p"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "a",
+     "string"
+    ],
+    [
+     "b",
+     "p",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "empty args escaped",
+  "query": "SELECT :x::text AS a",
+  "args": [],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \":\"\nLINE 1: SELECT :x::text AS a\n               ^: SELECT :x::text AS a; Array\n(\n)\n"
+ },
+ {
+  "name": "float format args",
+  "query": "SELECT :a AS a, :b AS b, :c AS c",
+  "args": [
+   [
+    ":a",
+    123456789012345.0
+   ],
+   [
+    ":b",
+    1.2345e-05
+   ],
+   [
+    ":c",
+    -1.5e-07
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "1.2345678901234E+14",
+     "string"
+    ],
+    [
+     "b",
+     "1.2345E-5",
+     "string"
+    ],
+    [
+     "c",
+     "-1.5E-7",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "unterminated single quote before placeholder",
+  "query": "SELECT 1 AS a WHERE 'b = :x",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \"p\"\nLINE 1: SELECT 1 AS a WHERE 'b = 'p'\n                                  ^: SELECT 1 AS a WHERE 'b = :x; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "unterminated double quote before placeholder",
+  "query": "SELECT 1 AS a WHERE \"b = :x",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  unterminated quoted identifier at or near \"\"b = 'p'\"\nLINE 1: SELECT 1 AS a WHERE \"b = 'p'\n                            ^: SELECT 1 AS a WHERE \"b = :x; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "unterminated E string before placeholder",
+  "query": "SELECT 1 AS a WHERE E'b = :x",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \"p\"\nLINE 1: SELECT 1 AS a WHERE E'b = 'p'\n                                   ^: SELECT 1 AS a WHERE E'b = :x; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "unterminated block comment before placeholder",
+  "query": "SELECT 1 AS a /* b :x",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[HY093]: Invalid parameter number: number of bound variables does not match number of tokens: SELECT 1 AS a /* b :x; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "star slash only",
+  "query": "SELECT 1 AS a, :x AS b */",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "error": "Drupal\\Core\\Database\\DatabaseExceptionWrapper",
+  "message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \"*/\"\nLINE 1: SELECT 1 AS a, 'p' AS b */\n                                ^: SELECT 1 AS a, :x AS b */; Array\n(\n    [:x] => p\n)\n"
+ },
+ {
+  "name": "two statements",
+  "query": "SELECT 1 AS a; SELECT 2 AS b, :x AS c",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "options": {
+   "allow_delimiter_in_query": true
+  },
+  "rows": [
+   [
+    [
+     "b",
+     "2",
+     "string"
+    ],
+    [
+     "c",
+     "p",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "statement then update",
+  "query": "SELECT 1 AS a; SELECT 3 AS b WHERE false",
+  "args": [],
+  "options": {
+   "allow_delimiter_in_query": true
+  },
+  "rows": []
+ },
+ {
+  "name": "square brackets kept",
+  "query": "SELECT (ARRAY[1,2])[2] AS a, :x AS b",
+  "args": [
+   [
+    ":x",
+    "p"
+   ]
+  ],
+  "options": {
+   "allow_square_brackets": true
+  },
+  "rows": [
+   [
+    [
+     "a",
+     "2",
+     "string"
+    ],
+    [
+     "b",
+     "p",
+     "string"
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "lowercase e string",
+  "query": "select 1 AS a where e'a\\':x' = 'a\\' OR :y = 'q'",
+  "args": [
+   [
+    ":y",
+    "q"
+   ]
+  ],
+  "rows": [
+   [
+    [
+     "a",
+     "1",
+     "string"
+    ]
+   ]
+  ]
+ }
+]
