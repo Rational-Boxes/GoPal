@@ -1,0 +1,28 @@
+// Ported from Drupal 11.4.14 core/tests/Drupal/Tests/Core/Cache/Context/ExceptionStatusCodeCacheContextTest.php.
+// Bodies are translated by hand from the PHP shown above each function; gopal-testport
+// only appends stubs here and never edits existing code.
+
+package context_test
+
+import (
+	"testing"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+)
+
+// ExceptionStatusCodeCacheContextTest_testGetContext ports:
+//
+//	#[DataProvider('providerTestGetContext')]
+//	public function testGetContext(?\Exception $exception, string $result): void {
+//	  $request_stack = new RequestStack();
+//	  $request = Request::create('/', 'GET');
+//	  if (isset($exception)) {
+//	    $request->attributes->set('exception', $exception);
+//	  }
+//	  $request_stack->push($request);
+//	  $cache_context = new ExceptionStatusCodeCacheContext($request_stack);
+//	  $this->assertSame($cache_context->getContext(), $result);
+//	}
+func ExceptionStatusCodeCacheContextTest_testGetContext(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}

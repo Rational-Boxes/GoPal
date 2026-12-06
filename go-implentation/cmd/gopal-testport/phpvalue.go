@@ -219,6 +219,13 @@ func (c *converter) eval(n ast.Vertex) any {
 		if v, ok := numOp("**", c.evalQuiet(x.Left), c.evalQuiet(x.Right)); ok {
 			return v
 		}
+	case *ast.ExprBinaryMod:
+		// PHP's % converts both operands to int and keeps the dividend's sign, as Go's does.
+		l, lok := toInt(c.evalQuiet(x.Left))
+		r, rok := toInt(c.evalQuiet(x.Right))
+		if lok && rok && r != 0 {
+			return l % r
+		}
 	case *ast.ExprBinaryShiftLeft:
 		if v, ok := numOp("<<", c.evalQuiet(x.Left), c.evalQuiet(x.Right)); ok {
 			return v
@@ -314,6 +321,36 @@ func (c *converter) evalQuiet(n ast.Vertex) any {
 }
 
 // numOp applies PHP integer/float arithmetic. Integer overflow turns into float, as in PHP.
+// toFloat is a number as float64 (int64 or float64 only).
+func toFloat(v any) (float64, bool) {
+	switch x := v.(type) {
+	case int64:
+		return float64(x), true
+	case float64:
+		return x, true
+	}
+	return 0, false
+}
+
+// toInt is PHP's (int) of a number or bool (strings are not modelled here).
+func toInt(v any) (int64, bool) {
+	switch x := v.(type) {
+	case int64:
+		return x, true
+	case float64:
+		if math.IsNaN(x) || math.IsInf(x, 0) {
+			return 0, false
+		}
+		return int64(x), true
+	case bool:
+		if x {
+			return 1, true
+		}
+		return 0, true
+	}
+	return 0, false
+}
+
 func numOp(op string, a, b any) (any, bool) {
 	ai, aInt := a.(int64)
 	bi, bInt := b.(int64)
@@ -541,6 +578,56 @@ func (c *converter) call(x *ast.ExprFunctionCall) (any, bool) {
 	case "pow":
 		if len(args) == 2 {
 			return numOp("**", args[0], args[1])
+		}
+	case "floor", "ceil":
+		if len(args) == 1 {
+			if f, ok := toFloat(args[0]); ok {
+				if name == "floor" {
+					return math.Floor(f), true
+				}
+				return math.Ceil(f), true
+			}
+		}
+	case "abs":
+		if len(args) == 1 {
+			switch v := args[0].(type) {
+			case int64:
+				if v == math.MinInt64 {
+					return -float64(v), true
+				}
+				if v < 0 {
+					return -v, true
+				}
+				return v, true
+			case float64:
+				return math.Abs(v), true
+			}
+		}
+	case "intdiv":
+		if len(args) == 2 {
+			a, aok := args[0].(int64)
+			b, bok := args[1].(int64)
+			if aok && bok && b != 0 {
+				return a / b, true
+			}
+		}
+	case "max", "min":
+		// Numbers only: PHP's comparison of mixed types is not modelled here.
+		if len(args) >= 1 {
+			best := args[0]
+			for _, v := range args[1:] {
+				bf, ok1 := toFloat(best)
+				vf, ok2 := toFloat(v)
+				if !ok1 || !ok2 {
+					return nil, false
+				}
+				if (name == "max" && vf > bf) || (name == "min" && vf < bf) {
+					best = v
+				}
+			}
+			if _, ok := toFloat(best); ok {
+				return best, true
+			}
 		}
 	case "sprintf":
 		if f, ok := str(0); ok {

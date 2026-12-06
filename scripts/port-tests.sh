@@ -23,8 +23,10 @@ find "$DRUPAL/$SRC" -name '*Test.php' -exec dirname {} \; | sort -u | while read
     name="$(basename "$pkgdir")"
     mkdir -p "$pkgdir"
     if ! ls "$pkgdir"/*.go 2>/dev/null | grep -qv '_test.go$'; then
-        ns="Drupal\\Component${rel:+\\${rel//\//\\}}"
-        [[ "$SRC" == */Component ]] || ns="(see $SRC/$rel)"
+        # core/tests/Drupal/Tests/<Namespace path> holds the tests of Drupal\<Namespace path>.
+        sub="${SRC#*/Tests/}${rel:+/$rel}"
+        ns="Drupal\\${sub//\//\\}"
+        [[ "$SRC" == */Tests/* ]] || ns="(see $SRC/$rel)"
         printf '// Package %s is %s (Drupal 11.4.14).\n// Its tests are ported from %s.\npackage %s\n' \
             "$name" "$ns" "$SRC${rel:+/$rel}" "$name" > "$pkgdir/doc.go"
     fi

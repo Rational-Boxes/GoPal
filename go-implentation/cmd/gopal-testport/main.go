@@ -47,6 +47,11 @@ type method struct {
 	text     string // PHP source of the whole method
 	body     string // PHP source of the body only
 	isTest   bool
+	// depends are the tests this one depends on (#[Depends('x')], @depends x): PHPUnit runs
+	// them first, passes their return values as extra arguments, and skips this test when one
+	// failed. produces marks a test that another depends on: its port returns a value.
+	depends  []string
+	produces bool
 	// declaring is the short name of the class that declares the method. Inherited methods are
 	// ported once per declaring class; bodies get the concrete class from testkit.Class(t).
 	declaring string
@@ -107,6 +112,9 @@ func main() {
 			}
 		}
 		c.file = filepath.ToSlash(rel)
+		if err := resolveDepends(c); err != nil {
+			fatal(err)
+		}
 		base := snake(strings.TrimSuffix(c.short, "Test"))
 		gen, stats := generate(c, conv, *pkg)
 		if bytes.Contains(gen, []byte("math.Inf(")) || bytes.Contains(gen, []byte("math.NaN(")) {
@@ -166,6 +174,7 @@ func snake(s string) string {
 
 var (
 	reDocProvider = regexp.MustCompile(`@dataProvider\s+(\w+)`)
+	reDocDepends  = regexp.MustCompile(`@depends\s+(\w+)`)
 	reDocGroup    = regexp.MustCompile(`@group\s+(\S+)`)
 )
 
@@ -269,6 +278,12 @@ func (c *class) addMethod(conv *converter, src []byte, m *ast.StmtClassMethod) {
 		me.provider = p[0]
 	} else if mm := reDocProvider.FindStringSubmatch(doc); mm != nil {
 		me.provider = mm[1]
+	}
+	for _, attr := range []string{"Depends", "DependsUsingDeepClone", "DependsUsingShallowClone"} {
+		me.depends = append(me.depends, attrArgs(conv, m.AttrGroups, attr)...)
+	}
+	for _, mm := range reDocDepends.FindAllStringSubmatch(doc, -1) {
+		me.depends = append(me.depends, mm[1])
 	}
 	public := strings.Contains(" "+strings.ToLower(conv.textAll(m.Modifiers))+" ", " public ")
 	me.isTest = public && (strings.HasPrefix(name, "test") || hasAttr(conv, m.AttrGroups, "Test") || strings.Contains(doc, "@test"))
@@ -439,13 +454,75 @@ func dataSetArgs(target *method, v any) (string, bool) {
 
 type stats struct{ tests, providers, partial, manual int }
 
-// call returns the Go call for a ported method: Declaring_name(t[, c.Args]).
+// call returns the Go call for a ported method: Declaring_name(t[, c.Args][, dep…]).
 func call(c *class, m *method, withArgs bool) string {
 	args := "t"
 	if withArgs {
 		args += ", c.Args"
 	}
+	for i := range m.depends {
+		args += fmt.Sprintf(", dep%d", i)
+	}
 	return fmt.Sprintf("%s_%s(%s)", m.declaring, m.name, args)
+}
+
+// resolveDepends marks producers and orders tests so that each runs after the tests it
+// depends on (PHPUnit resolves dependencies the same way). Unknown dependencies are an error.
+func resolveDepends(c *class) error {
+	for _, name := range c.order {
+		m := c.methods[name]
+		for _, d := range m.depends {
+			p, ok := c.methods[d]
+			if !ok || !p.isTest {
+				return fmt.Errorf("%s: %s depends on %s, which is not a test of this class", c.file, name, d)
+			}
+			p.produces = true
+		}
+	}
+	done := map[string]bool{}
+	var order []string
+	var visit func(name string, path []string) error
+	visit = func(name string, path []string) error {
+		if done[name] {
+			return nil
+		}
+		for _, p := range path {
+			if p == name {
+				return fmt.Errorf("%s: dependency cycle through %s", c.file, name)
+			}
+		}
+		for _, d := range c.methods[name].depends {
+			if err := visit(d, append(path, name)); err != nil {
+				return err
+			}
+		}
+		done[name] = true
+		order = append(order, name)
+		return nil
+	}
+	for _, name := range c.order {
+		if err := visit(name, nil); err != nil {
+			return err
+		}
+	}
+	c.order = order
+	return nil
+}
+
+// runBody is a subtest body: dependencies (skipping when one did not pass), setUp, the call,
+// and recording a producer's result.
+func runBody(c *class, m *method, setUp string, withArgs bool) string {
+	var b strings.Builder
+	for i, d := range m.depends {
+		fmt.Fprintf(&b, "dep%d, ok := results[%q]\nif !ok {\n\tt.Skip(\"depends on %s, which did not pass\")\n}\n", i, d, d)
+	}
+	b.WriteString(setUp)
+	if m.produces {
+		fmt.Fprintf(&b, "r := %s\nif !t.Failed() {\n\tresults[%q] = r\n}\n", call(c, m, withArgs), m.name)
+	} else {
+		b.WriteString(call(c, m, withArgs) + "\n")
+	}
+	return b.String()
 }
 
 func providerFunc(c *class, p string) string { return c.short + "_" + p }
@@ -469,10 +546,21 @@ func generate(c *class, conv *converter, pkg string) ([]byte, stats) {
 	}
 	fmt.Fprintf(&b, "// Test%s is %s%s, extends %s.\nfunc Test%s(t *testing.T) {\n", c.short, c.fqcn, groups, c.extends, c.short)
 	setUp := ""
-	if c.setUp != nil && !trivialSetUp(c.setUp) {
+	if fn, ok := harnessSetUp[setUpDeclaring(c)]; ok {
+		setUp = fn + "(t)\n"
+	} else if c.setUp != nil && !trivialSetUp(c.setUp) {
 		setUp = call(c, c.setUp, false) + "\n"
 	}
 	var providers []string
+	hasDepends := false
+	for _, name := range c.order {
+		if c.methods[name].produces {
+			hasDepends = true
+		}
+	}
+	if hasDepends {
+		b.WriteString("\t// results holds what tests other tests depend on return (#[Depends]).\n\tresults := map[string]any{}\n")
+	}
 	for _, name := range c.order {
 		m := c.methods[name]
 		if !m.isTest {
@@ -480,7 +568,11 @@ func generate(c *class, conv *converter, pkg string) ([]byte, stats) {
 		}
 		st.tests++
 		if m.provider == "" {
-			fmt.Fprintf(&b, "\tt.Run(%q, func(t *testing.T) {\n%s%s\n})\n", name, setUp, call(c, m, false))
+			fmt.Fprintf(&b, "\tt.Run(%q, func(t *testing.T) {\n%s})\n", name, runBody(c, m, setUp, false))
+			continue
+		}
+		if m.produces || len(m.depends) > 0 {
+			fmt.Fprintf(&b, "\tt.Run(%q, func(t *testing.T) {\n\t\tt.Fatal(\"gopal-testport: #[Depends] together with a data provider is not supported yet\")\n\t})\n", name)
 			continue
 		}
 		fmt.Fprintf(&b, "\tt.Run(%q, func(t *testing.T) {\n\t\tcases := %s()\n", name, providerFunc(c, m.provider))
@@ -559,6 +651,22 @@ func methodNode(conv *converter, m *method) (*ast.StmtClassMethod, *converter) {
 func trivialSetUp(m *method) bool {
 	body := strings.TrimSpace(m.body)
 	return body == "" || body == "parent::setUp();"
+}
+
+// harnessSetUp maps the setUp() of a PHPUnit base class that testkit provides to the testkit
+// function that stands in for it. A test class that inherits that setUp() unchanged calls the
+// function instead of getting a per-package hand stub; a class with its own setUp() ports the
+// parent::setUp() call by hand.
+var harnessSetUp = map[string]string{
+	"UnitTestCase": "testkit.UnitTestCaseSetUp",
+}
+
+// setUpDeclaring is the class that declares the setUp() c runs ("" for none).
+func setUpDeclaring(c *class) string {
+	if c.setUp == nil {
+		return ""
+	}
+	return c.setUp.declaring
 }
 
 // mergeParents adds the test methods, providers and setUp that c inherits from base classes
@@ -661,11 +769,19 @@ func appendStubs(dir string, c *class, pkg string, gen []byte) int {
 		if withArgs {
 			sig += ", a testkit.Args"
 		}
+		for _, d := range m.depends {
+			sig += ", " + d + " any" // the return value of the test it depends on
+		}
 		sig += ")"
+		body := "\ttestkit.TODO(t)\n"
+		if m.produces {
+			sig += " any"
+			body += "\treturn nil\n"
+		}
 		added++
-		fmt.Fprintf(buf(m.declaring), "\n// %s ports:\n//\n%s\nfunc %s%s {\n\ttestkit.TODO(t)\n}\n", fn, commentPHP(m.text), fn, sig)
+		fmt.Fprintf(buf(m.declaring), "\n// %s ports:\n//\n%s\nfunc %s%s {\n%s}\n", fn, commentPHP(m.text), fn, sig, body)
 	}
-	if c.setUp != nil && !trivialSetUp(c.setUp) {
+	if _, harness := harnessSetUp[setUpDeclaring(c)]; !harness && c.setUp != nil && !trivialSetUp(c.setUp) {
 		stub(c.setUp, false)
 	}
 	for _, name := range c.order {

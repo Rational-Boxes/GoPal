@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 )
 
 // Case is one data set of a PHPUnit data provider. Name is PHPUnit's data-set name:
@@ -40,6 +41,25 @@ type Map []Pair
 // PHP is a provider value that gopal-testport could not convert statically (a function
 // call, an object, a constant, …). The PHP source is kept; the body must handle it.
 type PHP struct{ Source string }
+
+// UnitTestCaseSetUp stands in for Drupal\Tests\UnitTestCase::setUp(). The PHP method resets
+// the global \Drupal container, disables FileCache and changes directory to the Drupal root;
+// Gopal has no global container or FileCache, and tests do not depend on the working
+// directory, so there is nothing to do. It exists so ported setUp() bodies can port their
+// parent::setUp() call.
+func UnitTestCaseSetUp(t testing.TB) { t.Helper() }
+
+// RandomMachineName is RandomGeneratorTrait::randomMachineName(), which calls
+// Random::machineName(): a random lowercase-alphanumeric name of length characters (PHP's
+// default is 8).
+func RandomMachineName(t testing.TB, length int) string {
+	t.Helper()
+	name, err := utility.NewRandom().MachineName(length, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return name
+}
 
 // New is a provider value `new Class(args…)` whose arguments gopal-testport evaluated. The
 // test body builds the Go equivalent from Class and Args.

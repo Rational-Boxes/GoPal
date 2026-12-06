@@ -1,0 +1,25 @@
+// Ported from Drupal 11.4.14 core/tests/Drupal/Tests/Core/Cache/Context/PathParentCacheContextTest.php.
+// Bodies are translated by hand from the PHP shown above each function; gopal-testport
+// only appends stubs here and never edits existing code.
+
+package context_test
+
+import (
+	"testing"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+)
+
+// PathParentCacheContextTest_testGetContext ports:
+//
+//	#[DataProvider('providerTestGetContext')]
+//	public function testGetContext($original_path, $context): void {
+//	  $request_stack = new RequestStack();
+//	  $request = Request::create($original_path);
+//	  $request_stack->push($request);
+//	  $cache_context = new PathParentCacheContext($request_stack);
+//	  $this->assertSame($cache_context->getContext(), $context);
+//	}
+func PathParentCacheContextTest_testGetContext(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
