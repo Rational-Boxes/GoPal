@@ -371,6 +371,57 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
 - **Test:** `drupal-bug-tests/core/modules/pgsql/tests/src/Kernel/pgsql/WriteQueryBooleanValuesTest.php` (kernel). The insert, update, update-condition, delete and upsert cases fail; the select control passes.
 - **Gopal:** reproduced for now (pinned in `write_php.json`, scenarios `insert_values`, `update`, `upsert`, `merge`, `delete_truncate`).
 
+## 9. Twig: an escape filter outside a print stops the next print from using `render_var()`
+
+- **Status:** confirmed
+- **Project:** Drupal core, Template (Twig integration)
+- **Where:** `core/lib/Drupal/Core/Template/TwigNodeVisitor.php`, `leaveNode()`:
+
+  ```php
+  if ($node instanceof PrintNode) {
+    if (!empty($this->skipRenderVarFunction)) {
+      // No need to add the callback, we have escape active already.
+      unset($this->skipRenderVarFunction);
+      return $node;
+    }
+    // … wrap the print's expression in render_var() …
+  }
+  elseif ($node instanceof FilterExpression) {
+    $name = $node->getAttribute('twig_callable')->getName();
+    if (in_array($name, ['escape', 'e', 'drupal_escape'], TRUE)) {
+      // Use our own escape filter that is MarkupInterface aware.
+      $this->skipRenderVarFunction = TRUE;
+    }
+  }
+  ```
+
+- **Problem:** the flag is meant to exempt a print whose expression already ends in an escape filter (which renders render arrays itself). But any escape filter sets it, also one outside a print: in `{% set %}`, `{% if %}`, `{% for %}`, a macro argument, and so on. The flag then stays set until the next print the visitor sees. That print is not wrapped in `render_var()`, wherever it is: later in the same template, or in the next template the environment compiles, since the visitor object is shared. Auto-escaped prints are unaffected in output, because Drupal's escape filter also renders arrays. A print that is not auto-escaped breaks: `{{ x|raw }}`, a safe function such as `{{ url('<front>') }}` (which returns a render array), or another `is_safe` filter. A render array printed there comes out as `Array`, with an "Array to string conversion" warning. Which template is hit can depend on the order templates happen to be compiled in, and so on the cache state.
+- **Reproduce:** `{% set label = name|e %}<a href="{{ url('<front>') }}">…</a>` renders `<a href="Array">`. Without the `set`, it renders the front page URL.
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug9-twig-escape-filter-skip-flag.php`):
+  1. Use a Drupal 11.4.14 site with Drush.
+  2. Copy the script into the site, for example to `/tmp/bug9-twig-escape-filter-skip-flag.php`.
+  3. Run `drush php:script /tmp/bug9-twig-escape-filter-skip-flag.php` from the site's web root. The script renders templates it defines itself, through the site's Twig service. It changes nothing on the site; its templates are compiled into Twig's cache as any template is.
+  4. Without the bug, the output would be (the host depends on the site):
+
+     ```
+     control: <a href="http://default/">Home</a>
+     bug_same_template: <a href="http://default/">Tom &amp; Jerry</a>
+     bug_next_template: <a href="http://default/">Home</a>
+     ```
+
+     On Drupal 11.4.14 / PHP 8.4.28 it is:
+
+     ```
+     control: <a href="http://default/">Home</a>
+     bug_same_template: <a href="Array">Tom &amp; Jerry</a>
+     bug_next_template: <a href="Array">Home</a>
+     ```
+
+     with a `[warning] Array to string conversion` for each of the two bug lines. `bug_next_template` is the control's markup in a separate template, compiled right after a template whose only content is `{% set label = name|e %}`.
+- **Suggested fix:** decide per print, not with a flag carried between nodes: in `leaveNode()` for a `PrintNode`, skip the wrapping only when the print's own expression is a `FilterExpression` named `escape`, `e` or `drupal_escape`, and drop the `elseif` branch.
+- **Test:** `drupal-bug-tests/core/tests/Drupal/Tests/Core/Template/TwigNodeVisitorSkipFlagTest.php` (unit). It compiles templates with Drupal's extension and checks that `{{ arr|raw }}` calls `renderVar()`. The set, if, for and next-template cases fail with "The print of arr|raw is not wrapped in render_var()."; the two controls pass.
+- **Gopal:** reproduced for now (`core/coretemplate`, `renderVarVisitor`; pinned in `core/coretemplate/testdata/twig_extension_php.json`, the two "skip flag leaks" scenarios).
+
 ---
 
 ## Worth checking (behaviour that may be intended)

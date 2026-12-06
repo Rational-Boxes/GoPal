@@ -87,6 +87,26 @@ func TestPreEscape(t *testing.T) {
 	expect(t, render(t, e, "p.twig", php.NewMap("v", "a&b")), `<p>a&amp;b</p>`)
 }
 
+// IsSafeFunc decides safety from the argument nodes (is_safe_callback): here the result is safe only when the
+// argument is a constant.
+func TestIsSafeFunc(t *testing.T) {
+	e := env(t, map[string]string{"s.twig": `{{ wrap('<b>') }} {{ wrap(v) }} {{ v|wrapf('x') }} {{ v|wrapf(v) }}`})
+	constOnly := func(args []twig.Arg) []string {
+		for _, a := range args {
+			if _, ok := a.Value.(*twig.ConstExpr); !ok {
+				return nil
+			}
+		}
+		return []string{"html"}
+	}
+	wrap := func(c *twig.Call, args []any) (any, error) {
+		return "[" + php.MustString(args[len(args)-1]) + "]", nil
+	}
+	e.AddFunction("wrap", wrap, twig.CallableOptions{Params: []string{"s"}, IsSafeFunc: constOnly})
+	e.AddFilter("wrapf", wrap, twig.CallableOptions{Params: []string{"s"}, IsSafeFunc: constOnly})
+	expect(t, render(t, e, "s.twig", php.NewMap("v", "<i>")), `[<b>] [&lt;i&gt;] [x] [&lt;i&gt;]`)
+}
+
 // An application filter replaces a core one of the same name, auto-escaping included.
 func TestOverrideCoreFilter(t *testing.T) {
 	e := env(t, map[string]string{"o.twig": `{{ v }} {{ v|e }} {{ v|upper }}`})

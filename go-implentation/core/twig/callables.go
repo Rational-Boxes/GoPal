@@ -40,6 +40,8 @@ type callable struct {
 	ignored              bool
 	// fn implements an application callable (AddFilter, AddFunction, AddTest); core callables have none.
 	fn CallableFunc
+	// safeFunc is an application callable's is_safe_callback (Gopal fork).
+	safeFunc func(args []Arg) []string
 }
 
 // The callable registries are filled once by init from callableTable and only read afterwards.

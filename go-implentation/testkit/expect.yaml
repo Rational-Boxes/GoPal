@@ -98,7 +98,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity.TestEntityDis
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity/query.TestQueryFactoryTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestAttributeHelperTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestAttributeTest: passing
-github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestTwigExtensionTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestTwigExtensionTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestTwigSandboxTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConditionTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConnectionTest: passing

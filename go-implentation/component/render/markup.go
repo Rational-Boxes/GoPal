@@ -163,6 +163,9 @@ func (m *FormattableMarkup) String() string {
 	return s
 }
 
+// PHPString is __toString() for templates (core/twig): PHP only warns about a bad placeholder, so no error.
+func (m *FormattableMarkup) PHPString() (string, error) { return m.String(), nil }
+
 // SafeMarkup marks FormattableMarkup as Markup.
 func (m *FormattableMarkup) SafeMarkup() {}
 
@@ -199,3 +202,6 @@ func (h *HTMLEscapedText) MarshalJSON() ([]byte, error) { return json.Marshal(h.
 func PlainTextRenderFromHTML(html string) string {
 	return utility.DecodeEntities(utility.StripTags(html))
 }
+
+// PHPString is __toString() for templates (core/twig): PHP only warns about a bad placeholder, so no error.
+func (h *HTMLEscapedText) PHPString() (string, error) { return h.String(), nil }

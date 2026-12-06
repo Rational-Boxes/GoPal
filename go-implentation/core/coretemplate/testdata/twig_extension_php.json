@@ -1,0 +1,131 @@
+{
+ "scenarios": [
+  {
+   "name": "auto-escaped string",
+   "template": "{{ text }}",
+   "php": "&lt;b&gt;&quot;Tom&quot; &amp; &#039;Jerry&#039;&lt;/b&gt;"
+  },
+  {
+   "name": "markup object",
+   "template": "{{ markup }}",
+   "php": "<i>safe</i>"
+  },
+  {
+   "name": "render array",
+   "template": "{{ arr }}",
+   "php": "<span>hi</span>"
+  },
+  {
+   "name": "render array raw",
+   "template": "{{ arr|raw }}",
+   "php": "<span>hi</span>"
+  },
+  {
+   "name": "integer zero",
+   "template": "[{{ 0 }}][{{ zero }}]",
+   "php": "[0][0]"
+  },
+  {
+   "name": "null and false",
+   "template": "[{{ nothing }}][{{ false }}]",
+   "php": "[][]"
+  },
+  {
+   "name": "t filter",
+   "template": "{{ 'Log in'|t }}|{{ 'Hi @name'|t({'@name': text}) }}",
+   "php": "Log in|Hi &lt;b&gt;&quot;Tom&quot; &amp; &#039;Jerry&#039;&lt;/b&gt;"
+  },
+  {
+   "name": "placeholder",
+   "template": "{{ text|placeholder }}|{{ ''|placeholder }}",
+   "php": "<em class=\"placeholder\">&lt;b&gt;&quot;Tom&quot; &amp; &#039;Jerry&#039;&lt;/b&gt;</em>|"
+  },
+  {
+   "name": "safe_join",
+   "template": "{{ list|safe_join(', ') }}",
+   "php": "&lt;em&gt;x&lt;/em&gt;, <em>y</em>, <strong>z</strong>"
+  },
+  {
+   "name": "attributes",
+   "template": "<div{{ attributes }}>{{ attributes.class }}</div>",
+   "php": "<div class=\"one two\" id=\"main\">one two</div>"
+  },
+  {
+   "name": "create_attribute",
+   "template": "<p{{ create_attribute({'class': ['a', 'b&c']}) }}></p>",
+   "php": "<p class=\"a b&amp;c\"></p>"
+  },
+  {
+   "name": "escape js",
+   "template": "{{ text|e('js') }}",
+   "php": "\\u003Cb\\u003E\\u0022Tom\\u0022\\u0020\\u0026\\u0020\\u0027Jerry\\u0027\\u003C\\/b\\u003E"
+  },
+  {
+   "name": "clean_class and clean_id",
+   "template": "{{ 'Foo Bar_baz'|clean_class }} {{ 'Foo[bar]'|clean_id }}",
+   "php": "foo-bar-baz foo-bar"
+  },
+  {
+   "name": "without",
+   "template": "{{ arr2|without('b') }}",
+   "php": "A"
+  },
+  {
+   "name": "add_class render array",
+   "template": "{{ arr|add_class('x') }}",
+   "php": "<span>hi</span>"
+  },
+  {
+   "name": "raw markup ternary",
+   "template": "{{ flag ? text : markup }}",
+   "php": "<i>safe</i>"
+  },
+  {
+   "name": "skip flag leaks from a set",
+   "template": "{% set a = text|e %}{{ arr|raw }}",
+   "php": "Array"
+  },
+  {
+   "name": "skip flag from a filter argument",
+   "template": "{{ text|default(text|e) }}{{ arr|raw }}",
+   "php": "&lt;b&gt;&quot;Tom&quot; &amp; &#039;Jerry&#039;&lt;/b&gt;<span>hi</span>"
+  },
+  {
+   "name": "skip flag leaks into the next template",
+   "template": "{% set a = text|e %}",
+   "then": "{{ arr|raw }}{# then #}",
+   "php": "|Array"
+  },
+  {
+   "name": "printed render array reuses markup",
+   "template": "{{ printed }}",
+   "php": "<u>done</u>"
+  },
+  {
+   "name": "drupal_escape filter",
+   "template": "{{ text|drupal_escape }}{{ arr|raw }}",
+   "php": "&lt;b&gt;&quot;Tom&quot; &amp; &#039;Jerry&#039;&lt;/b&gt;<span>hi</span>"
+  },
+  {
+   "name": "skip flag leaks from drupal_escape in a set",
+   "template": "{% set a = text|drupal_escape %}{{ arr|raw }}",
+   "php": "Array"
+  },
+  {
+   "name": "escape with a variable strategy",
+   "template": "{% set s = 'html' %}{{ text|e(s) }}",
+   "php": "&amp;lt;b&amp;gt;&amp;quot;Tom&amp;quot; &amp;amp; &amp;#039;Jerry&amp;#039;&amp;lt;/b&amp;gt;"
+  },
+  {
+   "name": "without leaves the variable unchanged",
+   "template": "{{ arr2|without('b') }}|{{ arr2 }}",
+   "php": "A|AB"
+  },
+  {
+   "name": "render array printed twice",
+   "template": "{{ arr }}|{{ arr }}",
+   "php": "<span>hi</span>|<span>hi</span>"
+  }
+ ],
+ "_comment": "Templates rendered by Drupal's own Twig environment (\\Drupal::service('twig'), Drupal 11.4.14, PHP 8.4.28) inside a render context, with the variables listed in twig_extension_compat_test.go; each template was compiled fresh. 'then' is a second template compiled and rendered right after the first; its output follows a '|'. The two 'skip flag leaks' scenarios record Drupal bug 9 (design-documents/drupal-bug-log.md): PHP printed 'Array' with an 'Array to string conversion' warning."
+}

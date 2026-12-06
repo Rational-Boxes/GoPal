@@ -49,6 +49,9 @@ type CallableOptions struct {
 	IsSafe []string
 	// PreEscape escapes the filtered value with this strategy first (pre_escape).
 	PreEscape string
+	// IsSafeFunc computes the strategies the result is safe for from the call's argument nodes, the filtered
+	// value excluded (is_safe_callback). It replaces IsSafe when set.
+	IsSafeFunc func(args []Arg) []string
 }
 
 type extCallables struct {
@@ -68,7 +71,7 @@ func newExtCallable(kind, name string, fn CallableFunc, o CallableOptions) *call
 		implicit = 1
 	}
 	c := &callable{kind: kind, name: name, hasCallable: true, required: implicit, min: implicit, safe: o.IsSafe,
-		preEscape: o.PreEscape, fn: fn}
+		preEscape: o.PreEscape, fn: fn, safeFunc: o.IsSafeFunc}
 	for _, p := range o.Params {
 		c.params = append(c.params, param{name: p, optional: true, hasDefault: true, def: nil})
 	}

@@ -109,6 +109,9 @@ func (m *TranslatableMarkup) String() string {
 	return s
 }
 
+// PHPString is __toString() for templates (core/twig): PHP only warns about a bad placeholder, so no error.
+func (m *TranslatableMarkup) PHPString() (string, error) { return m.String(), nil }
+
 // isPlaceholderWarning reports whether err is only render's E_USER_WARNING for a bad
 // placeholder, which PHP's cast does not turn into a failure.
 func isPlaceholderWarning(err error) bool {
@@ -211,6 +214,9 @@ func (p *PluralTranslatableMarkup) String() string {
 	}
 	return s
 }
+
+// PHPString is __toString() for templates (core/twig): PHP only warns about a bad placeholder, so no error.
+func (p *PluralTranslatableMarkup) PHPString() (string, error) { return p.String(), nil }
 
 // Count is count(): mb_strlen() of the rendered string.
 func (p *PluralTranslatableMarkup) Count() int { return utf8.RuneCountInString(p.String()) }

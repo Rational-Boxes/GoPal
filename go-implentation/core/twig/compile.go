@@ -381,6 +381,9 @@ func (e *escaper) safe(x Expr) []string {
 			return intersectSafe(withAttrSafety(e.safe(n.L)), withAttrSafety(e.safe(n.R)))
 		}
 	case *FilterExpr:
+		if n.def != nil && n.def.safeFunc != nil {
+			return n.def.safeFunc(n.Args)
+		}
 		var s []string
 		switch n.Name {
 		case "escape", "e":
@@ -399,6 +402,9 @@ func (e *escaper) safe(x Expr) []string {
 		}
 		return s
 	case *FunctionExpr:
+		if n.def != nil && n.def.safeFunc != nil {
+			return n.def.safeFunc(n.Args)
+		}
 		if n.def != nil {
 			return n.def.safe
 		}

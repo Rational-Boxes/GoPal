@@ -34,7 +34,7 @@ type Options struct {
 // Environment is Twig\Environment with a FilesystemLoader.
 type Environment struct {
 	Options
-	loader    *FilesystemLoader
+	loader    Loader
 	globals   *php.Array
 	templates map[string]*Template
 	loading   map[string]bool
@@ -46,7 +46,7 @@ type Environment struct {
 }
 
 // NewEnvironment returns an environment with the core defaults.
-func NewEnvironment(loader *FilesystemLoader, opts Options) *Environment {
+func NewEnvironment(loader Loader, opts Options) *Environment {
 	return &Environment{Options: opts, loader: loader, globals: php.NewArray(), templates: map[string]*Template{}}
 }
 
@@ -170,9 +170,32 @@ func (l *FilesystemLoader) findTemplate(name string) (string, *Error) {
 	return "", newLoaderError(msg)
 }
 
-func (l *FilesystemLoader) exists(name string) bool {
+// Exists is FilesystemLoader::exists.
+func (l *FilesystemLoader) Exists(name string) bool {
 	_, err := l.findTemplate(name)
 	return err == nil
+}
+
+// SourceContext is FilesystemLoader::getSourceContext.
+func (l *FilesystemLoader) SourceContext(name string) (*Source, error) {
+	file, lerr := l.findTemplate(name)
+	if lerr != nil {
+		return nil, lerr
+	}
+	code, err := os.ReadFile(file)
+	if err != nil {
+		return nil, newLoaderError(sprintf(`Unable to find template "%s".`, name))
+	}
+	return &Source{Code: string(code), Name: name, Path: file}, nil
+}
+
+// CacheKey is FilesystemLoader::getCacheKey.
+func (l *FilesystemLoader) CacheKey(name string) (string, error) {
+	file, lerr := l.findTemplate(name)
+	if lerr != nil {
+		return "", lerr
+	}
+	return l.cacheKey(file), nil
 }
 
 // cacheKey is FilesystemLoader::getCacheKey: the file relative to the root path.
@@ -197,23 +220,21 @@ func (env *Environment) load(name string) *Template {
 func (env *Environment) exists(name string) bool {
 	env.mu.Lock()
 	defer env.mu.Unlock()
-	return env.loader.exists(name)
+	return env.loader.Exists(name)
 }
 
 func (env *Environment) loadLocked(name string) *Template {
-	file, lerr := env.loader.findTemplate(name)
-	if lerr != nil {
-		panic(lerr)
+	key, err := env.loader.CacheKey(name)
+	if err != nil {
+		panic(asLoaderError(err))
 	}
-	key := env.loader.cacheKey(file)
 	if t, ok := env.templates[key]; ok {
 		return t
 	}
-	code, err := os.ReadFile(file)
+	src, err := env.loader.SourceContext(name)
 	if err != nil {
-		panic(newLoaderError(sprintf(`Unable to find template "%s".`, name)))
+		panic(asLoaderError(err))
 	}
-	src := &Source{Code: string(code), Name: name, Path: file}
 	mod := env.compileSource(src)
 	t := env.newTemplate(mod, nil)
 	env.templates[key] = t

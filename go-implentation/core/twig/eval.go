@@ -34,7 +34,7 @@ func (r *renderer) load(name string) *Template {
 
 func (r *renderer) exists(name string) bool {
 	if r.locked {
-		return r.env.loader.exists(name)
+		return r.env.loader.Exists(name)
 	}
 	return r.env.exists(name)
 }
@@ -392,15 +392,15 @@ func (t *Template) hasBlock(r *renderer, f *frame, name string, blocks map[strin
 	return false
 }
 
-// findTemplate is FilesystemLoader::findTemplate for this renderer, under env.mu.
-func (r *renderer) findTemplate(name string) (string, error) {
+// sourceContext is LoaderInterface::getSourceContext for this renderer, under env.mu.
+func (r *renderer) sourceContext(name string) (*Source, error) {
 	if !r.locked {
 		r.env.mu.Lock()
 		defer r.env.mu.Unlock()
 	}
-	file, err := r.env.loader.findTemplate(name)
+	src, err := r.env.loader.SourceContext(name)
 	if err != nil {
-		return "", err
+		return nil, asLoaderError(err)
 	}
-	return file, nil
+	return src, nil
 }

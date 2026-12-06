@@ -55,6 +55,9 @@ func number(v any) (float64, bool) {
 	return 0, false
 }
 
+// phpStringer is an object with __toString() (the PHPString method core/twig uses too).
+type phpStringer interface{ PHPString() (string, error) }
+
 // objectEqualer is implemented by Go types standing for PHP objects: Equal is == between them.
 type objectEqualer interface{ Equal(other any) bool }
 
@@ -91,6 +94,19 @@ func LooseEqual(x, y any) bool {
 	}
 	if yo, ok := y.(objectEqualer); ok {
 		return yo.Equal(x)
+	}
+	// An object with __toString() and a string compare as strings.
+	if xs, ok := x.(phpStringer); ok {
+		if ys, isStr := y.(string); isStr {
+			s, err := xs.PHPString()
+			return err == nil && s == ys
+		}
+	}
+	if ys, ok := y.(phpStringer); ok {
+		if xs, isStr := x.(string); isStr {
+			s, err := ys.PHPString()
+			return err == nil && s == xs
+		}
 	}
 	// bool or null on either side: compare as booleans, except null == string means "".
 	switch xv := x.(type) {

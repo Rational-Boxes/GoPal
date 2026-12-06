@@ -8,7 +8,6 @@
 package twig
 
 import (
-	"os"
 	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/twig/php"
@@ -53,18 +52,14 @@ func (r *renderer) evalFunction(f *frame, n *FunctionExpr) any {
 	case "source":
 		name := strOf(argOr(args, 0, nil))
 		ignore := truthy(argOr(args, 1, false))
-		file, lerr := r.findTemplate(name)
+		src, lerr := r.sourceContext(name)
 		if lerr != nil {
 			if ignore {
 				return ""
 			}
 			panic(lerr)
 		}
-		data, err := os.ReadFile(file)
-		if err != nil {
-			return ""
-		}
-		return string(data)
+		return src.Code
 	case "random", "constant", "enum", "enum_cases":
 		// Randomness, PHP constants and PHP enums are outside this port's scope; the names stay registered so
 		// that parsing, argument checks and "did you mean" suggestions match Twig.
