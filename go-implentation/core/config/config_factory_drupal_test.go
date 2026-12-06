@@ -7,8 +7,39 @@ package config_test
 import (
 	"testing"
 
+	"context"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// recordingStorage is the mocked StorageInterface: a NullStorage that records
+// readMultiple() and rename() calls.
+type recordingStorage struct {
+	config.NullStorage
+	reads   [][]string
+	renames [][2]string
+}
+
+func (s *recordingStorage) ReadMultiple(ctx context.Context, names []string) (*phparray.Array, error) {
+	s.reads = append(s.reads, names)
+	return s.NullStorage.ReadMultiple(ctx, names)
+}
+
+func (s *recordingStorage) Rename(_ context.Context, oldName, newName string) (bool, error) {
+	s.renames = append(s.renames, [2]string{oldName, newName})
+	return true, nil
+}
+
+// ConfigFactoryTest's fields, set by setUp().
+var configFactoryTest struct {
+	deps          config.Deps
+	storage       *recordingStorage
+	invalidator   *tagsInvalidator
+	configFactory *config.Factory
+}
 
 // ConfigFactoryTest_setUp ports:
 //
@@ -27,7 +58,12 @@ import (
 //	  \Drupal::setContainer($container);
 //	}
 func ConfigFactoryTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	testkit.UnitTestCaseSetUp(t)
+	ft := &configFactoryTest
+	ft.storage = &recordingStorage{NullStorage: config.NewNullStorage(config.DefaultCollection)}
+	ft.invalidator = &tagsInvalidator{}
+	ft.deps = config.Deps{Storage: ft.storage, Events: &eventDispatcher{}, TypedConfig: noSchema{}, Invalidator: ft.invalidator}
+	ft.configFactory = config.NewFactory(ft.deps)
 }
 
 // ConfigFactoryTest_testRename ports:
@@ -54,5 +90,16 @@ func ConfigFactoryTest_setUp(t *testing.T) {
 //	  $this->configFactory->rename($old->getName(), $new->getName());
 //	}
 func ConfigFactoryTest_testRename(t *testing.T) {
-	testkit.TODO(t)
+	ft := &configFactoryTest
+	old := config.NewConfig(testkit.RandomMachineName(t, 8), ft.deps)
+	newConfig := config.NewConfig(testkit.RandomMachineName(t, 8), ft.deps)
+
+	assert.NoError(t, ft.configFactory.Rename(context.Background(), old.Name(), newConfig.Name()))
+
+	// readMultiple() exactly twice, once per name.
+	assert.Equal(t, [][]string{{old.Name()}, {newConfig.Name()}}, ft.storage.reads)
+	// invalidateTags() once, with the old object's tags.
+	assert.Equal(t, [][]string{old.CacheTags()}, ft.invalidator.calls)
+	// rename() once.
+	assert.Equal(t, [][2]string{{old.Name(), newConfig.Name()}}, ft.storage.renames)
 }

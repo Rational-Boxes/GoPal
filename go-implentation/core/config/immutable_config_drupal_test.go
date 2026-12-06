@@ -7,8 +7,18 @@ package config_test
 import (
 	"testing"
 
+	"context"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// immutableConfig is ImmutableConfigTest::$config, set by setUp().
+var immutableConfig *config.Config
+
+// useEditable is the advice every ImmutableConfigException message ends with.
+const useEditable = " Use \\Drupal\\Core\\Config\\ConfigFactoryInterface::getEditable() to retrieve a mutable configuration object"
 
 // ImmutableConfigTest_setUp ports:
 //
@@ -20,7 +30,12 @@ import (
 //	  $this->config = new ImmutableConfig('test', $storage, $event_dispatcher, $typed_config);
 //	}
 func ImmutableConfigTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	testkit.UnitTestCaseSetUp(t)
+	immutableConfig = config.NewImmutableConfig("test", config.Deps{
+		Storage:     config.NewNullStorage(config.DefaultCollection),
+		Events:      &eventDispatcher{},
+		TypedConfig: noSchema{},
+	})
 }
 
 // ImmutableConfigTest_testSet ports:
@@ -31,7 +46,9 @@ func ImmutableConfigTest_setUp(t *testing.T) {
 //	  $this->config->set('name', 'value');
 //	}
 func ImmutableConfigTest_testSet(t *testing.T) {
-	testkit.TODO(t)
+	err := immutableConfig.Set("name", "value")
+	assert.ErrorIs(t, err, config.ErrImmutableConfig)
+	assert.ErrorContains(t, err, "Can not set values on immutable configuration test:name."+useEditable)
 }
 
 // ImmutableConfigTest_testClear ports:
@@ -42,7 +59,9 @@ func ImmutableConfigTest_testSet(t *testing.T) {
 //	  $this->config->clear('name');
 //	}
 func ImmutableConfigTest_testClear(t *testing.T) {
-	testkit.TODO(t)
+	err := immutableConfig.Clear("name")
+	assert.ErrorIs(t, err, config.ErrImmutableConfig)
+	assert.ErrorContains(t, err, "Can not clear name key in immutable configuration test."+useEditable)
 }
 
 // ImmutableConfigTest_testSave ports:
@@ -53,7 +72,9 @@ func ImmutableConfigTest_testClear(t *testing.T) {
 //	  $this->config->save();
 //	}
 func ImmutableConfigTest_testSave(t *testing.T) {
-	testkit.TODO(t)
+	err := immutableConfig.Save(context.Background())
+	assert.ErrorIs(t, err, config.ErrImmutableConfig)
+	assert.ErrorContains(t, err, "Can not save immutable configuration test."+useEditable)
 }
 
 // ImmutableConfigTest_testDelete ports:
@@ -64,5 +85,7 @@ func ImmutableConfigTest_testSave(t *testing.T) {
 //	  $this->config->delete();
 //	}
 func ImmutableConfigTest_testDelete(t *testing.T) {
-	testkit.TODO(t)
+	err := immutableConfig.Delete(context.Background())
+	assert.ErrorIs(t, err, config.ErrImmutableConfig)
+	assert.ErrorContains(t, err, "Can not delete immutable configuration test."+useEditable)
 }

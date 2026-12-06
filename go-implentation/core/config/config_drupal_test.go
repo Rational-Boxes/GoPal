@@ -7,8 +7,112 @@ package config_test
 import (
 	"testing"
 
+	"context"
+	"errors"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// tagsInvalidator is the mocked CacheTagsInvalidatorInterface: it records invalidateTags().
+type tagsInvalidator struct{ calls [][]string }
+
+func (i *tagsInvalidator) InvalidateTags(_ context.Context, tags []string) error {
+	i.calls = append(i.calls, tags)
+	return nil
+}
+
+// eventDispatcher is the mocked EventDispatcherInterface: it records dispatched names.
+type eventDispatcher struct{ names []string }
+
+func (d *eventDispatcher) Dispatch(_ context.Context, name string, _ any) error {
+	d.names = append(d.names, name)
+	return nil
+}
+
+// noSchema is the mocked TypedConfigManagerInterface: hasConfigSchema() returns FALSE.
+type noSchema struct{}
+
+func (noSchema) HasConfigSchema(string) bool { return false }
+func (noSchema) CastData(_ string, d *phparray.Array) (*phparray.Array, error) {
+	return d, errors.New("not called")
+}
+
+// safeString stands in for Drupal\Core\Render\Markup::create().
+type safeString string
+
+func (s safeString) String() string { return string(s) }
+func (safeString) SafeMarkup()      {}
+
+// ConfigTest's fields, set by setUp().
+var configTest struct {
+	config               *config.Config
+	cacheTagsInvalidator *tagsInvalidator
+}
+
+func cfg() *config.Config { return configTest.config }
+
+// assertConfigDataEquals is ConfigTest::assertConfigDataEquals().
+func assertConfigDataEquals(t *testing.T, data *phparray.Array) {
+	t.Helper()
+	for k, v := range data.All() {
+		assert.Equal(t, v, cfg().Get(phpKeyStr(k)))
+	}
+}
+
+// assertOriginalConfigDataEquals is ConfigTest::assertOriginalConfigDataEquals().
+func assertOriginalConfigDataEquals(t *testing.T, data *phparray.Array, applyOverrides bool) {
+	t.Helper()
+	for k, v := range data.All() {
+		assert.Equal(t, v, cfg().Original(phpKeyStr(k), applyOverrides))
+	}
+}
+
+// assertOverriddenKeys is ConfigTest::assertOverriddenKeys().
+func assertOverriddenKeys(t *testing.T, data, overridden *phparray.Array) {
+	t.Helper()
+	if overridden.Len() == 0 {
+		assert.False(t, cfg().HasOverrides(""))
+	} else {
+		assert.True(t, cfg().HasOverrides(""))
+		for k, v := range overridden.All() {
+			key := phpKeyStr(k)
+			// If there are nested overrides test a keys at every level.
+			nestedKey, nested := key, v
+			for {
+				a, ok := nested.(*phparray.Array)
+				if !ok || a.Len() == 0 {
+					break
+				}
+				nestedKey += "." + phpKeyStr(a.Keys()[0])
+				assert.True(t, cfg().HasOverrides(nestedKey), nestedKey)
+				nested = a.Values()[a.Len()-1]
+			}
+			assert.True(t, cfg().HasOverrides(key), key)
+		}
+	}
+	for k, v := range data.All() {
+		if overridden.Has(k) {
+			continue
+		}
+		key := phpKeyStr(k)
+		assert.False(t, cfg().HasOverrides(key), key)
+		nestedKey, nested := key, v
+		for {
+			a, ok := nested.(*phparray.Array)
+			if !ok || a.Len() == 0 {
+				break
+			}
+			nestedKey += "." + phpKeyStr(a.Keys()[0])
+			assert.False(t, cfg().HasOverrides(nestedKey), nestedKey)
+			nested = a.Values()[a.Len()-1]
+		}
+	}
+}
+
+func phpKeyStr(k any) string { return testkit.ToStr(k) }
 
 // ConfigTest_setUp ports:
 //
@@ -26,7 +130,14 @@ import (
 //	  \Drupal::setContainer($container);
 //	}
 func ConfigTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	testkit.UnitTestCaseSetUp(t)
+	configTest.cacheTagsInvalidator = &tagsInvalidator{}
+	configTest.config = config.NewConfig("config.test", config.Deps{
+		Storage:     config.NewNullStorage(config.DefaultCollection),
+		Events:      &eventDispatcher{},
+		TypedConfig: noSchema{},
+		Invalidator: configTest.cacheTagsInvalidator,
+	})
 }
 
 // ConfigTest_testSetName ports:
@@ -44,7 +155,13 @@ func ConfigTest_setUp(t *testing.T) {
 //	  $this->config->validateName($name);
 //	}
 func ConfigTest_testSetName(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	name := a.Str(0)
+	// Set the name.
+	cfg().SetName(name)
+	// Check that the name has been set correctly.
+	assert.Equal(t, name, cfg().Name())
+	// Check that the name validates.
+	assert.NoError(t, config.ValidateName(name))
 }
 
 // ConfigTest_testIsNew ports:
@@ -58,7 +175,11 @@ func ConfigTest_testSetName(t *testing.T, a testkit.Args) {
 //	  $this->assertFalse($this->config->isNew());
 //	}
 func ConfigTest_testIsNew(t *testing.T) {
-	testkit.TODO(t)
+	// Config should be new by default.
+	assert.True(t, cfg().IsNew())
+	// Config is no longer new once saved.
+	assert.NoError(t, cfg().Save(context.Background()))
+	assert.False(t, cfg().IsNew())
 }
 
 // ConfigTest_testSetData ports:
@@ -70,7 +191,10 @@ func ConfigTest_testIsNew(t *testing.T) {
 //	  $this->assertConfigDataEquals($data);
 //	}
 func ConfigTest_testSetData(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data := testkit.ToArray(a.Get(0, nil))
+	assert.NoError(t, cfg().SetData(data))
+	assert.Equal(t, data, cfg().RawData())
+	assertConfigDataEquals(t, data)
 }
 
 // ConfigTest_testSaveNew ports:
@@ -98,7 +222,18 @@ func ConfigTest_testSetData(t *testing.T, a testkit.Args) {
 //	  $this->assertOriginalConfigDataEquals($data, TRUE);
 //	}
 func ConfigTest_testSaveNew(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data := testkit.ToArray(a.Get(0, nil))
+	// Set initial data.
+	assert.NoError(t, cfg().SetData(data))
+	// Check that original data has not been set yet.
+	for k := range data.All() {
+		assert.Nil(t, cfg().Original(phpKeyStr(k), false))
+	}
+	// Save so that the original data is set.
+	assert.NoError(t, cfg().Save(context.Background()))
+	// Check that the original data it saved.
+	assertOriginalConfigDataEquals(t, data, true)
+	assert.Equal(t, 0, len(configTest.cacheTagsInvalidator.calls), "invalidateTags() never called")
 }
 
 // ConfigTest_testSaveExisting ports:
@@ -121,7 +256,18 @@ func ConfigTest_testSaveNew(t *testing.T, a testkit.Args) {
 //	  $this->assertOriginalConfigDataEquals($new_data, TRUE);
 //	}
 func ConfigTest_testSaveExisting(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data := testkit.ToArray(a.Get(0, nil))
+	ctx := context.Background()
+	// Set initial data.
+	assert.NoError(t, cfg().SetData(data))
+	assert.NoError(t, cfg().Save(ctx))
+	// Update.
+	newData := data.Copy()
+	newData.Value("a").(*phparray.Array).Set("d", int64(2))
+	assert.NoError(t, cfg().SetData(newData))
+	assert.NoError(t, cfg().Save(ctx))
+	assertOriginalConfigDataEquals(t, newData, true)
+	assert.Equal(t, [][]string{{"config:config.test"}}, configTest.cacheTagsInvalidator.calls, "invalidateTags(['config:config.test']) once")
 }
 
 // ConfigTest_testOverrideData ports:
@@ -193,7 +339,67 @@ func ConfigTest_testSaveExisting(t *testing.T, a testkit.Args) {
 //	  $this->assertOverriddenKeys($data, []);
 //	}
 func ConfigTest_testOverrideData(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data, moduleData, settingData := testkit.ToArray(a.Get(0, nil)), testkit.ToArray(a.Get(1, nil)), testkit.ToArray(a.Get(2, nil))
+	ctx := context.Background()
+	// Set initial data.
+	assert.NoError(t, cfg().SetData(data))
+	// Check original data was set correctly.
+	assertConfigDataEquals(t, data)
+	// Save so that the original data is stored.
+	assert.NoError(t, cfg().Save(ctx))
+	assert.False(t, cfg().HasOverrides(""))
+	assertOverriddenKeys(t, data, phparray.New())
+
+	// Set module override data and check value before and after save.
+	cfg().SetModuleOverride(moduleData)
+	assertConfigDataEquals(t, moduleData)
+	assertOverriddenKeys(t, data, moduleData)
+	assert.NoError(t, cfg().Save(ctx))
+	assertConfigDataEquals(t, moduleData)
+	assertOverriddenKeys(t, data, moduleData)
+
+	// Reset the module overrides.
+	cfg().SetModuleOverride(phparray.New())
+	assertOverriddenKeys(t, data, phparray.New())
+
+	// Set setting override data and check value before and after save.
+	cfg().SetSettingsOverride(settingData)
+	assertConfigDataEquals(t, settingData)
+	assertOverriddenKeys(t, data, settingData)
+	assert.NoError(t, cfg().Save(ctx))
+	assertConfigDataEquals(t, settingData)
+	assertOverriddenKeys(t, data, settingData)
+
+	// Set module overrides again to ensure override order is correct.
+	cfg().SetModuleOverride(moduleData)
+	mergedOverrides := moduleData.Copy() // array_merge($module_data, $setting_data)
+	for k, v := range settingData.All() {
+		mergedOverrides.Set(k, v)
+	}
+	// Setting data should be overriding module data.
+	assertConfigDataEquals(t, settingData)
+	assertOverriddenKeys(t, data, mergedOverrides)
+	assert.NoError(t, cfg().Save(ctx))
+	assertConfigDataEquals(t, settingData)
+	assertOverriddenKeys(t, data, mergedOverrides)
+
+	// Check original data has not changed.
+	assertOriginalConfigDataEquals(t, data, false)
+	// Check setting overrides are returned with $apply_overrides = TRUE.
+	assertOriginalConfigDataEquals(t, settingData, true)
+	// Check that $apply_overrides defaults to TRUE.
+	for k, v := range settingData.All() {
+		assert.Equal(t, v, cfg().Original(phpKeyStr(k), true))
+	}
+
+	// Check that the overrides can be completely reset.
+	cfg().SetModuleOverride(phparray.New())
+	cfg().SetSettingsOverride(phparray.New())
+	assertConfigDataEquals(t, data)
+	assertOverriddenKeys(t, data, phparray.New())
+	assert.NoError(t, cfg().Save(ctx))
+	assertConfigDataEquals(t, data)
+	assertOverriddenKeys(t, data, phparray.New())
 }
 
 // ConfigTest_testSetValue ports:
@@ -206,7 +412,11 @@ func ConfigTest_testOverrideData(t *testing.T, a testkit.Args) {
 //	  $this->assertConfigDataEquals($data);
 //	}
 func ConfigTest_testSetValue(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data := testkit.ToArray(a.Get(0, nil))
+	for k, v := range data.All() {
+		assert.NoError(t, cfg().Set(phpKeyStr(k), v))
+	}
+	assertConfigDataEquals(t, data)
 }
 
 // ConfigTest_testSetValidation ports:
@@ -216,7 +426,8 @@ func ConfigTest_testSetValue(t *testing.T, a testkit.Args) {
 //	  $this->config->set('testData', ['dot.key' => 1]);
 //	}
 func ConfigTest_testSetValidation(t *testing.T) {
-	testkit.TODO(t)
+	err := cfg().Set("testData", phparray.Of("dot.key", int64(1)))
+	assert.ErrorIs(t, err, config.ErrConfigValue)
 }
 
 // ConfigTest_testSetInvalidOffsetValue ports:
@@ -231,7 +442,11 @@ func ConfigTest_testSetValidation(t *testing.T) {
 //	  $this->config->set('testData.invalidOffset', 1);
 //	}
 func ConfigTest_testSetInvalidOffsetValue(t *testing.T) {
-	testkit.TODO(t)
+	// Set a single value.
+	assert.NoError(t, cfg().Set("testData", int64(1)))
+	// Attempt to treat the single value as a nested item.
+	err := cfg().Set("testData.invalidOffset", int64(1))
+	assert.ErrorContains(t, err, `Cannot create key "invalidOffset" on non-array value.`)
 }
 
 // ConfigTest_testInitWithData ports:
@@ -256,7 +471,16 @@ func ConfigTest_testSetInvalidOffsetValue(t *testing.T) {
 //	  $this->assertOriginalConfigDataEquals($data, FALSE);
 //	}
 func ConfigTest_testInitWithData(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data := testkit.ToArray(a.Get(0, nil))
+	cfg().InitWithData(data)
+	// Check config is not new.
+	assert.False(t, cfg().IsNew())
+	// Check that data value was set correctly.
+	assertConfigDataEquals(t, data)
+	// Check that original data was set.
+	assertOriginalConfigDataEquals(t, data, true)
+	// Check without applying overrides.
+	assertOriginalConfigDataEquals(t, data, false)
 }
 
 // ConfigTest_testClear ports:
@@ -272,7 +496,15 @@ func ConfigTest_testInitWithData(t *testing.T, a testkit.Args) {
 //	  }
 //	}
 func ConfigTest_testClear(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data := testkit.ToArray(a.Get(0, nil))
+	for k, v := range data.All() {
+		key := phpKeyStr(k)
+		// Check that values are cleared.
+		assert.NoError(t, cfg().Set(key, v))
+		assert.Equal(t, v, cfg().Get(key))
+		assert.NoError(t, cfg().Clear(key))
+		assert.Nil(t, cfg().Get(key))
+	}
 }
 
 // ConfigTest_testNestedClear ports:
@@ -292,7 +524,19 @@ func ConfigTest_testClear(t *testing.T, a testkit.Args) {
 //	  }
 //	}
 func ConfigTest_testNestedClear(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data := testkit.ToArray(a.Get(0, nil))
+	for k, v := range data.All() {
+		key := phpKeyStr(k)
+		// Check that values are cleared.
+		assert.NoError(t, cfg().Set(key, v))
+		// Check each nested value.
+		for nk, nv := range v.(*phparray.Array).All() {
+			fullNestedKey := key + "." + phpKeyStr(nk)
+			assert.Equal(t, nv, cfg().Get(fullNestedKey))
+			assert.NoError(t, cfg().Clear(fullNestedKey))
+			assert.Nil(t, cfg().Get(fullNestedKey))
+		}
+	}
 }
 
 // ConfigTest_testDelete ports:
@@ -339,7 +583,35 @@ func ConfigTest_testNestedClear(t *testing.T, a testkit.Args) {
 //	  }
 //	}
 func ConfigTest_testDelete(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data, moduleData := testkit.ToArray(a.Get(0, nil)), testkit.ToArray(a.Get(1, nil))
+	ctx := context.Background()
+	// Set initial data.
+	for k, v := range data.All() {
+		assert.NoError(t, cfg().Set(phpKeyStr(k), v))
+	}
+	// Set overrides.
+	cfg().SetModuleOverride(moduleData)
+	// Save.
+	assert.NoError(t, cfg().Save(ctx))
+	// Check that original data is still correct.
+	assertOriginalConfigDataEquals(t, data, false)
+	// Check overrides have been set.
+	assertConfigDataEquals(t, moduleData)
+	assertOriginalConfigDataEquals(t, moduleData, true)
+	// Check that config is new.
+	assert.False(t, cfg().IsNew())
+
+	// Delete.
+	assert.NoError(t, cfg().Delete(ctx))
+	// Check object properties have been reset.
+	assert.True(t, cfg().IsNew())
+	for k := range data.All() {
+		assert.False(t, phparray.ToBool(cfg().Original(phpKeyStr(k), false)), "assertEmpty")
+	}
+	// Check that overrides have persisted.
+	assertConfigDataEquals(t, moduleData)
+	assertOriginalConfigDataEquals(t, moduleData, true)
+	assert.Equal(t, [][]string{{"config:config.test"}}, configTest.cacheTagsInvalidator.calls, "invalidateTags(['config:config.test']) once")
 }
 
 // ConfigTest_testMerge ports:
@@ -356,7 +628,13 @@ func ConfigTest_testDelete(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($merged_data, $this->config->getRawData());
 //	}
 func ConfigTest_testMerge(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data, dataToMerge, mergedData := testkit.ToArray(a.Get(0, nil)), testkit.ToArray(a.Get(1, nil)), testkit.ToArray(a.Get(2, nil))
+	// Set initial data.
+	assert.NoError(t, cfg().SetData(data))
+	// Data to merge.
+	assert.NoError(t, cfg().Merge(dataToMerge))
+	// Check that data has merged correctly.
+	assert.Equal(t, mergedData, cfg().RawData())
 }
 
 // ConfigTest_testValidateNameException ports:
@@ -368,7 +646,9 @@ func ConfigTest_testMerge(t *testing.T, a testkit.Args) {
 //	  $this->config->validateName($name);
 //	}
 func ConfigTest_testValidateNameException(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	err := config.ValidateName(a.Str(0))
+	assert.ErrorIs(t, err, config.ErrConfigName)
+	assert.ErrorContains(t, err, a.Str(1))
 }
 
 // ConfigTest_testGetCacheTags ports:
@@ -377,7 +657,7 @@ func ConfigTest_testValidateNameException(t *testing.T, a testkit.Args) {
 //	  $this->assertSame(['config:' . $this->config->getName()], $this->config->getCacheTags());
 //	}
 func ConfigTest_testGetCacheTags(t *testing.T) {
-	testkit.TODO(t)
+	assert.Same(t, []string{"config:" + cfg().Name()}, cfg().CacheTags())
 }
 
 // ConfigTest_testSafeStringHandling ports:
@@ -399,5 +679,18 @@ func ConfigTest_testGetCacheTags(t *testing.T) {
 //	  $this->assertSame($safe_string, $this->config->get('bar'));
 //	}
 func ConfigTest_testSafeStringHandling(t *testing.T) {
-	testkit.TODO(t)
+	// Safe strings are cast when using ::set().
+	safe := safeString("bar")
+	assert.NoError(t, cfg().Set("foo", safe))
+	assert.Same(t, any("bar"), cfg().Get("foo"))
+	assert.NoError(t, cfg().Set("foo", phparray.Of("bar", safe)))
+	assert.Same(t, any("bar"), cfg().Get("foo.bar"))
+
+	// Safe strings are cast when using ::setData().
+	assert.NoError(t, cfg().SetData(phparray.Of("bar", safe)))
+	assert.Same(t, any("bar"), cfg().Get("bar"))
+
+	// Safe strings are not cast when using ::initWithData().
+	cfg().InitWithData(phparray.Of("bar", safe))
+	assert.Same(t, any(safe), cfg().Get("bar"))
 }

@@ -144,7 +144,7 @@ Dotted paths (`uid.entity.name`, `field_tags.entity:taxonomy_term.name`) resolve
 | Part | Design |
 |---|---|
 | Active store | Table `config(collection, name, data JSON)`. A per-snapshot in-memory cache is invalidated by tag `config:{name}`. |
-| Object model | `config.Get(name)` returns an immutable view with overrides applied. `config.Editable(name)` returns the raw object, and `.Save()` dispatches `config.save`. Values are an `OrderedMap`, so YAML export keeps key order. |
+| Object model | `factory.Get(ctx, name)` returns an immutable `*config.Config` with module overrides, then settings overrides (`Factory.GlobalOverrides`), applied. `factory.GetEditable(ctx, name)` returns the raw object, and `.Save(ctx)` dispatches `config.save`. Values are a `*phparray.Array`, so YAML export keeps key order. |
 | Overrides | A priority chain of override providers: language collections (`language.fr`), module providers, then the settings file `config:` section. Cacheability is propagated. |
 | Schema | `*.schema.yml` loaded from host and module FS. Wildcards and the `[%parent…]`, `[%key]`, `[field_type]` resolvers are ported from `TypeResolver`. It drives typecasting on save, validation and the translatable/label metadata used by config_translation. |
 | Config entities | `config.EntityBase` (id, uuid, langcode, status, dependencies, `third_party_settings`, `_core`). Storage is per `config_prefix`. Queries are filtered in memory. Dependency calculation and cascading removal (`onDependencyRemoval`) are ported. |

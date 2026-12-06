@@ -7,7 +7,9 @@ package config_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // ConfigFactoryOverrideBaseTest_testFilterNestedArray ports:
@@ -20,5 +22,12 @@ import (
 //	  $this->assertEquals($override_data_after, $override_data_before);
 //	}
 func ConfigFactoryOverrideBaseTest_testFilterNestedArray(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	original := testkit.ToArray(a.Get(0, nil))
+	overrideBefore := testkit.ToArray(a.Get(1, nil))
+	overrideAfter := testkit.ToArray(a.Get(2, nil))
+	changed := a.Bool(3)
+	// TestConfigFactoryOverrideBase::doFilterNestedArray() calls filterNestedArray().
+	result := config.FilterNestedArray(original, overrideBefore)
+	assert.Equal(t, changed, result)
+	assert.Equal(t, overrideAfter, overrideBefore)
 }
