@@ -5,10 +5,33 @@
 package filesecurity_test
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/filesecurity"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// adapt: vfsStream::setup('root') -> t.TempDir().
+
+// assertReadOnly checks the file mode, like substr(sprintf('%o', fileperms($file)), -4).
+func assertReadOnly(t *testing.T, file string) {
+	t.Helper()
+	info, err := os.Stat(file)
+	if !assert.NoError(t, err, "assertFileExists") {
+		return
+	}
+	assert.Equal(t, "0444", fmt.Sprintf("%04o", info.Mode().Perm()))
+}
+
+func readFile(t *testing.T, file string) string {
+	t.Helper()
+	b, err := os.ReadFile(file)
+	assert.NoError(t, err)
+	return string(b)
+}
 
 // FileSecurityTest_testWriteHtaccessPrivate ports:
 //
@@ -22,7 +45,11 @@ import (
 //	  $this->assertStringContainsString("Require all denied", $htaccess_contents);
 //	}
 func FileSecurityTest_testWriteHtaccessPrivate(t *testing.T) {
-	testkit.TODO(t)
+	root := t.TempDir()
+	filesecurity.WriteHtaccess(root, true, false)
+	htaccessFile := filepath.Join(root, ".htaccess")
+	assertReadOnly(t, htaccessFile)
+	assert.Contains(t, "Require all denied", readFile(t, htaccessFile))
 }
 
 // FileSecurityTest_testWriteHtaccessPublic ports:
@@ -37,7 +64,11 @@ func FileSecurityTest_testWriteHtaccessPrivate(t *testing.T) {
 //	  $this->assertStringNotContainsString("Require all denied", $htaccess_contents);
 //	}
 func FileSecurityTest_testWriteHtaccessPublic(t *testing.T) {
-	testkit.TODO(t)
+	root := t.TempDir()
+	assert.True(t, filesecurity.WriteHtaccess(root, false, false))
+	htaccessFile := filepath.Join(root, ".htaccess")
+	assertReadOnly(t, htaccessFile)
+	assert.NotContains(t, "Require all denied", readFile(t, htaccessFile))
 }
 
 // FileSecurityTest_testWriteHtaccessForceOverwrite ports:
@@ -52,7 +83,13 @@ func FileSecurityTest_testWriteHtaccessPublic(t *testing.T) {
 //	  $this->assertStringNotContainsString("foo", $htaccess_contents);
 //	}
 func FileSecurityTest_testWriteHtaccessForceOverwrite(t *testing.T) {
-	testkit.TODO(t)
+	root := t.TempDir()
+	htaccessFile := filepath.Join(root, ".htaccess")
+	assert.NoError(t, os.WriteFile(htaccessFile, []byte("foo"), 0o644))
+	assert.True(t, filesecurity.WriteHtaccess(root, true, true))
+	contents := readFile(t, htaccessFile)
+	assert.Contains(t, "Require all denied", contents)
+	assert.NotContains(t, "foo", contents)
 }
 
 // FileSecurityTest_testWriteHtaccessFailure ports:
@@ -62,5 +99,6 @@ func FileSecurityTest_testWriteHtaccessForceOverwrite(t *testing.T) {
 //	  $this->assertFalse(FileSecurity::writeHtaccess(vfsStream::url('root') . '/foo'));
 //	}
 func FileSecurityTest_testWriteHtaccessFailure(t *testing.T) {
-	testkit.TODO(t)
+	root := t.TempDir()
+	assert.False(t, filesecurity.WriteHtaccess(filepath.Join(root, "foo"), true, false))
 }

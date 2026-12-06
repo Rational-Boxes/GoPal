@@ -7,7 +7,9 @@ package utility_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // NumberTest_testValidStep ports:
@@ -18,7 +20,8 @@ import (
 //	  $this->assertEquals($expected, $return);
 //	}
 func NumberTest_testValidStep(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	value, step, expected := a.Float(0), a.Float(1), a.Bool(2)
+	assert.Equal(t, expected, utility.ValidStep(value, step, 0.0))
 }
 
 // NumberTest_testValidStepOffset ports:
@@ -29,7 +32,8 @@ func NumberTest_testValidStep(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $return);
 //	}
 func NumberTest_testValidStepOffset(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	value, step, offset, expected := a.Float(0), a.Float(1), a.Float(2), a.Bool(3)
+	assert.Equal(t, expected, utility.ValidStep(value, step, offset))
 }
 
 // NumberTest_testConversions ports:
@@ -40,7 +44,11 @@ func NumberTest_testValidStepOffset(t *testing.T, a testkit.Args) {
 //	  $this->assertSame($value, Number::alphadecimalToInt($expected));
 //	}
 func NumberTest_testConversions(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	value, expected := a.Int(0), a.Str(1)
+	assert.Same(t, utility.IntToAlphadecimal(value), expected)
+	got, err := utility.AlphadecimalToInt(expected)
+	assert.NoError(t, err)
+	assert.Same(t, value, got)
 }
 
 // NumberTest_testAlphadecimalToIntThrowsExceptionWithMalformedStrings ports:
@@ -51,7 +59,10 @@ func NumberTest_testConversions(t *testing.T, a testkit.Args) {
 //	  Number::alphadecimalToInt($nonAlphanumericChar);
 //	}
 func NumberTest_testAlphadecimalToIntThrowsExceptionWithMalformedStrings(t *testing.T) {
-	testkit.TODO(t)
+	// PHP: expectException(\InvalidArgumentException::class).
+	nonAlphanumericChar := "#"
+	_, err := utility.AlphadecimalToInt(nonAlphanumericChar)
+	assert.Error(t, err)
 }
 
 // NumberTest_testAlphadecimalToIntReturnsZeroWithNullAndEmptyString ports:
@@ -65,5 +76,9 @@ func NumberTest_testAlphadecimalToIntThrowsExceptionWithMalformedStrings(t *test
 //	  $this->assertSame(0, Number::alphadecimalToInt(''));
 //	}
 func NumberTest_testAlphadecimalToIntReturnsZeroWithNullAndEmptyString(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: PHP's NULL argument and its deprecation notice have no Go counterpart; an empty
+	// string still returns 0.
+	got, err := utility.AlphadecimalToInt("")
+	assert.NoError(t, err)
+	assert.Same(t, int64(0), got)
 }

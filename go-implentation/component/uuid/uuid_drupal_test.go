@@ -5,9 +5,12 @@
 package uuid_test
 
 import (
+	"fmt"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/uuid"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // UuidTest_testGenerateUuid ports:
@@ -17,7 +20,8 @@ import (
 //	  $this->assertTrue(Uuid::isValid($instance->generate()), sprintf('UUID generation for %s works.', get_class($instance)));
 //	}
 func UuidTest_testGenerateUuid(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	instance := a.Get(0, nil).(uuid.Generator)
+	assert.True(t, uuid.IsValid(instance.Generate()), fmt.Sprintf("UUID generation for %T works.", instance))
 }
 
 // UuidTest_testUuidIsUnique ports:
@@ -27,7 +31,8 @@ func UuidTest_testGenerateUuid(t *testing.T, a testkit.Args) {
 //	  $this->assertNotEquals($instance->generate(), $instance->generate(), sprintf('Same UUID was not generated twice with %s.', get_class($instance)));
 //	}
 func UuidTest_testUuidIsUnique(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	instance := a.Get(0, nil).(uuid.Generator)
+	assert.NotEqual(t, instance.Generate(), instance.Generate(), fmt.Sprintf("Same UUID was not generated twice with %T.", instance))
 }
 
 // UuidTest_testValidation ports:
@@ -37,7 +42,8 @@ func UuidTest_testUuidIsUnique(t *testing.T, a testkit.Args) {
 //	  $this->assertSame($is_valid, Uuid::isValid($uuid), $message);
 //	}
 func UuidTest_testValidation(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	value, isValid, message := a.Str(0), a.Bool(1), a.Str(2)
+	assert.Same(t, isValid, uuid.IsValid(value), message)
 }
 
 // UuidTest_providerUuidInstances_manual ports the data provider:
@@ -60,5 +66,8 @@ func UuidTest_testValidation(t *testing.T, a testkit.Args) {
 //	  return $instances;
 //	}
 func UuidTest_providerUuidInstances_manual() []testkit.Case {
-	return nil // not translated yet: the test fails until this returns cases
+	// adapt: PHP adds the Pecl and Com generators when their extensions exist; Gopal has one.
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{uuid.Random{}}},
+	}
 }

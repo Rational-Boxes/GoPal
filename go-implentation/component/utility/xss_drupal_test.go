@@ -5,10 +5,40 @@
 package utility_test
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// xssProtocols is what XssTest::setUp() passes to UrlHelper::setAllowedProtocols().
+var xssProtocols []string
+
+// allowedTags is the optional ?array $allowed_tags argument: nil means Xss's defaults.
+func allowedTags(a testkit.Args, i int) []string {
+	if a.IsNull(i) {
+		return nil
+	}
+	tags := a.Strings(i)
+	if tags == nil {
+		tags = []string{}
+	}
+	return tags
+}
+
+// assertNormalized is XssTest::assertNormalized().
+func assertNormalized(t *testing.T, haystack, needle, message string) {
+	t.Helper()
+	assert.Contains(t, needle, strings.ToLower(utility.DecodeEntities(haystack)), message)
+}
+
+// assertNotNormalized is XssTest::assertNotNormalized().
+func assertNotNormalized(t *testing.T, haystack, needle, message string) {
+	t.Helper()
+	assert.NotContains(t, needle, strings.ToLower(utility.DecodeEntities(haystack)), message)
+}
 
 // XssTest_setUp ports:
 //
@@ -32,7 +62,20 @@ import (
 //	  UrlHelper::setAllowedProtocols($allowed_protocols);
 //	}
 func XssTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	xssProtocols = []string{
+		"http",
+		"https",
+		"ftp",
+		"news",
+		"nntp",
+		"telnet",
+		"mailto",
+		"irc",
+		"ssh",
+		"sftp",
+		"webcal",
+		"rtsp",
+	}
 }
 
 // XssTest_testFilterXssNormalized ports:
@@ -48,7 +91,9 @@ func XssTest_setUp(t *testing.T) {
 //	  $this->assertNormalized($value, $expected, $message);
 //	}
 func XssTest_testFilterXssNormalized(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	value, expected, message := a.Str(0), a.Str(1), a.Str(2)
+	value = utility.XssFilter(value, allowedTags(a, 3), xssProtocols)
+	assertNormalized(t, value, expected, message)
 }
 
 // XssTest_testFilterXssNotNormalized ports:
@@ -64,7 +109,9 @@ func XssTest_testFilterXssNormalized(t *testing.T, a testkit.Args) {
 //	  $this->assertNotNormalized($value, $expected, $message);
 //	}
 func XssTest_testFilterXssNotNormalized(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	value, expected, message := a.Str(0), a.Str(1), a.Str(2)
+	value = utility.XssFilter(value, allowedTags(a, 3), xssProtocols)
+	assertNotNormalized(t, value, expected, message)
 }
 
 // XssTest_testInvalidMultiByte ports:
@@ -74,7 +121,8 @@ func XssTest_testFilterXssNotNormalized(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals(Xss::filter($value), $expected, $message);
 //	}
 func XssTest_testInvalidMultiByte(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	value, expected, message := a.Str(0), a.Str(1), a.Str(2)
+	assert.Equal(t, utility.XssFilter(value, nil, xssProtocols), expected, message)
 }
 
 // XssTest_testQuestionSign ports:
@@ -84,7 +132,8 @@ func XssTest_testInvalidMultiByte(t *testing.T, a testkit.Args) {
 //	  $this->assertStringNotContainsStringIgnoringCase('<?xml', $value, 'HTML tag stripping evasion -- starting with a question sign (processing instructions).');
 //	}
 func XssTest_testQuestionSign(t *testing.T) {
-	testkit.TODO(t)
+	value := utility.XssFilter(`<?xml:namespace ns="urn:schemas-microsoft-com:time">`, nil, xssProtocols)
+	assert.NotContains(t, "<?xml", strings.ToLower(value), "HTML tag stripping evasion -- starting with a question sign (processing instructions).")
 }
 
 // XssTest_testAttribute ports:
@@ -98,7 +147,11 @@ func XssTest_testQuestionSign(t *testing.T) {
 //	  $this->assertSame($expected_non_normalized, $value);
 //	}
 func XssTest_testAttribute(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	value, expectedNonNormalized, expectedNormalized := a.Str(0), a.Str(1), a.Str(2)
+	value = utility.XssFilter(value, allowedTags(a, 4), xssProtocols)
+	normalizedValue := utility.Normalize(value)
+	assert.Same(t, expectedNormalized, normalizedValue)
+	assert.Same(t, expectedNonNormalized, value)
 }
 
 // XssTest_testFilterXSSAdmin ports:
@@ -108,7 +161,8 @@ func XssTest_testAttribute(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals('', $value, 'Admin HTML filter -- should never allow some tags.');
 //	}
 func XssTest_testFilterXSSAdmin(t *testing.T) {
-	testkit.TODO(t)
+	value := utility.XssFilterAdmin("<style /><iframe /><frame /><frameset /><meta /><link /><embed /><applet /><param /><layer />", xssProtocols)
+	assert.Equal(t, "", value, "Admin HTML filter -- should never allow some tags.")
 }
 
 // XssTest_testFilterXssAdminNotNormalized ports:
@@ -118,7 +172,8 @@ func XssTest_testFilterXSSAdmin(t *testing.T) {
 //	  $this->assertNotNormalized(Xss::filterAdmin($value), $expected, $message);
 //	}
 func XssTest_testFilterXssAdminNotNormalized(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	value, expected, message := a.Str(0), a.Str(1), a.Str(2)
+	assertNotNormalized(t, utility.XssFilterAdmin(value, xssProtocols), expected, message)
 }
 
 // XssTest_testFilterNormalizedHtml5 ports:
@@ -128,272 +183,6 @@ func XssTest_testFilterXssAdminNotNormalized(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($input, Xss::filter(Html::normalize($input), ['span']));
 //	}
 func XssTest_testFilterNormalizedHtml5(t *testing.T) {
-	testkit.TODO(t)
-}
-
-// XssTest_providerTestAttributes_manual ports the data provider:
-//
-//	public static function providerTestAttributes(): array {
-//	  $scenarios = [
-//	    [
-//	      '<img src="http://example.com/foo.jpg" title="Example: title" alt="Example: alt" class="md:block">',
-//	      '<img src="http://example.com/foo.jpg" title="Example: title" alt="Example: alt" class="md:block">',
-//	      '<img src="http://example.com/foo.jpg" title="Example: title" alt="Example: alt" class="md:block">',
-//	      'Image tag with alt and title attribute',
-//	      ['img'],
-//	    ],
-//	    [
-//	      '<a href="https://www.drupal.org/" rel="dc:publisher">Drupal</a>',
-//	      '<a href="https://www.drupal.org/" rel="dc:publisher">Drupal</a>',
-//	      '<a href="https://www.drupal.org/" rel="dc:publisher">Drupal</a>',
-//	      'Link tag with rel attribute',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<span property="dc:subject">Drupal 8: The best release ever.</span>',
-//	      '<span property="dc:subject">Drupal 8: The best release ever.</span>',
-//	      '<span property="dc:subject">Drupal 8: The best release ever.</span>',
-//	      'Span tag with property attribute',
-//	      ['span'],
-//	    ],
-//	    [
-//	      '<img src="http://example.com/foo.jpg" data-caption="Drupal 8: The best release ever.">',
-//	      '<img src="http://example.com/foo.jpg" data-caption="Drupal 8: The best release ever.">',
-//	      '<img src="http://example.com/foo.jpg" data-caption="Drupal 8: The best release ever.">',
-//	      'Image tag with data attribute',
-//	      ['img'],
-//	    ],
-//	    [
-//	      '<a data-a2a-url="foo"></a>',
-//	      '<a data-a2a-url="foo"></a>',
-//	      '<a data-a2a-url="foo"></a>',
-//	      'Link tag with numeric data attribute',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<img src= onmouseover="script(\'alert\');">',
-//	      '<img>',
-//	      '<img>',
-//	      'Image tag with malformed SRC',
-//	      ['img'],
-//	    ],
-//	    [
-//	      'Body"></iframe><img/src="x"/onerror="alert(document.domain)"/><"',
-//	      'Body"&gt;<img />&lt;"',
-//	      'Body"&gt;<img>&lt;"',
-//	      'Image tag with malformed SRC',
-//	      ['img'],
-//	    ],
-//	    [
-//	      '<img/src="x"/onerror="alert(document.domain)"/>',
-//	      '<img />',
-//	      '<img>',
-//	      'Image tag with malformed SRC',
-//	      ['img'],
-//	    ],
-//	    [
-//	      '<del datetime="1789-08-22T12:30:00.1-04:00">deleted text</del>',
-//	      '<del datetime="1789-08-22T12:30:00.1-04:00">deleted text</del>',
-//	      '<del datetime="1789-08-22T12:30:00.1-04:00">deleted text</del>',
-//	      'Del with datetime attribute',
-//	      ['del'],
-//	    ],
-//	    [
-//	      '<ins datetime="1986-01-28 11:38:00.010">inserted text</ins>',
-//	      '<ins datetime="1986-01-28 11:38:00.010">inserted text</ins>',
-//	      '<ins datetime="1986-01-28 11:38:00.010">inserted text</ins>',
-//	      'Ins with datetime attribute',
-//	      ['ins'],
-//	    ],
-//	    [
-//	      '<time datetime="1978-11-19T05:00:00Z">#DBD</time>',
-//	      '<time datetime="1978-11-19T05:00:00Z">#DBD</time>',
-//	      '<time datetime="1978-11-19T05:00:00Z">#DBD</time>',
-//	      'Time with datetime attribute',
-//	      ['time'],
-//	    ],
-//	    [
-//	      '<a -dummy=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a>I\'m magic, click me!</a>',
-//	      '<a>I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with -',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a class="good" -dummy=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a class="good">I\'m magic, click me!</a>',
-//	      '<a class="good">I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with - and a valid attribute before',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a -dummy=\': href=javascript:alert("oh\x20no")//\' class="good">I\'m magic, click me!</a>',
-//	      '<a class="good">I\'m magic, click me!</a>',
-//	      '<a class="good">I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with - and a valid attribute afterwards',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a _dummy=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a dummy=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a dummy=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with a bogus attribute starting with _',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a _href=\'javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a href=\'alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a href="alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with _',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a class="good" _dummy=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" dummy=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" dummy=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with _ and a valid attribute before',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a _dummy=\': href=javascript:alert("oh\x20no")//\' class="good">I\'m magic, click me!</a>',
-//	      '<a dummy=\': href=javascript:alert(&quot;oh\x20no&quot;)//\' class="good">I\'m magic, click me!</a>',
-//	      '<a dummy=": href=javascript:alert(&quot;oh\x20no&quot;)//" class="good">I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with _ and a valid attribute afterwards',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a :dummy=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a dummy=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a dummy=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with :',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a class="good" :dummy=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" dummy=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" dummy=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with : and a valid attribute before',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a :dummy=\': href=javascript:alert("oh\x20no")//\' class="good">I\'m magic, click me!</a>',
-//	      '<a dummy=\': href=javascript:alert(&quot;oh\x20no&quot;)//\' class="good">I\'m magic, click me!</a>',
-//	      '<a dummy=": href=javascript:alert(&quot;oh\x20no&quot;)//" class="good">I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with : and a valid attribute afterwards',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a .dummy=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a dummy=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a dummy=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with .',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a class="good" .dummy=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" dummy=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" dummy=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with . and a valid attribute before',
-//	      ['a'],
-//	    ],
-//	    [
-//	      '<a .dummy=\': href=javascript:alert("oh\x20no")//\' class="good">I\'m magic, click me!</a>',
-//	      '<a dummy=\': href=javascript:alert(&quot;oh\x20no&quot;)//\' class="good">I\'m magic, click me!</a>',
-//	      '<a dummy=": href=javascript:alert(&quot;oh\x20no&quot;)//" class="good">I\'m magic, click me!</a>',
-//	      'Link tag with an attribute starting with . and a valid attribute afterwards',
-//	      ['a'],
-//	    ],
-//	  ];
-//	  for ($attr_name_length = 96; $attr_name_length < 103; $attr_name_length++) {
-//	    $attr_name = str_repeat('z', $attr_name_length);
-//
-//	    $scenarios[] = [
-//	      '<a ' . $attr_name . '-x=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a>I\'m magic, click me!</a>',
-//	      '<a>I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing -',
-//	      ['a'],
-//	    ];
-//	    $scenarios[] = [
-//	      '<a class="good" ' . $attr_name . '-x=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a class="good">I\'m magic, click me!</a>',
-//	      '<a class="good">I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing - and a valid attribute before',
-//	      ['a'],
-//	    ];
-//	    $scenarios[] = [
-//	      '<a ' . $attr_name . '-x=\': href=javascript:alert("oh\x20no")//\' class="good">I\'m magic, click me!</a>',
-//	      '<a class="good">I\'m magic, click me!</a>',
-//	      '<a class="good">I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing - and a valid attribute afterwards',
-//	      ['a'],
-//	    ];
-//	    $scenarios[] = [
-//	      '<a ' . $attr_name . '_x=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a x=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a x=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing _',
-//	      ['a'],
-//	    ];
-//	    $scenarios[] = [
-//	      '<a class="good" ' . $attr_name . '_x=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" x=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" x=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing _ and a valid attribute before',
-//	      ['a'],
-//	    ];
-//	    $scenarios[] = [
-//	      '<a ' . $attr_name . '_x=\': href=javascript:alert("oh\x20no")//\' class="good">I\'m magic, click me!</a>',
-//	      '<a x=\': href=javascript:alert(&quot;oh\x20no&quot;)//\' class="good">I\'m magic, click me!</a>',
-//	      '<a x=": href=javascript:alert(&quot;oh\x20no&quot;)//" class="good">I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing _ and a valid attribute afterwards',
-//	      ['a'],
-//	    ];
-//	    $scenarios[] = [
-//	      '<a ' . $attr_name . ':x=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a x=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a x=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing :',
-//	      ['a'],
-//	    ];
-//	    $scenarios[] = [
-//	      '<a class="good" ' . $attr_name . ':x=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" x=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" x=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing : and a valid attribute before',
-//	      ['a'],
-//	    ];
-//	    $scenarios[] = [
-//	      '<a ' . $attr_name . ':x=\': href=javascript:alert("oh\x20no")//\' class="good">I\'m magic, click me!</a>',
-//	      '<a x=\': href=javascript:alert(&quot;oh\x20no&quot;)//\' class="good">I\'m magic, click me!</a>',
-//	      '<a x=": href=javascript:alert(&quot;oh\x20no&quot;)//" class="good">I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing : and a valid attribute afterwards',
-//	      ['a'],
-//	    ];
-//	    $scenarios[] = [
-//	      '<a ' . $attr_name . '.x=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a x=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a x=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing .',
-//	      ['a'],
-//	    ];
-//	    $scenarios[] = [
-//	      '<a class="good" ' . $attr_name . '.x=\': href=javascript:alert("oh\x20no")//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" x=\': href=javascript:alert(&quot;oh\x20no&quot;)//\'>I\'m magic, click me!</a>',
-//	      '<a class="good" x=": href=javascript:alert(&quot;oh\x20no&quot;)//">I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing . and a valid attribute before',
-//	      ['a'],
-//	    ];
-//	    $scenarios[] = [
-//	      '<a ' . $attr_name . '.x=\': href=javascript:alert("oh\x20no")//\' class="good">I\'m magic, click me!</a>',
-//	      '<a x=\': href=javascript:alert(&quot;oh\x20no&quot;)//\' class="good">I\'m magic, click me!</a>',
-//	      '<a x=": href=javascript:alert(&quot;oh\x20no&quot;)//" class="good">I\'m magic, click me!</a>',
-//	      'Link tag with a long attribute containing . and a valid attribute afterwards',
-//	      ['a'],
-//	    ];
-//	  }
-//	  return $scenarios;
-//	}
-func XssTest_providerTestAttributes_manual() []testkit.Case {
-	return nil // not translated yet: the test fails until this returns cases
+	input := `<span data-caption="foo &lt;em&gt;bar&lt;/em&gt;"></span>`
+	assert.Equal(t, input, utility.XssFilter(utility.Normalize(input), []string{"span"}, xssProtocols))
 }

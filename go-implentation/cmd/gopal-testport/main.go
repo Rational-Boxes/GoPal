@@ -13,7 +13,7 @@
 //     the PHP source and fails with testkit.TODO until it is translated.
 //
 // With -db (and -root, so paths match drupal_tests.path), classes triaged as disposition
-// 'skip' are not generated, and the others get go_test set and status 'ported_failing'
+// 'skip' or 'replace' are not generated, and the others get go_test set and status 'ported_failing'
 // (unless already further along).
 package main
 
@@ -75,6 +75,7 @@ func main() {
 		fatal(err)
 	}
 	importPath := goImportPath(*out)
+	drupalRoot = *root
 	for _, f := range flag.Args() {
 		c, conv, err := parseClass(f)
 		if err != nil {
@@ -85,8 +86,8 @@ func main() {
 			if r, err := filepath.Rel(*root, f); err == nil {
 				q := fmt.Sprintf("SELECT disposition || '|' || COALESCE(notes,'') FROM drupal_tests WHERE path=%s;", sqlQuote(filepath.ToSlash(r)))
 				if outb, err := exec.Command("sqlite3", *db, q).Output(); err == nil {
-					if d, why, _ := strings.Cut(strings.TrimSpace(string(outb)), "|"); d == "skip" {
-						fmt.Printf("%-40s triaged skip (%s): not generated\n", filepath.Base(f), why)
+					if d, why, _ := strings.Cut(strings.TrimSpace(string(outb)), "|"); d == "skip" || d == "replace" {
+						fmt.Printf("%-40s triaged %s (%s): not generated\n", filepath.Base(f), d, why)
 						continue
 					}
 				}
@@ -108,6 +109,9 @@ func main() {
 		c.file = filepath.ToSlash(rel)
 		base := snake(strings.TrimSuffix(c.short, "Test"))
 		gen, stats := generate(c, conv, *pkg)
+		if bytes.Contains(gen, []byte("math.Inf(")) || bytes.Contains(gen, []byte("math.NaN(")) {
+			gen = bytes.Replace(gen, []byte("import (\n\t\"testing\""), []byte("import (\n\t\"math\"\n\t\"testing\""), 1)
+		}
 		writeGo(filepath.Join(*out, base+"_drupal_gen_test.go"), gen)
 		added := appendStubs(*out, c, *pkg, gen)
 		fmt.Printf("%-40s tests=%d providers=%d (%d with PHP values, %d by hand) stubs+%d\n",
@@ -165,11 +169,18 @@ var (
 	reDocGroup    = regexp.MustCompile(`@group\s+(\S+)`)
 )
 
+var drupalRoot string // set from -root; enables class-constant lookup
+
 func parseClass(path string) (*class, *converter, error) {
 	src, err := os.ReadFile(path)
 	if err != nil {
 		return nil, nil, err
 	}
+	return parseClassSource(src)
+}
+
+// parseClassSource parses the first class of a PHP file.
+func parseClassSource(src []byte) (*class, *converter, error) {
 	var perrs []*errors.Error
 	root, err := parser.Parse(src, conf.Config{
 		Version:          &version.Version{Major: 8, Minor: 1},
@@ -181,8 +192,9 @@ func parseClass(path string) (*class, *converter, error) {
 	if len(perrs) > 0 {
 		return nil, nil, fmt.Errorf("PHP parse error (syntax newer than PHP 8.1?): %v", perrs[0])
 	}
-	conv := &converter{src: src, uses: map[string]string{}}
+	conv := &converter{src: src, uses: map[string]string{}, root: drupalRoot}
 	c := &class{methods: map[string]*method{}}
+	conv.methods = c.methods
 	var ns string
 	var walk func(stmts []ast.Vertex)
 	walk = func(stmts []ast.Vertex) {
@@ -212,6 +224,7 @@ func parseClass(path string) (*class, *converter, error) {
 				c.short = conv.text(x.Name)
 				c.abstract = strings.Contains(" "+strings.ToLower(conv.textAll(x.Modifiers))+" ", " abstract ")
 				c.fqcn = strings.TrimPrefix(ns+`\`+c.short, `\`)
+				conv.self = c.fqcn
 				if x.Extends != nil {
 					c.extends = conv.fqcn(conv.text(x.Extends))
 				}
@@ -344,136 +357,71 @@ func hasAttr(conv *converter, groups []ast.Vertex, name string) bool {
 
 type dataSet struct{ name, args string }
 
-// convertProvider evaluates a provider method made of literal assignments and a returned
-// (or yielded, or accumulated) array. ok=false means it must be written by hand.
+// convertProvider runs a provider method with the statement interpreter. ok=false means it
+// must be written by hand. partial means some values are kept as PHP source.
 func convertProvider(conv *converter, m *method, target *method, src []byte, node *ast.StmtClassMethod) (sets []dataSet, partial bool, ok bool) {
 	sl, isList := node.Stmt.(*ast.StmtStmtList)
 	if !isList {
 		return nil, false, false
 	}
-	conv.locals = map[string]string{}
-	accum := map[string]*ast.ExprArray{} // $data[] = …; return $data;
-	var accumItems map[string][]ast.Vertex = map[string][]ast.Vertex{}
-	before := conv.unknowns
-	var items []ast.Vertex
-	for _, st := range sl.Stmts {
-		switch x := st.(type) {
-		case *ast.StmtExpression:
-			switch e := x.Expr.(type) {
-			case *ast.ExprAssign:
-				switch v := e.Var.(type) {
-				case *ast.ExprVariable:
-					name := strings.TrimPrefix(conv.text(v), "$")
-					if arr, isArr := e.Expr.(*ast.ExprArray); isArr {
-						accum[name] = arr
-						accumItems[name] = append([]ast.Vertex(nil), arr.Items...)
-					}
-					u := conv.unknowns
-					val := conv.value(e.Expr)
-					if conv.unknowns == u {
-						conv.locals[name] = val
-					} else {
-						conv.unknowns = u
-						delete(conv.locals, name)
-					}
-				case *ast.ExprArrayDimFetch:
-					base, isVar := v.Var.(*ast.ExprVariable)
-					if !isVar {
-						return nil, false, false
-					}
-					name := strings.TrimPrefix(conv.text(base), "$")
-					accumItems[name] = append(accumItems[name], &ast.ExprArrayItem{Key: v.Dim, Val: e.Expr})
-				default:
-					return nil, false, false
-				}
-			case *ast.ExprYield:
-				items = append(items, &ast.ExprArrayItem{Key: e.Key, Val: e.Val})
-			default:
-				return nil, false, false
-			}
-		case *ast.StmtReturn:
-			switch r := x.Expr.(type) {
-			case *ast.ExprArray:
-				items = append(items, r.Items...)
-			case *ast.ExprVariable:
-				name := strings.TrimPrefix(conv.text(r), "$")
-				its, known := accumItems[name]
-				if !known {
-					return nil, false, false
-				}
-				items = append(items, its...)
-			default:
-				return nil, false, false
-			}
-		case *ast.StmtNop:
-		default:
-			return nil, false, false
-		}
+	conv.locals = map[string]any{}
+	in := &interp{c: conv}
+	if err := in.run(sl.Stmts); err != nil {
+		return nil, false, false
 	}
-	_ = accum
-	next := int64(0)
-	for _, it := range items {
-		ai, isItem := it.(*ast.ExprArrayItem)
-		if !isItem || ai == nil || ai.Val == nil {
-			continue
-		}
+	var result any
+	switch {
+	case in.yielded && !in.returned:
+		result = omap(in.yields)
+	case in.returned:
+		result = in.result
+	default:
+		return nil, false, false
+	}
+	entries, isArray := toEntries(result)
+	if !isArray {
+		return nil, false, false
+	}
+	for _, e := range entries {
 		var name string
-		if ai.Key == nil {
-			name = fmt.Sprintf("#%d", next)
-			next++
-		} else if s, isStr := conv.stringOf(ai.Key); isStr {
-			if n, err := strconv.ParseInt(s, 10, 64); err == nil && strconv.FormatInt(n, 10) == s {
-				name = fmt.Sprintf("#%d", n)
-				if n >= next {
-					next = n + 1
-				}
-			} else {
-				name = s
-			}
+		if n, isInt := e.key.(int64); isInt {
+			name = fmt.Sprintf("#%d", n)
 		} else {
-			name = fmt.Sprintf("#%d", next)
-			next++
+			name, _ = toStr(e.key)
 		}
-		args, argsOK := dataSetArgs(conv, target, ai.Val)
+		args, argsOK := dataSetArgs(target, e.val)
 		if !argsOK {
 			return nil, false, false
 		}
+		if !known(e.val) {
+			partial = true
+		}
 		sets = append(sets, dataSet{name, args})
 	}
-	return sets, conv.unknowns != before, true
+	return sets, partial, true
 }
 
-// dataSetArgs converts one data set (a PHP array) to testkit.Args, mapping string keys to
+// dataSetArgs renders one data set (a PHP array) as testkit.Args, mapping string keys to
 // parameter names as PHP's named-argument spread does.
-func dataSetArgs(conv *converter, target *method, v ast.Vertex) (string, bool) {
-	arr, ok := v.(*ast.ExprArray)
+func dataSetArgs(target *method, v any) (string, bool) {
+	entries, ok := toEntries(v)
 	if !ok {
-		if vv, isVar := v.(*ast.ExprVariable); isVar {
-			if lit, known := conv.locals[strings.TrimPrefix(conv.text(vv), "$")]; known && strings.HasPrefix(lit, "testkit.List{") {
-				return "testkit.Args{" + strings.TrimSuffix(strings.TrimPrefix(lit, "testkit.List{"), "}") + "}", true
-			}
-		}
 		return "", false
 	}
 	var pos []string
 	named := map[string]string{}
-	for _, it := range arr.Items {
-		ai, isItem := it.(*ast.ExprArrayItem)
-		if !isItem || ai == nil || ai.Val == nil {
+	for _, e := range entries {
+		if k, isStr := e.key.(string); isStr {
+			named[k] = render(e.val)
 			continue
 		}
-		if ai.Key != nil {
-			if k, isStr := conv.stringOf(ai.Key); isStr {
-				if _, err := strconv.Atoi(k); err != nil {
-					named[k] = conv.value(ai.Val)
-					continue
-				}
-			}
-		}
-		pos = append(pos, conv.value(ai.Val))
+		pos = append(pos, render(e.val))
 	}
-	if len(named) > 0 && target != nil {
-		for _, p := range target.params[len(pos):] {
+	if len(named) > 0 {
+		if target == nil {
+			return "", false
+		}
+		for _, p := range target.params[min(len(pos), len(target.params)):] {
 			val, has := named[p]
 			if !has {
 				if target.defaults[p] {
@@ -591,7 +539,7 @@ func generate(c *class, conv *converter, pkg string) ([]byte, stats) {
 // methodNode re-parses one method on its own, with a converter over that source.
 func methodNode(conv *converter, m *method) (*ast.StmtClassMethod, *converter) {
 	src := []byte("<?php class X {\n" + m.text + "\n}")
-	nc := &converter{src: src, uses: conv.uses, ns: conv.ns}
+	nc := &converter{src: src, uses: conv.uses, ns: conv.ns, self: conv.self, root: conv.root, methods: conv.methods, depth: conv.depth}
 	root, err := parser.Parse(src, conf.Config{Version: &version.Version{Major: 8, Minor: 1}})
 	if err != nil {
 		return &ast.StmtClassMethod{}, nc

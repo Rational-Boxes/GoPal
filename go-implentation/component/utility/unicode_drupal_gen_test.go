@@ -105,9 +105,9 @@ func UnicodeTest_providerLcfirst() []testkit.Case {
 // UnicodeTest_providerTestConvertToUtf8 is UnicodeTest::providerTestConvertToUtf8().
 func UnicodeTest_providerTestConvertToUtf8() []testkit.Case {
 	return []testkit.Case{
-		{Name: "#0", Args: testkit.Args{testkit.PHP{Source: "chr(0x97)"}, "Windows-1252", "—"}},
-		{Name: "#1", Args: testkit.Args{testkit.PHP{Source: "chr(0x99)"}, "Windows-1252", "™"}},
-		{Name: "#2", Args: testkit.Args{testkit.PHP{Source: "chr(0x80)"}, "Windows-1252", "€"}},
+		{Name: "#0", Args: testkit.Args{"\x97", "Windows-1252", "—"}},
+		{Name: "#1", Args: testkit.Args{"\x99", "Windows-1252", "™"}},
+		{Name: "#2", Args: testkit.Args{"\x80", "Windows-1252", "€"}},
 	}
 }
 
@@ -125,8 +125,8 @@ func UnicodeTest_providerTestValidateUtf8() []testkit.Case {
 	return []testkit.Case{
 		{Name: "#0", Args: testkit.Args{"", true, "An empty string did not validate."}},
 		{Name: "#1", Args: testkit.Args{"Simple text.", true, "A simple ASCII text string did not validate."}},
-		{Name: "#2", Args: testkit.Args{testkit.PHP{Source: "chr(0xF8) . chr(0x80) . chr(0x80) . chr(0x80) . chr(0x80)"}, false, "Invalid UTF-8 was validated."}},
-		{Name: "#3", Args: testkit.Args{testkit.PHP{Source: "chr(0xD0) . chr(0x01)"}, false, "Invalid UTF-8 was validated."}},
+		{Name: "#2", Args: testkit.Args{"\xf8\x80\x80\x80\x80", false, "Invalid UTF-8 was validated."}},
+		{Name: "#3", Args: testkit.Args{"\xd0\x01", false, "Invalid UTF-8 was validated."}},
 	}
 }
 
@@ -177,8 +177,8 @@ func UnicodeTest_providerTruncate() []testkit.Case {
 		{Name: "#41", Args: testkit.Args{"Help! Help! Help!", int64(4), "Hel…", true, true}},
 		{Name: "#42", Args: testkit.Args{"Help! Help! Help!", int64(3), "He…", true, true}},
 		{Name: "#43", Args: testkit.Args{"Help! Help! Help!", int64(2), "H…", true, true}},
-		{Name: "#44", Args: testkit.Args{testkit.PHP{Source: "$multi_line"}, int64(51), testkit.PHP{Source: "$multi_line_wordsafe"}, true}},
-		{Name: "#45", Args: testkit.Args{testkit.PHP{Source: "$multi_line"}, int64(51), testkit.PHP{Source: "$multi_line_non_wordsafe"}, false}},
+		{Name: "#44", Args: testkit.Args{"This is a text that spans multiple lines.\nLine 2 goes here.", int64(51), "This is a text that spans multiple lines.\nLine 2", true}},
+		{Name: "#45", Args: testkit.Args{"This is a text that spans multiple lines.\nLine 2 goes here.", int64(51), "This is a text that spans multiple lines.\nLine 2 go", false}},
 	}
 }
 

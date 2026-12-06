@@ -7,8 +7,19 @@ package utility_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// rgbOf converts a PHP ['red' => …, 'green' => …, 'blue' => …] array.
+func rgbOf(m testkit.Map) utility.RGB {
+	return utility.RGB{
+		Red:   int(testkit.ToInt(m.Get("red"))),
+		Green: int(testkit.ToInt(m.Get("green"))),
+		Blue:  int(testkit.ToInt(m.Get("blue"))),
+	}
+}
 
 // ColorTest_testValidateHex ports:
 //
@@ -17,7 +28,8 @@ import (
 //	  $this->assertSame($expected, Color::validateHex($value));
 //	}
 func ColorTest_testValidateHex(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	expected, value := a.Bool(0), a.Str(1)
+	assert.Same(t, expected, utility.ValidateHex(value))
 }
 
 // ColorTest_testHexToRgb ports:
@@ -30,7 +42,19 @@ func ColorTest_testValidateHex(t *testing.T, a testkit.Args) {
 //	  $this->assertSame($expected, Color::hexToRgb($value));
 //	}
 func ColorTest_testHexToRgb(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	value, isString := a.Get(0, nil).(string)
+	if !isString {
+		// PHP rejects non-string input at run time; HexToRGB takes a string.
+		testkit.Skip(t, "Go's string parameter rules out non-string hex values")
+	}
+	got, err := utility.HexToRGB(value)
+	if a.Bool(2) {
+		// PHP: expectException('InvalidArgumentException').
+		assert.Error(t, err)
+		return
+	}
+	assert.NoError(t, err)
+	assert.Same(t, rgbOf(a.Map(1)), got)
 }
 
 // ColorTest_testRgbToHex ports:
@@ -40,7 +64,19 @@ func ColorTest_testHexToRgb(t *testing.T, a testkit.Args) {
 //	  $this->assertSame($expected, Color::rgbToHex($value));
 //	}
 func ColorTest_testRgbToHex(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	expected := a.Str(1)
+	var c utility.RGB
+	switch v := a.Get(0, nil).(type) {
+	case testkit.Map: // named RGB array
+		c = rgbOf(v)
+	case testkit.List: // indexed RGB array
+		c = utility.RGB{Red: int(testkit.ToInt(v[0])), Green: int(testkit.ToInt(v[1])), Blue: int(testkit.ToInt(v[2]))}
+	case string: // CSS "r, g, b" notation
+		var err error
+		c, err = utility.ParseRGB(v)
+		assert.NoError(t, err)
+	}
+	assert.Same(t, expected, utility.RGBToHex(c))
 }
 
 // ColorTest_testNormalizeHexLength ports:
@@ -50,67 +86,6 @@ func ColorTest_testRgbToHex(t *testing.T, a testkit.Args) {
 //	  $this->assertSame($expected, Color::normalizeHexLength($value));
 //	}
 func ColorTest_testNormalizeHexLength(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
-}
-
-// ColorTest_providerTestHexToRgb_manual ports the data provider:
-//
-//	public static function providerTestHexToRgb(): array {
-//	  $invalid = [];
-//	  // Any invalid arguments should throw an exception.
-//	  foreach (['', '-1', '1', '12', '12345', '1234567', '123456789', '123456789a', 'foo'] as $value) {
-//	    $invalid[] = [$value, '', TRUE];
-//	  }
-//	  // Duplicate all invalid value tests with additional '#' prefix.
-//	  // The '#' prefix inherently turns the data type into a string.
-//	  foreach ($invalid as $value) {
-//	    $invalid[] = ['#' . $value[0], '', TRUE];
-//	  }
-//	  // Add invalid data types (hex value must be a string).
-//	  foreach ([
-//	    1, 12, 1234, 12345, 123456, 1234567, 12345678, 123456789, 123456789,
-//	    -1, PHP_INT_MAX, PHP_INT_MAX + 1, -PHP_INT_MAX, 0x0, 0x010,
-//	  ] as $value) {
-//	    $invalid[] = [$value, '', TRUE];
-//	  }
-//	  // And some valid values.
-//	  $valid = [
-//	    // Shorthands without alpha.
-//	    ['value' => '#000', 'expected' => ['red' => 0, 'green' => 0, 'blue' => 0]],
-//	    ['value' => '#fff', 'expected' => ['red' => 255, 'green' => 255, 'blue' => 255]],
-//	    ['value' => '#abc', 'expected' => ['red' => 170, 'green' => 187, 'blue' => 204]],
-//	    ['value' => 'cba', 'expected' => ['red' => 204, 'green' => 187, 'blue' => 170]],
-//	    // Full without alpha.
-//	    ['value' => '#000000', 'expected' => ['red' => 0, 'green' => 0, 'blue' => 0]],
-//	    ['value' => '#ffffff', 'expected' => ['red' => 255, 'green' => 255, 'blue' => 255]],
-//	    ['value' => '#010203', 'expected' => ['red' => 1, 'green' => 2, 'blue' => 3]],
-//	  ];
-//	  return array_merge($invalid, $valid);
-//	}
-func ColorTest_providerTestHexToRgb_manual() []testkit.Case {
-	return nil // not translated yet: the test fails until this returns cases
-}
-
-// ColorTest_providerTestRbgToHex_manual ports the data provider:
-//
-//	public static function providerTestRbgToHex() {
-//	  // Input using named RGB array (e.g., as returned by Color::hexToRgb()).
-//	  $tests = [
-//	    [['red' => 0, 'green' => 0, 'blue' => 0], '#000000'],
-//	    [['red' => 255, 'green' => 255, 'blue' => 255], '#ffffff'],
-//	    [['red' => 119, 'green' => 119, 'blue' => 119], '#777777'],
-//	    [['red' => 1, 'green' => 2, 'blue' => 3], '#010203'],
-//	  ];
-//	  // Input using indexed RGB array (e.g.: [10, 10, 10]).
-//	  foreach ($tests as $test) {
-//	    $tests[] = [array_values($test[0]), $test[1]];
-//	  }
-//	  // Input using CSS RGB string notation (e.g.: 10, 10, 10).
-//	  foreach ($tests as $test) {
-//	    $tests[] = [implode(', ', $test[0]), $test[1]];
-//	  }
-//	  return $tests;
-//	}
-func ColorTest_providerTestRbgToHex_manual() []testkit.Case {
-	return nil // not translated yet: the test fails until this returns cases
+	value, expected := a.Str(0), a.Str(1)
+	assert.Same(t, expected, utility.NormalizeHexLength(value))
 }

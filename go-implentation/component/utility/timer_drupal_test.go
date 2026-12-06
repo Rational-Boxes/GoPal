@@ -6,8 +6,10 @@ package utility_test
 
 import (
 	"testing"
+	"time"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // TimerTest_testTimer ports:
@@ -56,5 +58,36 @@ import (
 //	  $this->assertEquals($value8['time'], $value9, 'Timer measured after stopping not equal to stop time.');
 //	}
 func TimerTest_testTimer(t *testing.T) {
-	testkit.TODO(t)
+	timers := utility.NewTimers() // PHP: the static Timer::$timers
+	ms5 := 5 * time.Millisecond
+	timers.Start("test")
+	time.Sleep(ms5)
+	value := timers.Read("test")
+	time.Sleep(ms5)
+	value2 := timers.Read("test")
+	time.Sleep(ms5)
+	value3 := timers.Read("test")
+	time.Sleep(ms5)
+	value4 := timers.Read("test")
+	// Although we sleep for 5 milliseconds, we should test that at least 4 ms
+	// have past because usleep() is not reliable on Windows.
+	assert.True(t, value >= 4, "Timer failed to measure at least 4 milliseconds of sleeping while running.")
+	assert.True(t, value2 >= value+4, "Timer failed to measure at least 8 milliseconds of sleeping while running.")
+	assert.True(t, value3 >= value2+4, "Timer failed to measure at least 12 milliseconds of sleeping while running.")
+	assert.True(t, value4 >= value3+4, "Timer failed to measure at least 16 milliseconds of sleeping while running.")
+	// Stop the timer.
+	value5 := timers.Stop("test")
+	assert.True(t, value5.Time >= value4, "Timer measured after stopping was not greater than last measurement.")
+	// Read again.
+	value6 := timers.Read("test")
+	assert.Equal(t, value5.Time, value6, "Timer measured after stopping was not equal to the stopped time.")
+	// Restart.
+	timers.Start("test")
+	time.Sleep(ms5)
+	value7 := timers.Read("test")
+	assert.True(t, value7 >= value6+4, "Timer failed to measure at least 16 milliseconds of sleeping while running.")
+	// Stop again.
+	value8 := timers.Stop("test")
+	value9 := timers.Read("test")
+	assert.Equal(t, value8.Time, value9, "Timer measured after stopping not equal to stop time.")
 }

@@ -53,7 +53,7 @@ func ContextTest_providerHasContextValue() []testkit.Case {
 	return []testkit.Case{
 		{Name: "#0", Args: testkit.Args{true, false}},
 		{Name: "#1", Args: testkit.Args{true, int64(0)}},
-		{Name: "#2", Args: testkit.Args{true, int64(-0)}},
+		{Name: "#2", Args: testkit.Args{true, int64(0)}},
 		{Name: "#3", Args: testkit.Args{true, float64(0)}},
 		{Name: "#4", Args: testkit.Args{true, float64(-0)}},
 		{Name: "#5", Args: testkit.Args{true, ""}},

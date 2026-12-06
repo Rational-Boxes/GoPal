@@ -56,6 +56,7 @@ go-implentation/            (repository root; go.work lists the modules below)
   cmd/gopal-testgate/       CI gate over ported tests and testkit/expect.yaml (doc 12 §4)
   sdk/                      THE module contract: interfaces + registration API (doc 03). Stable, semver'd.
   component/                Drupal\Component equivalents: utility/ (Html, Xss, UrlHelper, …), render/, gettext/, graph/, diff/, … — no dependency on core/
+    phparray/               PHP array semantics (ordered, key normalisation, ===, ==) used by ported code and tests
   testkit/                  test harness for ported Drupal tests (+ assert/, expect.yaml) — doc 12 §3
   core/                     host-side subsystems (Drupal core/lib equivalents)
     kernel/   site/   settings/   ext/ (extension discovery, install state, dependency graph, plugin loader)

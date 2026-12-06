@@ -7,7 +7,9 @@ package utility_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // CryptTest_testHashBase64 ports:
@@ -18,7 +20,9 @@ import (
 //	  $this->assertEquals($expected_hash, $hash, 'The correct hash was not calculated.');
 //	}
 func CryptTest_testHashBase64(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data, expectedHash := a.Str(0), a.Str(1)
+	hash := utility.HashBase64(data)
+	assert.Equal(t, expectedHash, hash, "The correct hash was not calculated.")
 }
 
 // CryptTest_testHmacBase64 ports:
@@ -29,7 +33,9 @@ func CryptTest_testHashBase64(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected_hmac, $hmac, 'The correct hmac was not calculated.');
 //	}
 func CryptTest_testHmacBase64(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	data, key, expectedHmac := a.Str(0), a.Str(1), a.Str(2)
+	hmac := utility.HmacBase64(data, key)
+	assert.Equal(t, expectedHmac, hmac, "The correct hmac was not calculated.")
 }
 
 // CryptTest_testHmacBase64Invalid ports:
@@ -40,5 +46,7 @@ func CryptTest_testHmacBase64(t *testing.T, a testkit.Args) {
 //	  Crypt::hmacBase64($data, $key);
 //	}
 func CryptTest_testHmacBase64Invalid(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// Every data set passes an object (or NULL) where PHP expects a scalar and throws
+	// \InvalidArgumentException. HmacBase64 takes strings, so the compiler rejects these.
+	testkit.Skip(t, "Go's string parameters rule out non-scalar data and keys")
 }

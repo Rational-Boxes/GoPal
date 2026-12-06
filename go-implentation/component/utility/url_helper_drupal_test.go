@@ -5,10 +5,24 @@
 package utility_test
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// urlParts converts UrlHelper::parse()'s result to the PHP array the test compares with.
+func urlParts(p utility.URLParts) *phparray.Array {
+	query := p.Query
+	if query == nil {
+		query = phparray.New()
+	}
+	return phparray.Of("path", p.Path, "query", query, "fragment", p.Fragment)
+}
 
 // UrlHelperTest_testBuildQuery ports:
 //
@@ -17,7 +31,8 @@ import (
 //	  $this->assertEquals(UrlHelper::buildQuery($query), $expected, $message);
 //	}
 func UrlHelperTest_testBuildQuery(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	query, expected, message := testkit.ToArray(a.Get(0, nil)), a.Str(1), a.Str(2)
+	assert.Equal(t, utility.BuildQuery(query, ""), expected, message)
 }
 
 // UrlHelperTest_testValidAbsolute ports:
@@ -29,7 +44,10 @@ func UrlHelperTest_testBuildQuery(t *testing.T, a testkit.Args) {
 //	  $this->assertTrue($valid_url, $test_url . ' is a valid URL.');
 //	}
 func UrlHelperTest_testValidAbsolute(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	url, scheme := a.Str(0), a.Str(1)
+	testURL := scheme + "://" + url
+	validURL := utility.IsValidURL(testURL, true)
+	assert.True(t, validURL, testURL+" is a valid URL.")
 }
 
 // UrlHelperTest_testCompressUncompress ports:
@@ -46,7 +64,15 @@ func UrlHelperTest_testValidAbsolute(t *testing.T, a testkit.Args) {
 //	  $this->assertLessThan(strlen($uncompressed), strlen($compressed));
 //	}
 func UrlHelperTest_testCompressUncompress(t *testing.T) {
-	testkit.TODO(t)
+	var parts []string
+	for len(parts) < 30 {
+		parts = append(parts, fmt.Sprintf("drupal/drupal%d", len(parts)))
+	}
+	data := strings.Join(parts, ",")
+	compressed := utility.CompressQueryParameter(data)
+	uncompressed := utility.UncompressQueryParameter(compressed)
+	assert.Equal(t, data, uncompressed)
+	assert.True(t, len(compressed) < len(uncompressed), "compressed is shorter than uncompressed")
 }
 
 // UrlHelperTest_testUncompressExceededLengthLimit ports:
@@ -58,7 +84,9 @@ func UrlHelperTest_testCompressUncompress(t *testing.T) {
 //	  $this->assertSame($compressed, UrlHelper::uncompressQueryParameter($compressed));
 //	}
 func UrlHelperTest_testUncompressExceededLengthLimit(t *testing.T) {
-	testkit.TODO(t)
+	data := strings.Repeat("a", 20000)
+	compressed := utility.CompressQueryParameter(data)
+	assert.Same(t, compressed, utility.UncompressQueryParameter(compressed))
 }
 
 // UrlHelperTest_testUncompressInvalidString ports:
@@ -69,7 +97,7 @@ func UrlHelperTest_testUncompressExceededLengthLimit(t *testing.T) {
 //	  $this->assertSame('llama', UrlHelper::uncompressQueryParameter('llama'));
 //	}
 func UrlHelperTest_testUncompressInvalidString(t *testing.T) {
-	testkit.TODO(t)
+	assert.Same(t, "llama", utility.UncompressQueryParameter("llama"))
 }
 
 // UrlHelperTest_testInvalidAbsolute ports:
@@ -81,7 +109,10 @@ func UrlHelperTest_testUncompressInvalidString(t *testing.T) {
 //	  $this->assertFalse($valid_url, $test_url . ' is NOT a valid URL.');
 //	}
 func UrlHelperTest_testInvalidAbsolute(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	url, scheme := a.Str(0), a.Str(1)
+	testURL := scheme + "://" + url
+	validURL := utility.IsValidURL(testURL, true)
+	assert.False(t, validURL, testURL+" is NOT a valid URL.")
 }
 
 // UrlHelperTest_testValidRelative ports:
@@ -93,7 +124,10 @@ func UrlHelperTest_testInvalidAbsolute(t *testing.T, a testkit.Args) {
 //	  $this->assertTrue($valid_url, $test_url . ' is a valid URL.');
 //	}
 func UrlHelperTest_testValidRelative(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	url, prefix := a.Str(0), a.Str(1)
+	testURL := prefix + url
+	validURL := utility.IsValidURL(testURL, false)
+	assert.True(t, validURL, testURL+" is a valid URL.")
 }
 
 // UrlHelperTest_testInvalidRelative ports:
@@ -105,7 +139,10 @@ func UrlHelperTest_testValidRelative(t *testing.T, a testkit.Args) {
 //	  $this->assertFalse($valid_url, $test_url . ' is NOT a valid URL.');
 //	}
 func UrlHelperTest_testInvalidRelative(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	url, prefix := a.Str(0), a.Str(1)
+	testURL := prefix + url
+	validURL := utility.IsValidURL(testURL, false)
+	assert.False(t, validURL, testURL+" is NOT a valid URL.")
 }
 
 // UrlHelperTest_testFilterQueryParameters ports:
@@ -116,7 +153,9 @@ func UrlHelperTest_testInvalidRelative(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $filtered, 'The query was not properly filtered.');
 //	}
 func UrlHelperTest_testFilterQueryParameters(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	query, exclude, expected := testkit.ToArray(a.Get(0, nil)), a.Strings(1), testkit.ToArray(a.Get(2, nil))
+	filtered := utility.FilterQueryParameters(query, exclude, "")
+	assert.Equal(t, expected, filtered, "The query was not properly filtered.")
 }
 
 // UrlHelperTest_testParse ports:
@@ -127,7 +166,9 @@ func UrlHelperTest_testFilterQueryParameters(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $parsed, 'The URL was not properly parsed.');
 //	}
 func UrlHelperTest_testParse(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	url, expected := a.Str(0), testkit.ToArray(a.Get(1, nil))
+	parsed := urlParts(utility.ParseURL(url))
+	assert.Equal(t, expected, parsed, "The URL was not properly parsed.")
 }
 
 // UrlHelperTest_testEncodePath ports:
@@ -138,7 +179,8 @@ func UrlHelperTest_testParse(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $encoded);
 //	}
 func UrlHelperTest_testEncodePath(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	path, expected := a.Str(0), a.Str(1)
+	assert.Equal(t, expected, utility.EncodePath(path))
 }
 
 // UrlHelperTest_testIsExternal ports:
@@ -149,7 +191,8 @@ func UrlHelperTest_testEncodePath(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $isExternal);
 //	}
 func UrlHelperTest_testIsExternal(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	path, expected := a.Str(0), a.Bool(1)
+	assert.Equal(t, expected, utility.IsExternal(path))
 }
 
 // UrlHelperTest_testFilterBadProtocol ports:
@@ -164,7 +207,11 @@ func UrlHelperTest_testIsExternal(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, UrlHelper::filterBadProtocol(UrlHelper::filterBadProtocol($uri)));
 //	}
 func UrlHelperTest_testFilterBadProtocol(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// PHP runs this in a separate process because setAllowedProtocols() is static; Go passes
+	// the list explicitly.
+	uri, expected, protocols := a.Str(0), a.Str(1), a.Strings(2)
+	assert.Equal(t, expected, utility.FilterBadProtocol(uri, protocols))
+	assert.Equal(t, expected, utility.FilterBadProtocol(utility.FilterBadProtocol(uri, protocols), protocols))
 }
 
 // UrlHelperTest_testStripDangerousProtocols ports:
@@ -177,7 +224,9 @@ func UrlHelperTest_testFilterBadProtocol(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $stripped);
 //	}
 func UrlHelperTest_testStripDangerousProtocols(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	uri, expected, protocols := a.Str(0), a.Str(1), a.Strings(2)
+	stripped := utility.StripDangerousProtocols(uri, protocols)
+	assert.Equal(t, expected, stripped)
 }
 
 // UrlHelperTest_testExternalIsLocal ports:
@@ -187,7 +236,10 @@ func UrlHelperTest_testStripDangerousProtocols(t *testing.T, a testkit.Args) {
 //	  $this->assertSame($expected, UrlHelper::externalIsLocal($url, $base_url));
 //	}
 func UrlHelperTest_testExternalIsLocal(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	url, baseURL, expected := a.Str(0), a.Str(1), a.Bool(2)
+	got, err := utility.ExternalIsLocal(url, baseURL)
+	assert.NoError(t, err)
+	assert.Same(t, expected, got)
 }
 
 // UrlHelperTest_testExternalIsLocalInvalid ports:
@@ -198,83 +250,7 @@ func UrlHelperTest_testExternalIsLocal(t *testing.T, a testkit.Args) {
 //	  UrlHelper::externalIsLocal($url, $base_url);
 //	}
 func UrlHelperTest_testExternalIsLocalInvalid(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
-}
-
-// UrlHelperTest_providerTestInvalidAbsolute_manual ports the data provider:
-//
-//	public static function providerTestInvalidAbsolute(): array {
-//	  $data = [
-//	    '',
-//	    'ex!ample.com',
-//	    'ex%ample.com',
-//	  ];
-//	  return self::dataEnhanceWithScheme($data);
-//	}
-func UrlHelperTest_providerTestInvalidAbsolute_manual() []testkit.Case {
-	return nil // not translated yet: the test fails until this returns cases
-}
-
-// UrlHelperTest_providerTestInvalidRelativeData_manual ports the data provider:
-//
-//	public static function providerTestInvalidRelativeData(): array {
-//	  $data = [
-//	    // cspell:disable-next-line
-//	    'ex^mple',
-//	    'example<>',
-//	    'ex%ample',
-//	  ];
-//	  return self::dataEnhanceWithPrefix($data);
-//	}
-func UrlHelperTest_providerTestInvalidRelativeData_manual() []testkit.Case {
-	return nil // not translated yet: the test fails until this returns cases
-}
-
-// UrlHelperTest_providerTestValidAbsoluteData_manual ports the data provider:
-//
-//	public static function providerTestValidAbsoluteData(): array {
-//	  $urls = [
-//	    'example.com',
-//	    'www.example.com',
-//	    'ex-ample.com',
-//	    // cspell:disable-next-line
-//	    '3xampl3.com',
-//	    'example.com/parenthesis',
-//	    'example.com/index.html#page-top',
-//	    'example.com:8080',
-//	    'subdomain.example.com',
-//	    'example.com/index.php/node',
-//	    'example.com/index.php/node?param=false',
-//	    'user@www.example.com',
-//	    'user:pass@www.example.com:8080/login.php?do=login&style=%23#page-top',
-//	    '127.0.0.1',
-//	    'example.org?',
-//	    'john%20doe:secret:foo@example.org/',
-//	    'example.org/~,$\'*;',
-//	    'caf%C3%A9.example.org',
-//	    // cspell:ignore FEDC
-//	    '[FEDC:BA98:7654:3210:FEDC:BA98:7654:3210]:80/index.html',
-//	  ];
-//
-//	  return self::dataEnhanceWithScheme($urls);
-//	}
-func UrlHelperTest_providerTestValidAbsoluteData_manual() []testkit.Case {
-	return nil // not translated yet: the test fails until this returns cases
-}
-
-// UrlHelperTest_providerTestValidRelativeData_manual ports the data provider:
-//
-//	public static function providerTestValidRelativeData(): array {
-//	  $data = [
-//	    'paren(the)sis',
-//	    'index.html#page-top',
-//	    'index.php/node',
-//	    'index.php/node?param=false',
-//	    'login.php?do=login&style=%23#page-top',
-//	  ];
-//
-//	  return self::dataEnhanceWithPrefix($data);
-//	}
-func UrlHelperTest_providerTestValidRelativeData_manual() []testkit.Case {
-	return nil // not translated yet: the test fails until this returns cases
+	// PHP: expectException(\InvalidArgumentException::class).
+	_, err := utility.ExternalIsLocal(a.Str(0), a.Str(1))
+	assert.Error(t, err)
 }

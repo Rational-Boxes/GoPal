@@ -5,10 +5,23 @@
 package utility_test
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// nestedForm and nestedParents are NestedArrayTest's $this->form and $this->parents.
+var (
+	nestedForm    *phparray.Array
+	nestedParents []any
+)
+
+// withFoo is "$parents = $this->parents; $parents[] = 'foo';".
+func withFoo(parents []any) []any { return append(append([]any(nil), parents...), "foo") }
 
 // NestedArrayTest_setUp ports:
 //
@@ -24,7 +37,10 @@ import (
 //	  $this->parents = ['details', 'element'];
 //	}
 func NestedArrayTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	// Create a form structure with a nested element.
+	nestedForm = testkit.Parse("details", testkit.Map{{Key: "element", Value: testkit.Map{{Key: "#value", Value: "Nested element"}}}})
+	// Set up parent array.
+	nestedParents = []any{"details", "element"}
 }
 
 // NestedArrayTest_testGetValue ports:
@@ -54,7 +70,29 @@ func NestedArrayTest_setUp(t *testing.T) {
 //	  $this->assertFalse($key_exists, 'Non-existing key not found.');
 //	}
 func NestedArrayTest_testGetValue(t *testing.T) {
-	testkit.TODO(t)
+	// Verify getting a value of a nested element.
+	value, _ := utility.GetValue(nestedForm, nestedParents)
+	element, _ := value.(*phparray.Array)
+	assert.Same(t, "Nested element", element.Value("#value"), "Nested element value found.")
+
+	// Verify changing a value of a nested element by reference.
+	// (Go: the returned nested array is shared, like PHP's reference return.)
+	if element != nil {
+		element.Set("#value", "New value")
+	}
+	value, _ = utility.GetValue(nestedForm, nestedParents)
+	element, _ = value.(*phparray.Array)
+	assert.Same(t, "New value", element.Value("#value"), "Nested element value was changed by reference.")
+	formElement, _ := nestedForm.Value("details").(*phparray.Array).Value("element").(*phparray.Array)
+	assert.Same(t, "New value", formElement.Value("#value"), "Nested element value was changed by reference.")
+
+	// Verify that an existing key is reported back.
+	_, keyExists := utility.GetValue(nestedForm, nestedParents)
+	assert.True(t, keyExists, "Existing key found.")
+
+	// Verify that a non-existing key is reported back and throws no errors.
+	_, keyExists = utility.GetValue(nestedForm, withFoo(nestedParents))
+	assert.False(t, keyExists, "Non-existing key not found.")
 }
 
 // NestedArrayTest_testSetValue ports:
@@ -75,7 +113,19 @@ func NestedArrayTest_testGetValue(t *testing.T) {
 //	  NestedArray::setValue($this->form, ['details', 'element', '#value', 'child'], $new_value);
 //	}
 func NestedArrayTest_testSetValue(t *testing.T) {
-	testkit.TODO(t)
+	newValue := testkit.Parse("#value", "New value", "#required", true)
+
+	// Verify setting the value of a nested element.
+	assert.NoError(t, utility.SetValue(nestedForm, nestedParents, newValue, false))
+	element, _ := nestedForm.Value("details").(*phparray.Array).Value("element").(*phparray.Array)
+	assert.Same(t, "New value", element.Value("#value"), "Changed nested element value found.")
+	assert.True(t, element.Value("#required") == true, "New nested element value found.")
+
+	// PHP: expectException(\LogicException::class) with this message.
+	err := utility.SetValue(nestedForm, []any{"details", "element", "#value", "child"}, newValue, false)
+	if assert.Error(t, err) {
+		assert.Same(t, `Cannot create key "child" on non-array value.`, err.Error())
+	}
 }
 
 // NestedArrayTest_testSetValueForce ports:
@@ -90,7 +140,12 @@ func NestedArrayTest_testSetValue(t *testing.T) {
 //	  $this->assertSame($new_value, $this->form['details']['non-array-parent']['child'], 'The nested element was not forced to the new value.');
 //	}
 func NestedArrayTest_testSetValueForce(t *testing.T) {
-	testkit.TODO(t)
+	newValue := phparray.List("one")
+	nestedForm.Value("details").(*phparray.Array).Set("non-array-parent", "string")
+	parents := []any{"details", "non-array-parent", "child"}
+	assert.NoError(t, utility.SetValue(nestedForm, parents, newValue, true))
+	parent, _ := nestedForm.Value("details").(*phparray.Array).Value("non-array-parent").(*phparray.Array)
+	assert.Same(t, newValue, parent.Value("child"), "The nested element was not forced to the new value.")
 }
 
 // NestedArrayTest_testUnsetValue ports:
@@ -112,7 +167,18 @@ func NestedArrayTest_testSetValueForce(t *testing.T) {
 //	  $this->assertTrue($key_existed, 'Existing key was found.');
 //	}
 func NestedArrayTest_testUnsetValue(t *testing.T) {
-	testkit.TODO(t)
+	// Verify unsetting a non-existing nested element throws no errors and the
+	// non-existing key is properly reported.
+	keyExisted := utility.UnsetValue(nestedForm, withFoo(nestedParents))
+	_, stillThere := utility.GetValue(nestedForm, []any{"details", "element", "#value"})
+	assert.True(t, stillThere, "Outermost nested element key still exists.")
+	assert.False(t, keyExisted, "Non-existing key not found.")
+
+	// Verify unsetting a nested element.
+	keyExisted = utility.UnsetValue(nestedForm, nestedParents)
+	_, stillThere = utility.GetValue(nestedForm, []any{"details", "element"})
+	assert.False(t, stillThere, "Removed nested element not found.")
+	assert.True(t, keyExisted, "Existing key was found.")
 }
 
 // NestedArrayTest_testKeyExists ports:
@@ -127,7 +193,10 @@ func NestedArrayTest_testUnsetValue(t *testing.T) {
 //	  $this->assertFalse(NestedArray::keyExists($this->form, $parents), 'Non-existing nested key not found.');
 //	}
 func NestedArrayTest_testKeyExists(t *testing.T) {
-	testkit.TODO(t)
+	// Verify that existing key is found.
+	assert.True(t, utility.KeyExists(nestedForm, nestedParents), "Nested key found.")
+	// Verify that non-existing keys are not found.
+	assert.False(t, utility.KeyExists(nestedForm, withFoo(nestedParents)), "Non-existing nested key not found.")
 }
 
 // NestedArrayTest_testMergeDeepArray ports:
@@ -154,7 +223,25 @@ func NestedArrayTest_testKeyExists(t *testing.T) {
 //	  $this->assertSame($expected, NestedArray::mergeDeep($link_options_1, $link_options_2), 'NestedArray::mergeDeep() returned a properly merged array.');
 //	}
 func NestedArrayTest_testMergeDeepArray(t *testing.T) {
-	testkit.TODO(t)
+	linkOptions1 := testkit.Parse(
+		"fragment", "x",
+		"attributes", testkit.Map{{Key: "title", Value: "X"}, {Key: "class", Value: testkit.List{"a", "b"}}},
+		"language", "en",
+	)
+	linkOptions2 := testkit.Parse(
+		"fragment", "y",
+		"attributes", testkit.Map{{Key: "title", Value: "Y"}, {Key: "class", Value: testkit.List{"c", "d"}}},
+		"absolute", true,
+	)
+	expected := testkit.Parse(
+		"fragment", "y",
+		"attributes", testkit.Map{{Key: "title", Value: "Y"}, {Key: "class", Value: testkit.List{"a", "b", "c", "d"}}},
+		"language", "en",
+		"absolute", true,
+	)
+	assert.Same(t, expected, utility.MergeDeepArray([]*phparray.Array{linkOptions1, linkOptions2}, false), "NestedArray::mergeDeepArray() returned a properly merged array.")
+	// Test wrapper function, NestedArray::mergeDeep().
+	assert.Same(t, expected, utility.MergeDeep(linkOptions1, linkOptions2), "NestedArray::mergeDeep() returned a properly merged array.")
 }
 
 // NestedArrayTest_testMergeImplicitKeys ports:
@@ -175,7 +262,12 @@ func NestedArrayTest_testMergeDeepArray(t *testing.T) {
 //	  $this->assertSame($expected, $actual, 'drupal_array_merge_deep() creates new numeric keys in the implicit sequence.');
 //	}
 func NestedArrayTest_testMergeImplicitKeys(t *testing.T) {
-	testkit.TODO(t)
+	a := testkit.Parse("subkey", testkit.List{"X", "Y"})
+	b := testkit.Parse("subkey", testkit.List{"X"})
+	// Drupal core behavior.
+	expected := testkit.Parse("subkey", testkit.List{"X", "Y", "X"})
+	actual := utility.MergeDeepArray([]*phparray.Array{a, b}, false)
+	assert.Same(t, expected, actual, "drupal_array_merge_deep() creates new numeric keys in the implicit sequence.")
 }
 
 // NestedArrayTest_testMergeExplicitKeys ports:
@@ -207,7 +299,12 @@ func NestedArrayTest_testMergeImplicitKeys(t *testing.T) {
 //	  $this->assertSame($expected, $actual, 'drupal_array_merge_deep() creates new numeric keys in the explicit sequence.');
 //	}
 func NestedArrayTest_testMergeExplicitKeys(t *testing.T) {
-	testkit.TODO(t)
+	a := testkit.Parse("subkey", testkit.Map{{Key: int64(0), Value: "A"}, {Key: int64(1), Value: "B"}})
+	b := testkit.Parse("subkey", testkit.Map{{Key: int64(0), Value: "C"}, {Key: int64(1), Value: "D"}})
+	// Drupal core behavior.
+	expected := testkit.Parse("subkey", testkit.Map{{Key: int64(0), Value: "A"}, {Key: int64(1), Value: "B"}, {Key: int64(2), Value: "C"}, {Key: int64(3), Value: "D"}})
+	actual := utility.MergeDeepArray([]*phparray.Array{a, b}, false)
+	assert.Same(t, expected, actual, "drupal_array_merge_deep() creates new numeric keys in the explicit sequence.")
 }
 
 // NestedArrayTest_testMergeOutOfSequenceKeys ports:
@@ -239,7 +336,12 @@ func NestedArrayTest_testMergeExplicitKeys(t *testing.T) {
 //	  $this->assertSame($expected, $actual, 'drupal_array_merge_deep() ignores numeric key order when merging.');
 //	}
 func NestedArrayTest_testMergeOutOfSequenceKeys(t *testing.T) {
-	testkit.TODO(t)
+	a := testkit.Parse("subkey", testkit.Map{{Key: int64(10), Value: "A"}, {Key: int64(30), Value: "B"}})
+	b := testkit.Parse("subkey", testkit.Map{{Key: int64(20), Value: "C"}, {Key: int64(0), Value: "D"}})
+	// Drupal core behavior.
+	expected := testkit.Parse("subkey", testkit.Map{{Key: int64(0), Value: "A"}, {Key: int64(1), Value: "B"}, {Key: int64(2), Value: "C"}, {Key: int64(3), Value: "D"}})
+	actual := utility.MergeDeepArray([]*phparray.Array{a, b}, false)
+	assert.Same(t, expected, actual, "drupal_array_merge_deep() ignores numeric key order when merging.")
 }
 
 // NestedArrayTest_testFilter ports:
@@ -249,5 +351,18 @@ func NestedArrayTest_testMergeOutOfSequenceKeys(t *testing.T) {
 //	  $this->assertEquals($expected, NestedArray::filter($array, $callable));
 //	}
 func NestedArrayTest_testFilter(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	array, expected := testkit.ToArray(a.Get(0, nil)), testkit.ToArray(a.Get(2, nil))
+	var keep func(any) bool
+	switch t.Name()[strings.LastIndex(t.Name(), "/")+1:] {
+	case "1d-array-callable":
+		// function ($element) { return $element === ''; }
+		keep = func(element any) bool { return element == "" }
+	case "2d-array-callable":
+		// function ($element) { return is_array($element) || $element === 3; }
+		keep = func(element any) bool {
+			_, isArray := element.(*phparray.Array)
+			return isArray || element == int64(3)
+		}
+	}
+	assert.Equal(t, expected, utility.Filter(array, keep))
 }

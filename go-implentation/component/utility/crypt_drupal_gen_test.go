@@ -65,14 +65,14 @@ func CryptTest_providerTestHmacBase64() []testkit.Case {
 // CryptTest_providerTestHmacBase64Invalid is CryptTest::providerTestHmacBase64Invalid().
 func CryptTest_providerTestHmacBase64Invalid() []testkit.Case {
 	return []testkit.Case{
-		{Name: "#0", Args: testkit.Args{testkit.PHP{Source: "new \\stdClass()"}, testkit.PHP{Source: "new \\stdClass()"}}},
-		{Name: "#1", Args: testkit.Args{testkit.PHP{Source: "new \\stdClass()"}, "string"}},
-		{Name: "#2", Args: testkit.Args{testkit.PHP{Source: "new \\stdClass()"}, int64(1)}},
-		{Name: "#3", Args: testkit.Args{testkit.PHP{Source: "new \\stdClass()"}, int64(0)}},
-		{Name: "#4", Args: testkit.Args{nil, testkit.PHP{Source: "new \\stdClass()"}}},
-		{Name: "#5", Args: testkit.Args{"string", testkit.PHP{Source: "new \\stdClass()"}}},
-		{Name: "#6", Args: testkit.Args{int64(1), testkit.PHP{Source: "new \\stdClass()"}}},
-		{Name: "#7", Args: testkit.Args{int64(0), testkit.PHP{Source: "new \\stdClass()"}}},
+		{Name: "#0", Args: testkit.Args{testkit.New{Class: "stdClass", Args: testkit.Args{}}, testkit.New{Class: "stdClass", Args: testkit.Args{}}}},
+		{Name: "#1", Args: testkit.Args{testkit.New{Class: "stdClass", Args: testkit.Args{}}, "string"}},
+		{Name: "#2", Args: testkit.Args{testkit.New{Class: "stdClass", Args: testkit.Args{}}, int64(1)}},
+		{Name: "#3", Args: testkit.Args{testkit.New{Class: "stdClass", Args: testkit.Args{}}, int64(0)}},
+		{Name: "#4", Args: testkit.Args{nil, testkit.New{Class: "stdClass", Args: testkit.Args{}}}},
+		{Name: "#5", Args: testkit.Args{"string", testkit.New{Class: "stdClass", Args: testkit.Args{}}}},
+		{Name: "#6", Args: testkit.Args{int64(1), testkit.New{Class: "stdClass", Args: testkit.Args{}}}},
+		{Name: "#7", Args: testkit.Args{int64(0), testkit.New{Class: "stdClass", Args: testkit.Args{}}}},
 		{Name: "#8", Args: testkit.Args{testkit.List{}, testkit.List{}}},
 		{Name: "#9", Args: testkit.Args{testkit.List{}, nil}},
 		{Name: "#10", Args: testkit.Args{testkit.List{}, "string"}},

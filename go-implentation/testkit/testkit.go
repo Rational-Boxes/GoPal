@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 )
 
 // Case is one data set of a PHPUnit data provider. Name is PHPUnit's data-set name:
@@ -39,6 +41,13 @@ type Map []Pair
 // call, an object, a constant, …). The PHP source is kept; the body must handle it.
 type PHP struct{ Source string }
 
+// New is a provider value `new Class(args…)` whose arguments gopal-testport evaluated. The
+// test body builds the Go equivalent from Class and Args.
+type New struct {
+	Class string // fully qualified PHP class name
+	Args  Args
+}
+
 // Has reports whether argument i was supplied (PHP optional parameters).
 func (a Args) Has(i int) bool { return i < len(a) }
 
@@ -50,58 +59,201 @@ func (a Args) Get(i int, def any) any {
 	return def
 }
 
-// Str returns argument i as a string (PHP string or Stringable scalar).
-func (a Args) Str(i int) string {
-	switch v := a.Get(i, "").(type) {
-	case string:
-		return v
-	case int64:
-		return strconv.FormatInt(v, 10)
-	case nil:
-		return ""
-	default:
-		return fmt.Sprint(v)
+// Str returns argument i as a string, with PHP's string conversion.
+func (a Args) Str(i int) string { return ToStr(a.Get(i, nil)) }
+
+// Int returns argument i as an int64, with PHP's integer conversion.
+func (a Args) Int(i int) int64 { return ToInt(a.Get(i, nil)) }
+
+// Float returns argument i as a float64.
+func (a Args) Float(i int) float64 { return ToFloat(a.Get(i, nil)) }
+
+// Bool returns argument i with PHP's boolean conversion (missing → false).
+func (a Args) Bool(i int) bool { return ToBool(a.Get(i, nil)) }
+
+// IsNull reports whether argument i is PHP NULL or missing.
+func (a Args) IsNull(i int) bool { return a.Get(i, nil) == nil }
+
+// Map returns argument i as a Map (a List becomes a Map with keys 0..n-1).
+func (a Args) Map(i int) Map { return ToMap(a.Get(i, nil)) }
+
+// List returns argument i as a List (a Map's values, in order).
+func (a Args) List(i int) List { return ToList(a.Get(i, nil)) }
+
+// Get returns the value stored under key (string or int64), or nil.
+func (m Map) Get(key any) any {
+	if k, ok := key.(int); ok {
+		key = int64(k)
 	}
+	for _, p := range m {
+		if p.Key == key {
+			return p.Value
+		}
+	}
+	return nil
 }
 
-// Int returns argument i as an int64.
-func (a Args) Int(i int) int64 {
-	switch v := a.Get(i, int64(0)).(type) {
+// Has reports whether key is present.
+func (m Map) Has(key any) bool {
+	if k, ok := key.(int); ok {
+		key = int64(k)
+	}
+	for _, p := range m {
+		if p.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
+// ToStr converts a provider value as PHP's (string) cast does for scalars.
+func ToStr(v any) string {
+	switch x := v.(type) {
+	case nil:
+		return ""
+	case string:
+		return x
 	case int64:
-		return v
+		return strconv.FormatInt(x, 10)
 	case float64:
-		return int64(v)
+		return strconv.FormatFloat(x, 'G', 14, 64) // PHP precision=14
 	case bool:
-		if v {
+		if x {
+			return "1"
+		}
+		return ""
+	case fmt.Stringer:
+		return x.String()
+	}
+	return fmt.Sprint(v)
+}
+
+// ToInt converts a provider value as PHP's (int) cast does.
+func ToInt(v any) int64 {
+	switch x := v.(type) {
+	case int64:
+		return x
+	case float64:
+		return int64(x)
+	case bool:
+		if x {
 			return 1
 		}
-		return 0
 	case string:
-		n, _ := strconv.ParseInt(v, 10, 64)
+		n, _ := strconv.ParseInt(x, 10, 64)
 		return n
 	}
 	return 0
 }
 
-// Float returns argument i as a float64.
-func (a Args) Float(i int) float64 {
-	switch v := a.Get(i, 0.0).(type) {
+// ToFloat converts a provider value as PHP's (float) cast does.
+func ToFloat(v any) float64 {
+	switch x := v.(type) {
 	case float64:
-		return v
+		return x
 	case int64:
-		return float64(v)
+		return float64(x)
+	case bool:
+		if x {
+			return 1
+		}
+	case string:
+		f, _ := strconv.ParseFloat(x, 64)
+		return f
 	}
 	return 0
 }
 
-// Bool returns argument i as a bool (missing → false).
-func (a Args) Bool(i int) bool {
-	b, _ := a.Get(i, false).(bool)
-	return b
+// ToBool converts a provider value as PHP's (bool) cast does.
+func ToBool(v any) bool {
+	switch x := v.(type) {
+	case nil:
+		return false
+	case bool:
+		return x
+	case int64:
+		return x != 0
+	case float64:
+		return x != 0
+	case string:
+		return x != "" && x != "0"
+	case List:
+		return len(x) > 0
+	case Map:
+		return len(x) > 0
+	}
+	return true
 }
 
-// IsNull reports whether argument i is PHP NULL or missing.
-func (a Args) IsNull(i int) bool { return a.Get(i, nil) == nil }
+// ToMap returns v as a Map; a List becomes keys 0..n-1; anything else an empty Map.
+func ToMap(v any) Map {
+	switch x := v.(type) {
+	case Map:
+		return x
+	case List:
+		m := make(Map, len(x))
+		for i, e := range x {
+			m[i] = Pair{int64(i), e}
+		}
+		return m
+	}
+	return nil
+}
+
+// Array converts a provider value to Gopal's PHP array: List and Map (recursively) become
+// *phparray.Array, and Go int becomes int64 (PHP int); other values are returned unchanged.
+func Array(v any) any {
+	switch x := v.(type) {
+	case List:
+		a := phparray.New()
+		for _, e := range x {
+			a.Append(Array(e))
+		}
+		return a
+	case Map:
+		a := phparray.New()
+		for _, p := range x {
+			a.Set(p.Key, Array(p.Value))
+		}
+		return a
+	case int: // Go integer literals in test bodies stand for PHP ints
+		return int64(x)
+	}
+	return v
+}
+
+// ToArray is Array for a value known to be a PHP array.
+func ToArray(v any) *phparray.Array {
+	if a, ok := Array(v).(*phparray.Array); ok {
+		return a
+	}
+	return phparray.New()
+}
+
+// Parse builds a *phparray.Array from PHP-like literal pairs for use in test bodies:
+// Parse("a", 1, "b", List{…}) — nested List and Map values are converted too.
+func Parse(pairs ...any) *phparray.Array {
+	a := phparray.New()
+	for i := 0; i+1 < len(pairs); i += 2 {
+		a.Set(pairs[i], Array(pairs[i+1]))
+	}
+	return a
+}
+
+// ToList returns v as a List; a Map gives its values in order.
+func ToList(v any) List {
+	switch x := v.(type) {
+	case List:
+		return x
+	case Map:
+		l := make(List, len(x))
+		for i, p := range x {
+			l[i] = p.Value
+		}
+		return l
+	}
+	return nil
+}
 
 // StrMap returns a PHP array argument as an ordered list of string pairs.
 func (a Args) StrMap(i int) [][2]string {

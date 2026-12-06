@@ -243,16 +243,31 @@ func UrlHelperTest_providerTestFilterQueryParameters() []testkit.Case {
 	}
 }
 
-// UrlHelperTest_providerTestInvalidAbsolute is providerTestInvalidAbsolute(). It is not a plain literal, so it is ported by hand
-// in UrlHelperTest_providerTestInvalidAbsolute_manual.
+// UrlHelperTest_providerTestInvalidAbsolute is UrlHelperTest::providerTestInvalidAbsolute().
 func UrlHelperTest_providerTestInvalidAbsolute() []testkit.Case {
-	return UrlHelperTest_providerTestInvalidAbsolute_manual()
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{"", "http"}},
+		{Name: "#1", Args: testkit.Args{"ex!ample.com", "http"}},
+		{Name: "#2", Args: testkit.Args{"ex%ample.com", "http"}},
+		{Name: "#3", Args: testkit.Args{"", "https"}},
+		{Name: "#4", Args: testkit.Args{"ex!ample.com", "https"}},
+		{Name: "#5", Args: testkit.Args{"ex%ample.com", "https"}},
+		{Name: "#6", Args: testkit.Args{"", "ftp"}},
+		{Name: "#7", Args: testkit.Args{"ex!ample.com", "ftp"}},
+		{Name: "#8", Args: testkit.Args{"ex%ample.com", "ftp"}},
+	}
 }
 
-// UrlHelperTest_providerTestInvalidRelativeData is providerTestInvalidRelativeData(). It is not a plain literal, so it is ported by hand
-// in UrlHelperTest_providerTestInvalidRelativeData_manual.
+// UrlHelperTest_providerTestInvalidRelativeData is UrlHelperTest::providerTestInvalidRelativeData().
 func UrlHelperTest_providerTestInvalidRelativeData() []testkit.Case {
-	return UrlHelperTest_providerTestInvalidRelativeData_manual()
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{"ex^mple", ""}},
+		{Name: "#1", Args: testkit.Args{"example<>", ""}},
+		{Name: "#2", Args: testkit.Args{"ex%ample", ""}},
+		{Name: "#3", Args: testkit.Args{"ex^mple", "/"}},
+		{Name: "#4", Args: testkit.Args{"example<>", "/"}},
+		{Name: "#5", Args: testkit.Args{"ex%ample", "/"}},
+	}
 }
 
 // UrlHelperTest_providerTestIsExternal is UrlHelperTest::providerTestIsExternal().
@@ -271,10 +286,10 @@ func UrlHelperTest_providerTestIsExternal() []testkit.Case {
 		{Name: "#10", Args: testkit.Args{"\b//www.example.com", true}},
 		{Name: "#11", Args: testkit.Args{"\x1f//www.example.com", true}},
 		{Name: "#12", Args: testkit.Args{"\n//www.example.com", true}},
-		{Name: "#13", Args: testkit.Args{testkit.PHP{Source: "json_decode('\"\\u00AD\"') . \"//www.example.com\""}, true}},
-		{Name: "#14", Args: testkit.Args{testkit.PHP{Source: "json_decode('\"\\u200E\"') . \"//www.example.com\""}, true}},
-		{Name: "#15", Args: testkit.Args{testkit.PHP{Source: "json_decode('\"\\uE0020\"') . \"//www.example.com\""}, true}},
-		{Name: "#16", Args: testkit.Args{testkit.PHP{Source: "json_decode('\"\\uE000\"') . \"//www.example.com\""}, true}},
+		{Name: "#13", Args: testkit.Args{"\u00ad//www.example.com", true}},
+		{Name: "#14", Args: testkit.Args{"\u200e//www.example.com", true}},
+		{Name: "#15", Args: testkit.Args{"\ue0020//www.example.com", true}},
+		{Name: "#16", Args: testkit.Args{"\ue000//www.example.com", true}},
 		{Name: "#17", Args: testkit.Args{"\\\\example.com", true}},
 		{Name: "#18", Args: testkit.Args{"node", false}},
 		{Name: "#19", Args: testkit.Args{"/system/ajax", false}},
@@ -312,14 +327,78 @@ func UrlHelperTest_providerTestStripDangerousProtocols() []testkit.Case {
 	}
 }
 
-// UrlHelperTest_providerTestValidAbsoluteData is providerTestValidAbsoluteData(). It is not a plain literal, so it is ported by hand
-// in UrlHelperTest_providerTestValidAbsoluteData_manual.
+// UrlHelperTest_providerTestValidAbsoluteData is UrlHelperTest::providerTestValidAbsoluteData().
 func UrlHelperTest_providerTestValidAbsoluteData() []testkit.Case {
-	return UrlHelperTest_providerTestValidAbsoluteData_manual()
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{"example.com", "http"}},
+		{Name: "#1", Args: testkit.Args{"www.example.com", "http"}},
+		{Name: "#2", Args: testkit.Args{"ex-ample.com", "http"}},
+		{Name: "#3", Args: testkit.Args{"3xampl3.com", "http"}},
+		{Name: "#4", Args: testkit.Args{"example.com/parenthesis", "http"}},
+		{Name: "#5", Args: testkit.Args{"example.com/index.html#page-top", "http"}},
+		{Name: "#6", Args: testkit.Args{"example.com:8080", "http"}},
+		{Name: "#7", Args: testkit.Args{"subdomain.example.com", "http"}},
+		{Name: "#8", Args: testkit.Args{"example.com/index.php/node", "http"}},
+		{Name: "#9", Args: testkit.Args{"example.com/index.php/node?param=false", "http"}},
+		{Name: "#10", Args: testkit.Args{"user@www.example.com", "http"}},
+		{Name: "#11", Args: testkit.Args{"user:pass@www.example.com:8080/login.php?do=login&style=%23#page-top", "http"}},
+		{Name: "#12", Args: testkit.Args{"127.0.0.1", "http"}},
+		{Name: "#13", Args: testkit.Args{"example.org?", "http"}},
+		{Name: "#14", Args: testkit.Args{"john%20doe:secret:foo@example.org/", "http"}},
+		{Name: "#15", Args: testkit.Args{"example.org/~,$'*;", "http"}},
+		{Name: "#16", Args: testkit.Args{"caf%C3%A9.example.org", "http"}},
+		{Name: "#17", Args: testkit.Args{"[FEDC:BA98:7654:3210:FEDC:BA98:7654:3210]:80/index.html", "http"}},
+		{Name: "#18", Args: testkit.Args{"example.com", "https"}},
+		{Name: "#19", Args: testkit.Args{"www.example.com", "https"}},
+		{Name: "#20", Args: testkit.Args{"ex-ample.com", "https"}},
+		{Name: "#21", Args: testkit.Args{"3xampl3.com", "https"}},
+		{Name: "#22", Args: testkit.Args{"example.com/parenthesis", "https"}},
+		{Name: "#23", Args: testkit.Args{"example.com/index.html#page-top", "https"}},
+		{Name: "#24", Args: testkit.Args{"example.com:8080", "https"}},
+		{Name: "#25", Args: testkit.Args{"subdomain.example.com", "https"}},
+		{Name: "#26", Args: testkit.Args{"example.com/index.php/node", "https"}},
+		{Name: "#27", Args: testkit.Args{"example.com/index.php/node?param=false", "https"}},
+		{Name: "#28", Args: testkit.Args{"user@www.example.com", "https"}},
+		{Name: "#29", Args: testkit.Args{"user:pass@www.example.com:8080/login.php?do=login&style=%23#page-top", "https"}},
+		{Name: "#30", Args: testkit.Args{"127.0.0.1", "https"}},
+		{Name: "#31", Args: testkit.Args{"example.org?", "https"}},
+		{Name: "#32", Args: testkit.Args{"john%20doe:secret:foo@example.org/", "https"}},
+		{Name: "#33", Args: testkit.Args{"example.org/~,$'*;", "https"}},
+		{Name: "#34", Args: testkit.Args{"caf%C3%A9.example.org", "https"}},
+		{Name: "#35", Args: testkit.Args{"[FEDC:BA98:7654:3210:FEDC:BA98:7654:3210]:80/index.html", "https"}},
+		{Name: "#36", Args: testkit.Args{"example.com", "ftp"}},
+		{Name: "#37", Args: testkit.Args{"www.example.com", "ftp"}},
+		{Name: "#38", Args: testkit.Args{"ex-ample.com", "ftp"}},
+		{Name: "#39", Args: testkit.Args{"3xampl3.com", "ftp"}},
+		{Name: "#40", Args: testkit.Args{"example.com/parenthesis", "ftp"}},
+		{Name: "#41", Args: testkit.Args{"example.com/index.html#page-top", "ftp"}},
+		{Name: "#42", Args: testkit.Args{"example.com:8080", "ftp"}},
+		{Name: "#43", Args: testkit.Args{"subdomain.example.com", "ftp"}},
+		{Name: "#44", Args: testkit.Args{"example.com/index.php/node", "ftp"}},
+		{Name: "#45", Args: testkit.Args{"example.com/index.php/node?param=false", "ftp"}},
+		{Name: "#46", Args: testkit.Args{"user@www.example.com", "ftp"}},
+		{Name: "#47", Args: testkit.Args{"user:pass@www.example.com:8080/login.php?do=login&style=%23#page-top", "ftp"}},
+		{Name: "#48", Args: testkit.Args{"127.0.0.1", "ftp"}},
+		{Name: "#49", Args: testkit.Args{"example.org?", "ftp"}},
+		{Name: "#50", Args: testkit.Args{"john%20doe:secret:foo@example.org/", "ftp"}},
+		{Name: "#51", Args: testkit.Args{"example.org/~,$'*;", "ftp"}},
+		{Name: "#52", Args: testkit.Args{"caf%C3%A9.example.org", "ftp"}},
+		{Name: "#53", Args: testkit.Args{"[FEDC:BA98:7654:3210:FEDC:BA98:7654:3210]:80/index.html", "ftp"}},
+	}
 }
 
-// UrlHelperTest_providerTestValidRelativeData is providerTestValidRelativeData(). It is not a plain literal, so it is ported by hand
-// in UrlHelperTest_providerTestValidRelativeData_manual.
+// UrlHelperTest_providerTestValidRelativeData is UrlHelperTest::providerTestValidRelativeData().
 func UrlHelperTest_providerTestValidRelativeData() []testkit.Case {
-	return UrlHelperTest_providerTestValidRelativeData_manual()
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{"paren(the)sis", ""}},
+		{Name: "#1", Args: testkit.Args{"index.html#page-top", ""}},
+		{Name: "#2", Args: testkit.Args{"index.php/node", ""}},
+		{Name: "#3", Args: testkit.Args{"index.php/node?param=false", ""}},
+		{Name: "#4", Args: testkit.Args{"login.php?do=login&style=%23#page-top", ""}},
+		{Name: "#5", Args: testkit.Args{"paren(the)sis", "/"}},
+		{Name: "#6", Args: testkit.Args{"index.html#page-top", "/"}},
+		{Name: "#7", Args: testkit.Args{"index.php/node", "/"}},
+		{Name: "#8", Args: testkit.Args{"index.php/node?param=false", "/"}},
+		{Name: "#9", Args: testkit.Args{"login.php?do=login&style=%23#page-top", "/"}},
+	}
 }

@@ -337,10 +337,10 @@ func HtmlTest_providerTestTransformRootRelativeUrlsToAbsolute_manual() []testkit
 	random := utility.NewRandom()
 
 	// One random tag name.
-	tagName := strings.ToLower(random.Name(8, true))
+	tagName := strings.ToLower(randomName(random, 8))
 
 	// A site installed either in the root of a domain or a subdirectory.
-	basePaths := []string{"/", "/subdir/" + random.Name(8, true) + "/"}
+	basePaths := []string{"/", "/subdir/" + randomName(random, 8) + "/"}
 
 	for _, basePath := range basePaths {
 		// The only attribute that has more than just a URL as its value, is

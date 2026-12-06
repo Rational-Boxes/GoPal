@@ -5,6 +5,7 @@
 package assert
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -18,9 +19,22 @@ func msg(extra []any) string {
 	return " — " + fmt.Sprint(extra...)
 }
 
-// Same is assertSame: equal value and equal type.
+// phpIdentical is implemented by values with PHP === / == semantics (*phparray.Array).
+type phpIdentical interface {
+	Identical(other any) bool
+	Equal(other any) bool
+}
+
+// Same is assertSame: equal value and equal type (PHP ===).
 func Same(t testing.TB, want, got any, extra ...any) bool {
 	t.Helper()
+	if w, ok := want.(phpIdentical); ok {
+		if !w.Identical(got) {
+			t.Errorf("assertSame failed%s\n want: %v\n  got: %v", msg(extra), want, got)
+			return false
+		}
+		return true
+	}
 	if reflect.TypeOf(want) != reflect.TypeOf(got) || !reflect.DeepEqual(want, got) {
 		t.Errorf("assertSame failed%s\n want: %#v\n  got: %#v", msg(extra), want, got)
 		return false
@@ -28,9 +42,16 @@ func Same(t testing.TB, want, got any, extra ...any) bool {
 	return true
 }
 
-// Equal is assertEquals for Go values of the same type.
+// Equal is assertEquals for Go values of the same type. PHP arrays compare with PHP's ==.
 func Equal[T any](t testing.TB, want, got T, extra ...any) bool {
 	t.Helper()
+	if w, ok := any(want).(phpIdentical); ok {
+		if !w.Equal(got) {
+			t.Errorf("assertEquals failed%s\n want: %v\n  got: %v", msg(extra), want, got)
+			return false
+		}
+		return true
+	}
 	if !reflect.DeepEqual(want, got) {
 		t.Errorf("assertEquals failed%s\n want: %#v\n  got: %#v", msg(extra), want, got)
 		return false
@@ -111,6 +132,30 @@ func Error(t testing.TB, err error, extra ...any) bool {
 	t.Helper()
 	if err == nil {
 		t.Errorf("expected an error%s", msg(extra))
+		return false
+	}
+	return true
+}
+
+// ErrorIs is expectException(SomeException::class): err must wrap target.
+func ErrorIs(t testing.TB, err, target error, extra ...any) bool {
+	t.Helper()
+	if !errors.Is(err, target) {
+		t.Errorf("expected error %v%s, got %v", target, msg(extra), err)
+		return false
+	}
+	return true
+}
+
+// ErrorContains is expectExceptionMessage(): err's message must contain substr.
+func ErrorContains(t testing.TB, err error, substr string, extra ...any) bool {
+	t.Helper()
+	if err == nil {
+		t.Errorf("expected an error containing %q%s, got none", substr, msg(extra))
+		return false
+	}
+	if !strings.Contains(err.Error(), substr) {
+		t.Errorf("expectExceptionMessage failed%s: %q not in %q", msg(extra), substr, err.Error())
 		return false
 	}
 	return true

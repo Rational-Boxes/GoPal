@@ -7,7 +7,9 @@ package utility_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // EmailValidatorTest_testIsValid ports:
@@ -24,7 +26,12 @@ import (
 //	  $this->assertFalse($validator->isValid('example @example.com'));
 //	}
 func EmailValidatorTest_testIsValid(t *testing.T) {
-	testkit.TODO(t)
+	// Note that \Drupal\Component\Utility\EmailValidator wraps
+	// \Egulias\EmailValidator\EmailValidator; Gopal ports its RFC validation.
+	assert.True(t, utility.IsValidEmail("example@example.com"))
+	assert.False(t, utility.IsValidEmail("example@example.com@"))
+	assert.False(t, utility.IsValidEmail("example@example .com"))
+	assert.False(t, utility.IsValidEmail("example @example.com"))
 }
 
 // EmailValidatorTest_testIsValidException ports:
@@ -36,5 +43,5 @@ func EmailValidatorTest_testIsValid(t *testing.T) {
 //	  $validator->isValid('example@example.com', (new NoRFCWarningsValidation()));
 //	}
 func EmailValidatorTest_testIsValidException(t *testing.T) {
-	testkit.TODO(t)
+	testkit.Skip(t, "tests that PHP rejects a second (validation strategy) argument; IsValidEmail has no such parameter")
 }

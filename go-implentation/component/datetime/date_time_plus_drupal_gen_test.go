@@ -222,10 +222,10 @@ func DateTimePlusTest_providerTestDateTimestamp() []testkit.Case {
 // DateTimePlusTest_providerTestDateTimezone is DateTimePlusTest::providerTestDateTimezone().
 func DateTimePlusTest_providerTestDateTimezone() []testkit.Case {
 	return []testkit.Case{
-		{Name: "#0", Args: testkit.Args{"2007-01-31 21:00:00", nil, testkit.PHP{Source: "$system_timezone"}, "DateTimePlus uses the system timezone when there is no site timezone."}},
+		{Name: "#0", Args: testkit.Args{"2007-01-31 21:00:00", nil, testkit.PHP{Source: "date_default_timezone_get()"}, "DateTimePlus uses the system timezone when there is no site timezone."}},
 		{Name: "#1", Args: testkit.Args{"2007-01-31 21:00:00", "America/Yellowknife", "America/Yellowknife", "DateTimePlus uses the specified timezone if provided."}},
-		{Name: "#2", Args: testkit.Args{"2007-01-31 21:00:00", testkit.PHP{Source: "new \\DateTimeZone('Australia/Canberra')"}, "Australia/Canberra", "DateTimePlus uses the specified timezone if provided."}},
-		{Name: "#3", Args: testkit.Args{testkit.PHP{Source: "new DateTimePlus('now', 'Pacific/Midway')"}, nil, "Pacific/Midway", "DateTimePlus uses the specified timezone if provided."}},
+		{Name: "#2", Args: testkit.Args{"2007-01-31 21:00:00", testkit.New{Class: "DateTimeZone", Args: testkit.Args{"Australia/Canberra"}}, "Australia/Canberra", "DateTimePlus uses the specified timezone if provided."}},
+		{Name: "#3", Args: testkit.Args{testkit.New{Class: "Drupal\\Component\\Datetime\\DateTimePlus", Args: testkit.Args{"now", "Pacific/Midway"}}, nil, "Pacific/Midway", "DateTimePlus uses the specified timezone if provided."}},
 	}
 }
 

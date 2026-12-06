@@ -58,9 +58,51 @@ func TestColorTest(t *testing.T) {
 	})
 }
 
-// ColorTest_providerTestHexToRgb is providerTestHexToRgb(). It is not a plain literal, so it is ported by hand
-// in ColorTest_providerTestHexToRgb_manual.
-func ColorTest_providerTestHexToRgb() []testkit.Case { return ColorTest_providerTestHexToRgb_manual() }
+// ColorTest_providerTestHexToRgb is ColorTest::providerTestHexToRgb().
+func ColorTest_providerTestHexToRgb() []testkit.Case {
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{"", "", true}},
+		{Name: "#1", Args: testkit.Args{"-1", "", true}},
+		{Name: "#2", Args: testkit.Args{"1", "", true}},
+		{Name: "#3", Args: testkit.Args{"12", "", true}},
+		{Name: "#4", Args: testkit.Args{"12345", "", true}},
+		{Name: "#5", Args: testkit.Args{"1234567", "", true}},
+		{Name: "#6", Args: testkit.Args{"123456789", "", true}},
+		{Name: "#7", Args: testkit.Args{"123456789a", "", true}},
+		{Name: "#8", Args: testkit.Args{"foo", "", true}},
+		{Name: "#9", Args: testkit.Args{"#", "", true}},
+		{Name: "#10", Args: testkit.Args{"#-1", "", true}},
+		{Name: "#11", Args: testkit.Args{"#1", "", true}},
+		{Name: "#12", Args: testkit.Args{"#12", "", true}},
+		{Name: "#13", Args: testkit.Args{"#12345", "", true}},
+		{Name: "#14", Args: testkit.Args{"#1234567", "", true}},
+		{Name: "#15", Args: testkit.Args{"#123456789", "", true}},
+		{Name: "#16", Args: testkit.Args{"#123456789a", "", true}},
+		{Name: "#17", Args: testkit.Args{"#foo", "", true}},
+		{Name: "#18", Args: testkit.Args{int64(1), "", true}},
+		{Name: "#19", Args: testkit.Args{int64(12), "", true}},
+		{Name: "#20", Args: testkit.Args{int64(1234), "", true}},
+		{Name: "#21", Args: testkit.Args{int64(12345), "", true}},
+		{Name: "#22", Args: testkit.Args{int64(123456), "", true}},
+		{Name: "#23", Args: testkit.Args{int64(1234567), "", true}},
+		{Name: "#24", Args: testkit.Args{int64(12345678), "", true}},
+		{Name: "#25", Args: testkit.Args{int64(123456789), "", true}},
+		{Name: "#26", Args: testkit.Args{int64(123456789), "", true}},
+		{Name: "#27", Args: testkit.Args{int64(-1), "", true}},
+		{Name: "#28", Args: testkit.Args{int64(9223372036854775807), "", true}},
+		{Name: "#29", Args: testkit.Args{float64(9.223372036854776e+18), "", true}},
+		{Name: "#30", Args: testkit.Args{int64(-9223372036854775807), "", true}},
+		{Name: "#31", Args: testkit.Args{int64(0), "", true}},
+		{Name: "#32", Args: testkit.Args{int64(16), "", true}},
+		{Name: "#33", Args: testkit.Args{"#000", testkit.Map{{Key: "red", Value: int64(0)}, {Key: "green", Value: int64(0)}, {Key: "blue", Value: int64(0)}}}},
+		{Name: "#34", Args: testkit.Args{"#fff", testkit.Map{{Key: "red", Value: int64(255)}, {Key: "green", Value: int64(255)}, {Key: "blue", Value: int64(255)}}}},
+		{Name: "#35", Args: testkit.Args{"#abc", testkit.Map{{Key: "red", Value: int64(170)}, {Key: "green", Value: int64(187)}, {Key: "blue", Value: int64(204)}}}},
+		{Name: "#36", Args: testkit.Args{"cba", testkit.Map{{Key: "red", Value: int64(204)}, {Key: "green", Value: int64(187)}, {Key: "blue", Value: int64(170)}}}},
+		{Name: "#37", Args: testkit.Args{"#000000", testkit.Map{{Key: "red", Value: int64(0)}, {Key: "green", Value: int64(0)}, {Key: "blue", Value: int64(0)}}}},
+		{Name: "#38", Args: testkit.Args{"#ffffff", testkit.Map{{Key: "red", Value: int64(255)}, {Key: "green", Value: int64(255)}, {Key: "blue", Value: int64(255)}}}},
+		{Name: "#39", Args: testkit.Args{"#010203", testkit.Map{{Key: "red", Value: int64(1)}, {Key: "green", Value: int64(2)}, {Key: "blue", Value: int64(3)}}}},
+	}
+}
 
 // ColorTest_providerTestNormalizeHexLength is ColorTest::providerTestNormalizeHexLength().
 func ColorTest_providerTestNormalizeHexLength() []testkit.Case {
@@ -75,9 +117,27 @@ func ColorTest_providerTestNormalizeHexLength() []testkit.Case {
 	}
 }
 
-// ColorTest_providerTestRbgToHex is providerTestRbgToHex(). It is not a plain literal, so it is ported by hand
-// in ColorTest_providerTestRbgToHex_manual.
-func ColorTest_providerTestRbgToHex() []testkit.Case { return ColorTest_providerTestRbgToHex_manual() }
+// ColorTest_providerTestRbgToHex is ColorTest::providerTestRbgToHex().
+func ColorTest_providerTestRbgToHex() []testkit.Case {
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{testkit.Map{{Key: "red", Value: int64(0)}, {Key: "green", Value: int64(0)}, {Key: "blue", Value: int64(0)}}, "#000000"}},
+		{Name: "#1", Args: testkit.Args{testkit.Map{{Key: "red", Value: int64(255)}, {Key: "green", Value: int64(255)}, {Key: "blue", Value: int64(255)}}, "#ffffff"}},
+		{Name: "#2", Args: testkit.Args{testkit.Map{{Key: "red", Value: int64(119)}, {Key: "green", Value: int64(119)}, {Key: "blue", Value: int64(119)}}, "#777777"}},
+		{Name: "#3", Args: testkit.Args{testkit.Map{{Key: "red", Value: int64(1)}, {Key: "green", Value: int64(2)}, {Key: "blue", Value: int64(3)}}, "#010203"}},
+		{Name: "#4", Args: testkit.Args{testkit.List{int64(0), int64(0), int64(0)}, "#000000"}},
+		{Name: "#5", Args: testkit.Args{testkit.List{int64(255), int64(255), int64(255)}, "#ffffff"}},
+		{Name: "#6", Args: testkit.Args{testkit.List{int64(119), int64(119), int64(119)}, "#777777"}},
+		{Name: "#7", Args: testkit.Args{testkit.List{int64(1), int64(2), int64(3)}, "#010203"}},
+		{Name: "#8", Args: testkit.Args{testkit.PHP{Source: "implode(', ', $test[0])"}, "#000000"}},
+		{Name: "#9", Args: testkit.Args{testkit.PHP{Source: "implode(', ', $test[0])"}, "#ffffff"}},
+		{Name: "#10", Args: testkit.Args{testkit.PHP{Source: "implode(', ', $test[0])"}, "#777777"}},
+		{Name: "#11", Args: testkit.Args{testkit.PHP{Source: "implode(', ', $test[0])"}, "#010203"}},
+		{Name: "#12", Args: testkit.Args{"0, 0, 0", "#000000"}},
+		{Name: "#13", Args: testkit.Args{"255, 255, 255", "#ffffff"}},
+		{Name: "#14", Args: testkit.Args{"119, 119, 119", "#777777"}},
+		{Name: "#15", Args: testkit.Args{"1, 2, 3", "#010203"}},
+	}
+}
 
 // ColorTest_providerTestValidateHex is ColorTest::providerTestValidateHex().
 func ColorTest_providerTestValidateHex() []testkit.Case {

@@ -51,9 +51,35 @@ func TestYamlTest(t *testing.T) {
 	})
 }
 
-// YamlTest_providerDecodeTests is providerDecodeTests(). It is not a plain literal, so it is ported by hand
-// in YamlTestBase_providerDecodeTests_manual.
-func YamlTest_providerDecodeTests() []testkit.Case { return YamlTestBase_providerDecodeTests_manual() }
+// YamlTest_providerDecodeTests is YamlTestBase::providerDecodeTests().
+func YamlTest_providerDecodeTests() []testkit.Case {
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{"", nil}},
+		{Name: "#1", Args: testkit.Args{"\n", nil}},
+		{Name: "#2", Args: testkit.Args{"---\n...\n", nil}},
+		{Name: "#3", Args: testkit.Args{"\njquery.ui:\n  version: &jquery_ui 1.10.2\n\njquery.ui.accordion:\n  version: *jquery_ui\n", testkit.Map{{Key: "jquery.ui", Value: testkit.Map{{Key: "version", Value: "1.10.2"}}}, {Key: "jquery.ui.accordion", Value: testkit.Map{{Key: "version", Value: "1.10.2"}}}}}},
+		{Name: "#4", Args: testkit.Args{"bool: true", testkit.Map{{Key: "bool", Value: true}}}},
+		{Name: "#5", Args: testkit.Args{"bool: TRUE", testkit.Map{{Key: "bool", Value: true}}}},
+		{Name: "#6", Args: testkit.Args{"bool: True", testkit.Map{{Key: "bool", Value: true}}}},
+		{Name: "#7", Args: testkit.Args{"bool: y", testkit.Map{{Key: "bool", Value: "y"}}}},
+		{Name: "#8", Args: testkit.Args{"bool: Y", testkit.Map{{Key: "bool", Value: "Y"}}}},
+		{Name: "#9", Args: testkit.Args{"bool: false", testkit.Map{{Key: "bool", Value: false}}}},
+		{Name: "#10", Args: testkit.Args{"bool: FALSE", testkit.Map{{Key: "bool", Value: false}}}},
+		{Name: "#11", Args: testkit.Args{"bool: False", testkit.Map{{Key: "bool", Value: false}}}},
+		{Name: "#12", Args: testkit.Args{"bool: n", testkit.Map{{Key: "bool", Value: "n"}}}},
+		{Name: "#13", Args: testkit.Args{"bool: N", testkit.Map{{Key: "bool", Value: "N"}}}},
+		{Name: "#14", Args: testkit.Args{"true", true}},
+		{Name: "#15", Args: testkit.Args{"TRUE", true}},
+		{Name: "#16", Args: testkit.Args{"True", true}},
+		{Name: "#17", Args: testkit.Args{"y", "y"}},
+		{Name: "#18", Args: testkit.Args{"Y", "Y"}},
+		{Name: "#19", Args: testkit.Args{"false", false}},
+		{Name: "#20", Args: testkit.Args{"FALSE", false}},
+		{Name: "#21", Args: testkit.Args{"False", false}},
+		{Name: "#22", Args: testkit.Args{"n", "n"}},
+		{Name: "#23", Args: testkit.Args{"N", "N"}},
+	}
+}
 
 // YamlTest_providerEncodeDecodeTests is YamlTestBase::providerEncodeDecodeTests().
 func YamlTest_providerEncodeDecodeTests() []testkit.Case {

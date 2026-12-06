@@ -35,4 +35,6 @@ find "$DRUPAL/$SRC" -name '*Test.php' -exec dirname {} \; | sort -u | while read
         rmdir -p "$(dirname "$pkgdir")" 2>/dev/null || true
     fi
 done
+# Hand-written providers that the generator now converts itself are dead code.
+python3 -I "$ROOT/scripts/prune-provider-stubs.py" "$GO/$DEST"
 "$GO/.bin/gopal-testgate" sync -db "$ROOT/project-memory.db" -out "$GO/testkit/expect.yaml"
