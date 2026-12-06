@@ -1,0 +1,321 @@
+// Ported from Drupal 11.4.14 core/tests/Drupal/Tests/Core/Database/ConnectionTest.php.
+// Bodies are translated by hand from the PHP shown above each function; gopal-testport
+// only appends stubs here and never edits existing code.
+
+package db_test
+
+import (
+	"testing"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+)
+
+// ConnectionTest_testPrefixRoundTrip ports:
+//
+//	#[DataProvider('providerPrefixRoundTrip')]
+//	public function testPrefixRoundTrip($expected, $prefix_info): void {
+//	  $mock_pdo = $this->createMock('Drupal\Tests\Core\Database\Stub\StubPDO');
+//	  $connection = new StubConnection($mock_pdo, []);
+//
+//	  // setPrefix() is protected, so we make it accessible with reflection.
+//	  $reflection = new \ReflectionClass('Drupal\Tests\Core\Database\Stub\StubConnection');
+//	  $set_prefix = $reflection->getMethod('setPrefix');
+//
+//	  // Set the prefix data.
+//	  $set_prefix->invokeArgs($connection, [$prefix_info]);
+//	  // Check the round-trip.
+//	  foreach ($expected as $prefix) {
+//	    $this->assertEquals($prefix, $connection->getPrefix());
+//	  }
+//	}
+func ConnectionTest_testPrefixRoundTrip(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testPrefixTables ports:
+//
+//	#[DataProvider('providerTestPrefixTables')]
+//	public function testPrefixTables($expected, $prefix_info, $query, array $quote_identifier = ['"', '"']): void {
+//	  $mock_pdo = $this->createMock('Drupal\Tests\Core\Database\Stub\StubPDO');
+//	  $connection = new StubConnection($mock_pdo, ['prefix' => $prefix_info], $quote_identifier);
+//	  $this->assertEquals($expected, $connection->prefixTables($query));
+//	}
+func ConnectionTest_testPrefixTables(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testGetDriverClass ports:
+//
+//	#[DataProvider('providerGetDriverClass')]
+//	#[IgnoreDeprecations]
+//	public function testGetDriverClass($expected, $namespace, $class): void {
+//	  $additional_class_loader = new ClassLoader();
+//	  $additional_class_loader->addPsr4("Drupal\\core_fake\\Driver\\Database\\CoreFake\\", __DIR__ . "/../../../../../tests/fixtures/database_drivers/module/core_fake/src/Driver/Database/CoreFake");
+//	  $additional_class_loader->addPsr4("Drupal\\core_fake\\Driver\\Database\\CoreFakeWithAllCustomClasses\\", __DIR__ . "/../../../../../tests/fixtures/database_drivers/module/core_fake/src/Driver/Database/CoreFakeWithAllCustomClasses");
+//	  $additional_class_loader->register(TRUE);
+//
+//	  $mock_pdo = $this->createMock('Drupal\Tests\Core\Database\Stub\StubPDO');
+//	  $connection = new StubConnection($mock_pdo, ['namespace' => $namespace]);
+//	  match($class) {
+//	    'Install\\Tasks',
+//	    'ExceptionHandler',
+//	    'Select',
+//	    'Insert',
+//	    'Merge',
+//	    'Upsert',
+//	    'Update',
+//	    'Delete',
+//	    'Truncate',
+//	    'Schema',
+//	    'Condition',
+//	    'Transaction' => $this->expectExceptionMessage('Calling Drupal\\Core\\Database\\Connection::getDriverClass() for \'' . $class . '\' is not supported. Use standard autoloading in the methods that return database operations. See https://www.drupal.org/node/3217534'),
+//	    default => NULL,
+//	  };
+//	  $this->assertEquals($expected, $connection->getDriverClass($class));
+//	}
+func ConnectionTest_testGetDriverClass(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testSchema ports:
+//
+//	#[DataProvider('providerSchema')]
+//	public function testSchema($expected, $driver, $namespace): void {
+//	  $mock_pdo = $this->createMock('Drupal\Tests\Core\Database\Stub\StubPDO');
+//	  $connection = new StubConnection($mock_pdo, ['namespace' => $namespace]);
+//	  $connection->driver = $driver;
+//	  $this->assertInstanceOf($expected, $connection->schema());
+//	}
+func ConnectionTest_testSchema(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testMakeComments ports:
+//
+//	#[DataProvider('providerMakeComments')]
+//	public function testMakeComments($expected, $comment_array): void {
+//	  $mock_pdo = $this->createMock('Drupal\Tests\Core\Database\Stub\StubPDO');
+//	  $connection = new StubConnection($mock_pdo, []);
+//	  $this->assertEquals($expected, $connection->makeComment($comment_array));
+//	}
+func ConnectionTest_testMakeComments(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testFilterComments ports:
+//
+//	#[DataProvider('providerFilterComments')]
+//	public function testFilterComments($expected, $comment): void {
+//	  $mock_pdo = $this->createMock('Drupal\Tests\Core\Database\Stub\StubPDO');
+//	  $connection = new StubConnection($mock_pdo, []);
+//
+//	  // filterComment() is protected, so we make it accessible with reflection.
+//	  $reflection = new \ReflectionClass('Drupal\Tests\Core\Database\Stub\StubConnection');
+//	  $filter_comment = $reflection->getMethod('filterComment');
+//
+//	  $this->assertEquals(
+//	    $expected,
+//	    $filter_comment->invokeArgs($connection, [$comment])
+//	  );
+//	}
+func ConnectionTest_testFilterComments(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testEscapeTable ports:
+//
+//	#[DataProvider('providerEscapeTables')]
+//	public function testEscapeTable($expected, $name, array $identifier_quote = ['"', '"']): void {
+//	  $mock_pdo = $this->createMock(StubPDO::class);
+//	  $connection = new StubConnection($mock_pdo, [], $identifier_quote);
+//
+//	  $this->assertEquals($expected, $connection->escapeTable($name));
+//	}
+func ConnectionTest_testEscapeTable(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testEscapeAlias ports:
+//
+//	#[DataProvider('providerEscapeAlias')]
+//	public function testEscapeAlias($expected, $name, array $identifier_quote = ['"', '"']): void {
+//	  $mock_pdo = $this->createMock(StubPDO::class);
+//	  $connection = new StubConnection($mock_pdo, [], $identifier_quote);
+//
+//	  $this->assertEquals($expected, $connection->escapeAlias($name));
+//	}
+func ConnectionTest_testEscapeAlias(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testEscapeField ports:
+//
+//	#[DataProvider('providerEscapeFields')]
+//	public function testEscapeField($expected, $name, array $identifier_quote = ['"', '"']): void {
+//	  $mock_pdo = $this->createMock(StubPDO::class);
+//	  $connection = new StubConnection($mock_pdo, [], $identifier_quote);
+//
+//	  $this->assertEquals($expected, $connection->escapeField($name));
+//	}
+func ConnectionTest_testEscapeField(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testEscapeDatabase ports:
+//
+//	#[DataProvider('providerEscapeDatabase')]
+//	public function testEscapeDatabase($expected, $name, array $identifier_quote = ['"', '"']): void {
+//	  $mock_pdo = $this->createMock(StubPDO::class);
+//	  $connection = new StubConnection($mock_pdo, [], $identifier_quote);
+//
+//	  $this->assertEquals($expected, $connection->escapeDatabase($name));
+//	}
+func ConnectionTest_testEscapeDatabase(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testIdentifierQuotesAssertCount ports:
+//
+//	public function testIdentifierQuotesAssertCount(): void {
+//	  $this->expectException(\AssertionError::class);
+//	  $this->expectExceptionMessage('\Drupal\Core\Database\Connection::$identifierQuotes must contain 2 string values');
+//	  $mock_pdo = $this->createMock(StubPDO::class);
+//	  new StubConnection($mock_pdo, [], ['"']);
+//	}
+func ConnectionTest_testIdentifierQuotesAssertCount(t *testing.T) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testIdentifierQuotesAssertString ports:
+//
+//	public function testIdentifierQuotesAssertString(): void {
+//	  $this->expectException(\AssertionError::class);
+//	  $this->expectExceptionMessage('\Drupal\Core\Database\Connection::$identifierQuotes must contain 2 string values');
+//	  $mock_pdo = $this->createMock(StubPDO::class);
+//	  new StubConnection($mock_pdo, [], [0, '1']);
+//	}
+func ConnectionTest_testIdentifierQuotesAssertString(t *testing.T) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testNamespaceDefault ports:
+//
+//	public function testNamespaceDefault(): void {
+//	  $mock_pdo = $this->createMock(StubPDO::class);
+//	  $connection = new StubConnection($mock_pdo, []);
+//	  $this->assertSame('Drupal\Tests\Core\Database\Stub', $connection->getConnectionOptions()['namespace']);
+//	}
+func ConnectionTest_testNamespaceDefault(t *testing.T) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testQueryTrim ports:
+//
+//	#[DataProvider('provideQueriesToTrim')]
+//	public function testQueryTrim($expected, $query, $options): void {
+//	  $mock_pdo = $this->getMockBuilder(StubPdo::class)->getMock();
+//	  $connection = new StubConnection($mock_pdo, []);
+//
+//	  $preprocess_method = new \ReflectionMethod($connection, 'preprocessStatement');
+//	  $this->assertSame($expected, $preprocess_method->invoke($connection, $query, $options));
+//	}
+func ConnectionTest_testQueryTrim(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testFindCallerFromDebugBacktrace ports:
+//
+//	public function testFindCallerFromDebugBacktrace(): void {
+//	  Database::addConnectionInfo('default', 'default', [
+//	    'driver' => 'test',
+//	    'namespace' => 'Drupal\Tests\Core\Database\Stub',
+//	  ]);
+//	  $connection = new StubConnection($this->createMock(StubPDO::class), []);
+//	  $result = $connection->findCallerFromDebugBacktrace();
+//	  $this->assertSame([
+//	    'file' => __FILE__,
+//	    'line' => __LINE__ - 3,
+//	    'function' => 'testFindCallerFromDebugBacktrace',
+//	    'class' => 'Drupal\Tests\Core\Database\ConnectionTest',
+//	    'type' => '->',
+//	    'args' => [],
+//	  ], $result);
+//	}
+func ConnectionTest_testFindCallerFromDebugBacktrace(t *testing.T) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testFindCallerFromDebugBacktraceWithMockedBacktrace ports:
+//
+//	#[DataProvider('providerMockedBacktrace')]
+//	#[IgnoreDeprecations]
+//	public function testFindCallerFromDebugBacktraceWithMockedBacktrace(string $driver_namespace, array $stack, array $expected_entry): void {
+//	  $mock_builder = $this->getMockBuilder(StubConnection::class);
+//	  $connection = $mock_builder
+//	    ->onlyMethods(['getDebugBacktrace', 'getConnectionOptions'])
+//	    ->setConstructorArgs([$this->createMock(StubPDO::class), []])
+//	    ->getMock();
+//	  $connection->expects($this->once())
+//	    ->method('getConnectionOptions')
+//	    ->willReturn([
+//	      'driver' => 'test',
+//	      'namespace' => $driver_namespace,
+//	    ]);
+//	  $connection->expects($this->once())
+//	    ->method('getDebugBacktrace')
+//	    ->willReturn($stack);
+//
+//	  $result = $connection->findCallerFromDebugBacktrace();
+//	  $this->assertEquals($expected_entry, $result);
+//	}
+func ConnectionTest_testFindCallerFromDebugBacktraceWithMockedBacktrace(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testSupportedLegacyFetchModes ports:
+//
+//	#[IgnoreDeprecations]
+//	#[DataProvider('providerSupportedLegacyFetchModes')]
+//	public function testSupportedLegacyFetchModes(int $mode): void {
+//	  $this->expectUserDeprecationMessage("Passing the \$mode argument as an integer to setFetchMode() is deprecated in drupal:11.2.0 and is removed from drupal:12.0.0. Use a case of \Drupal\Core\Database\Statement\FetchAs enum instead. See https://www.drupal.org/node/3488338");
+//	  $mockPdo = $this->createMock(StubPDO::class);
+//	  $mockConnection = new StubConnection($mockPdo, []);
+//	  $statement = new StatementPrefetchIterator($mockPdo, $mockConnection, '');
+//	  $this->assertInstanceOf(StatementPrefetchIterator::class, $statement);
+//	  $statement->setFetchMode($mode);
+//	}
+func ConnectionTest_testSupportedLegacyFetchModes(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testSupportedFetchModes ports:
+//
+//	#[DataProvider('providerSupportedFetchModes')]
+//	public function testSupportedFetchModes(FetchAs $mode): void {
+//	  $mockPdo = $this->createMock(StubPDO::class);
+//	  $mockConnection = new StubConnection($mockPdo, []);
+//	  $statement = new StatementPrefetchIterator($mockPdo, $mockConnection, '');
+//	  $this->assertInstanceOf(StatementPrefetchIterator::class, $statement);
+//	  $statement->setFetchMode($mode);
+//	}
+func ConnectionTest_testSupportedFetchModes(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}
+
+// ConnectionTest_testUnsupportedFetchModes ports:
+//
+//	#[IgnoreDeprecations]
+//	#[DataProvider('providerUnsupportedFetchModes')]
+//	public function testUnsupportedFetchModes(int $mode): void {
+//	  $this->expectUserDeprecationMessage("Passing the \$mode argument as an integer to setFetchMode() is deprecated in drupal:11.2.0 and is removed from drupal:12.0.0. Use a case of \Drupal\Core\Database\Statement\FetchAs enum instead. See https://www.drupal.org/node/3488338");
+//	  $this->expectException(\RuntimeException::class);
+//	  $this->expectExceptionMessageMatches("/^Fetch mode FETCH_.* is not supported\\. Use supported modes only/");
+//	  $mockPdo = $this->createMock(StubPDO::class);
+//	  $mockConnection = new StubConnection($mockPdo, []);
+//	  $statement = new StatementPrefetchIterator($mockPdo, $mockConnection, '');
+//	  $this->assertInstanceOf(StatementPrefetchIterator::class, $statement);
+//	  $statement->setFetchMode($mode);
+//	}
+func ConnectionTest_testUnsupportedFetchModes(t *testing.T, a testkit.Args) {
+	testkit.TODO(t)
+}

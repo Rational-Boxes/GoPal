@@ -1,0 +1,638 @@
+{
+ "source": "Drupal 11.4.14 Condition('AND') built from each case's operations (condition, where, nested group) and compiled on PHP 8.4.28 with the reference site's pgsql connection (escapeField quotes with \", mapConditionOperator maps LIKE, LIKE BINARY, NOT LIKE, REGEXP, NOT REGEXP) and a placeholder counter from 0. Result: SQL, arguments and count, or the exception.",
+ "cases": [
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "x",
+     "="
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" = :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": "x"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "t.name",
+     "x",
+     ""
+    ]
+   ],
+   "result": {
+    "sql": "\"t\".\"name\" = :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": "x"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "x",
+     "like"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" LIKE :db_condition_placeholder_0 ESCAPE '\\\\'",
+    "arguments": {
+     ":db_condition_placeholder_0": "x"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "%x%",
+     "LIKE"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" ILIKE :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": "%x%"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "%x%",
+     "NOT LIKE"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" NOT ILIKE :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": "%x%"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "x",
+     "LIKE BINARY"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" LIKE :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": "x"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "a.*",
+     "REGEXP"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" ~* :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": "a.*"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "a.*",
+     "not regexp"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" NOT REGEXP :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": "a.*"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     [
+      "a",
+      "b"
+     ],
+     "in"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" IN (:db_condition_placeholder_0, :db_condition_placeholder_1)",
+    "arguments": {
+     ":db_condition_placeholder_0": "a",
+     ":db_condition_placeholder_1": "b"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     [
+      "a"
+     ],
+     "="
+    ]
+   ],
+   "result": {
+    "error": "InvalidQueryException: Calling Drupal\\Core\\Database\\Query\\Condition::condition() without an array compatible operator is not supported. See https://www.drupal.org/node/3350985"
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     [
+      "a",
+      "b"
+     ],
+     "="
+    ]
+   ],
+   "result": {
+    "error": "InvalidQueryException: Query condition 'name = a, b' must have an array compatible operator."
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     [],
+     "IN"
+    ]
+   ],
+   "result": {
+    "error": "InvalidQueryException: Query condition 'name IN ()' cannot be empty."
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     [
+      "a",
+      "b"
+     ],
+     "IS NULL"
+    ]
+   ],
+   "result": {
+    "error": "InvalidQueryException: Query condition 'name IS NULL a, b' must have an array compatible operator."
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     null,
+     "is null"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" IS NULL",
+    "arguments": [],
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "a",
+     1,
+     "="
+    ],
+    [
+     "condition",
+     "b",
+     2,
+     "<>"
+    ],
+    [
+     "condition",
+     "c",
+     null,
+     "IS NOT NULL"
+    ]
+   ],
+   "result": {
+    "sql": "(\"a\" = :db_condition_placeholder_0) AND (\"b\" <> :db_condition_placeholder_1) AND (\"c\" IS NOT NULL)",
+    "arguments": {
+     ":db_condition_placeholder_0": 1,
+     ":db_condition_placeholder_1": 2
+    },
+    "count": 3
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "a",
+     1,
+     "="
+    ],
+    [
+     "group",
+     "OR",
+     [
+      [
+       "condition",
+       "b",
+       2,
+       "="
+      ],
+      [
+       "condition",
+       "c",
+       3,
+       "="
+      ]
+     ]
+    ],
+    [
+     "where",
+     "d = :d",
+     {
+      ":d": 4
+     }
+    ]
+   ],
+   "result": {
+    "sql": "(\"a\" = :db_condition_placeholder_0) AND ((\"b\" = :db_condition_placeholder_1) OR (\"c\" = :db_condition_placeholder_2)) AND ((d = :d))",
+    "arguments": {
+     ":db_condition_placeholder_0": 1,
+     ":db_condition_placeholder_1": 2,
+     ":db_condition_placeholder_2": 3,
+     ":d": 4
+    },
+    "count": 3
+   }
+  },
+  {
+   "ops": [
+    [
+     "group",
+     "OR",
+     [
+      [
+       "condition",
+       "b",
+       2,
+       "="
+      ]
+     ]
+    ]
+   ],
+   "result": {
+    "sql": "\"b\" = :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": 2
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "group",
+     "AND",
+     []
+    ]
+   ],
+   "result": {
+    "sql": "",
+    "arguments": [],
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "where",
+     "1 = 0",
+     {}
+    ]
+   ],
+   "result": {
+    "sql": "(1 = 0)",
+    "arguments": [],
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "a",
+     1,
+     "="
+    ],
+    [
+     "where",
+     "x IN (:x[])",
+     {
+      ":x[]": [
+       1,
+       2
+      ]
+     }
+    ]
+   ],
+   "result": {
+    "sql": "(\"a\" = :db_condition_placeholder_0) AND ((x IN (:x[])))",
+    "arguments": {
+     ":db_condition_placeholder_0": 1,
+     ":x[]": [
+      1,
+      2
+     ]
+    },
+    "count": 2
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "n-a m;e",
+     1,
+     "="
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" = :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": 1
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     1,
+     "IS"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" IS :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": 1
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     [
+      1,
+      5
+     ],
+     "between"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" BETWEEN :db_condition_placeholder_0 AND :db_condition_placeholder_1",
+    "arguments": {
+     ":db_condition_placeholder_0": 1,
+     ":db_condition_placeholder_1": 5
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "x",
+     "SOUNDS LIKE"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" SOUNDS LIKE :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": "x"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "x",
+     "= 1 OR 1"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" = 1 OR 1 :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": "x"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "x",
+     "; DROP"
+    ]
+   ],
+   "result": {
+    "error": "InvalidQueryException: Invalid characters in query operator: ; DROP"
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "x",
+     "union"
+    ]
+   ],
+   "result": {
+    "error": "InvalidQueryException: Invalid characters in query operator: union"
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "x",
+     "["
+    ]
+   ],
+   "result": {
+    "error": "InvalidQueryException: Invalid characters in query operator: ["
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "name",
+     "x",
+     "]"
+    ]
+   ],
+   "result": {
+    "sql": "\"name\" ] :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": "x"
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "condition",
+     "a",
+     true,
+     "="
+    ],
+    [
+     "condition",
+     "b",
+     false,
+     "="
+    ],
+    [
+     "condition",
+     "c",
+     1.5,
+     "="
+    ]
+   ],
+   "result": {
+    "sql": "(\"a\" = :db_condition_placeholder_0) AND (\"b\" = :db_condition_placeholder_1) AND (\"c\" = :db_condition_placeholder_2)",
+    "arguments": {
+     ":db_condition_placeholder_0": true,
+     ":db_condition_placeholder_1": false,
+     ":db_condition_placeholder_2": 1.5
+    },
+    "count": 3
+   }
+  },
+  {
+   "ops": [
+    [
+     "group",
+     "OR",
+     [
+      [
+       "group",
+       "AND",
+       [
+        [
+         "condition",
+         "a",
+         1,
+         "="
+        ],
+        [
+         "condition",
+         "b",
+         2,
+         "="
+        ]
+       ]
+      ],
+      [
+       "condition",
+       "c",
+       3,
+       "="
+      ]
+     ]
+    ]
+   ],
+   "result": {
+    "sql": "((\"a\" = :db_condition_placeholder_0) AND (\"b\" = :db_condition_placeholder_1)) OR (\"c\" = :db_condition_placeholder_2)",
+    "arguments": {
+     ":db_condition_placeholder_0": 1,
+     ":db_condition_placeholder_1": 2,
+     ":db_condition_placeholder_2": 3
+    },
+    "count": 1
+   }
+  },
+  {
+   "ops": [
+    [
+     "where",
+     "a = :d",
+     {
+      ":d": 1
+     }
+    ],
+    [
+     "where",
+     "b = :d",
+     {
+      ":d": 2
+     }
+    ]
+   ],
+   "result": {
+    "sql": "((a = :d)) AND ((b = :d))",
+    "arguments": {
+     ":d": 1
+    },
+    "count": 2
+   }
+  }
+ ]
+}

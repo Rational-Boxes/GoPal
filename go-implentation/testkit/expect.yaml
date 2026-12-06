@@ -96,6 +96,13 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity.TestConfigEnt
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity.TestEntityDisplayBaseTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity.TestEntityDisplayModeBaseUnitTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity/query.TestQueryFactoryTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConditionTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConnectionTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestDatabaseEventsTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestDriverModuleMissingDependenciesTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestOrderByTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestRowCountExceptionTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestUrlConversionTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestDatabaseDriverListTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestDefaultConfigTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestDependencyTest: passing
