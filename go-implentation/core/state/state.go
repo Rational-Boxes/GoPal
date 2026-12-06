@@ -4,7 +4,9 @@ import (
 	"context"
 	"sync"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/kv"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/lock"
 )
 
 // Change is one entry of getValuesSetDuringRequest(): the value a key was set to during the
@@ -14,35 +16,36 @@ type Change struct {
 	Original any
 }
 
-// State is Drupal\Core\State\State: the "state" key/value collection with a static cache.
+// State is Drupal\Core\State\State: the "state" key/value collection, read through a
+// cache.Collector (cid "state"), so the values a request reads are cached in one item and
+// written back at the end of the request (Destruct).
 //
-// Drupal's State is a CacheCollector that also writes the values it read to a cache backend
-// at the end of the request (under a lock). That persistent layer is added with core/cache;
-// until then State caches per instance only, which is what the unit tests observe.
+// Like Drupal's, a State belongs to one request; its methods are safe for concurrent use
+// within it.
 type State struct {
 	store kv.Store
+	c     *cache.Collector
 
 	mu      sync.Mutex
-	storage map[string]any
 	changes map[string]*Change
 }
 
 // New is `new State($key_value_factory, $cache, $lock)`.
-func New(factory kv.Factory) *State {
-	return &State{store: factory.Get("state"), storage: map[string]any{}, changes: map[string]*Change{}}
+func New(factory kv.Factory, cacheBackend cache.Backend, lk lock.Backend) *State {
+	s := &State{store: factory.Get("state"), changes: map[string]*Change{}}
+	s.c = cache.NewCollector("state", cacheBackend, lk, nil)
+	s.c.ResolveMiss = s.resolveCacheMiss
+	return s
 }
 
-// lookup is CacheCollector::get() (the caller holds mu): the static cache, else the store,
-// remembering the result even when it is nil.
-func (s *State) lookup(ctx context.Context, key string) (any, error) {
-	if v, ok := s.storage[key]; ok {
-		return v, nil
-	}
+// resolveCacheMiss is resolveCacheMiss(): the store's value, kept and persisted even when nil.
+func (s *State) resolveCacheMiss(ctx context.Context, key string) (any, error) {
 	v, err := s.store.Get(ctx, key)
 	if err != nil {
 		return nil, err
 	}
-	s.storage[key] = v
+	s.c.Store(key, v)
+	s.c.Persist(key, true)
 	return v, nil
 }
 
@@ -50,7 +53,7 @@ func (s *State) lookup(ctx context.Context, key string) (any, error) {
 func (s *State) Get(ctx context.Context, key string, def any) (any, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	v, err := s.lookup(ctx, key)
+	v, err := s.c.Get(ctx, key)
 	if err != nil || v == nil {
 		return def, err
 	}
@@ -80,11 +83,25 @@ func (s *State) record(key string, value, previous any) {
 	c.Value = value
 }
 
-// Set is set().
+// set is the shared part of set() and setMultiple() (the caller holds mu).
+func (s *State) set(ctx context.Context, key string, value any) error {
+	prev, err := s.c.Get(ctx, key)
+	if err != nil {
+		return err
+	}
+	s.record(key, value, prev)
+	if err := s.c.Set(ctx, key, value); err != nil {
+		return err
+	}
+	s.c.Persist(key, true)
+	return nil
+}
+
+// Set is set(): stored, and the cache item written back at once.
 func (s *State) Set(ctx context.Context, key string, value any) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	prev, err := s.lookup(ctx, key)
+	prev, err := s.c.Get(ctx, key)
 	if err != nil {
 		return err
 	}
@@ -92,8 +109,11 @@ func (s *State) Set(ctx context.Context, key string, value any) error {
 	if err := s.store.Set(ctx, key, value); err != nil {
 		return err
 	}
-	s.storage[key] = value
-	return nil
+	if err := s.c.Set(ctx, key, value); err != nil {
+		return err
+	}
+	s.c.Persist(key, true)
+	return s.c.UpdateCache(ctx, true)
 }
 
 // SetMultiple is setMultiple().
@@ -104,12 +124,9 @@ func (s *State) SetMultiple(ctx context.Context, data map[string]any) error {
 		return err
 	}
 	for k, v := range data {
-		prev, err := s.lookup(ctx, k)
-		if err != nil {
+		if err := s.set(ctx, k, v); err != nil {
 			return err
 		}
-		s.record(k, v, prev)
-		s.storage[k] = v
 	}
 	return nil
 }
@@ -121,8 +138,7 @@ func (s *State) Delete(ctx context.Context, key string) error {
 	if err := s.store.Delete(ctx, key); err != nil {
 		return err
 	}
-	delete(s.storage, key)
-	return nil
+	return s.c.Delete(ctx, key)
 }
 
 // DeleteMultiple is deleteMultiple().
@@ -133,16 +149,25 @@ func (s *State) DeleteMultiple(ctx context.Context, keys []string) error {
 		return err
 	}
 	for _, k := range keys {
-		delete(s.storage, k)
+		if err := s.c.Delete(ctx, k); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
-// ResetCache is resetCache(): drops the static cache.
-func (s *State) ResetCache() {
+// ResetCache is resetCache(): drops the collected values and the cache item.
+func (s *State) ResetCache(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.storage = map[string]any{}
+	return s.c.Clear(ctx)
+}
+
+// Destruct writes the values read during the request back to the cache (end of request).
+func (s *State) Destruct(ctx context.Context) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.c.Destruct(ctx)
 }
 
 // ValuesSetDuringRequest is getValuesSetDuringRequest(): nil for a key not set during the

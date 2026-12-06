@@ -72,7 +72,7 @@ func phpString(v any) string {
 
 // sortedUnique is array_unique() then sort(), as backends store tags.
 func sortedUnique(tags []string) []string {
-	out := slices.Clone(tags)
+	out := append([]string{}, tags...)
 	slices.Sort(out)
 	return slices.Compact(out)
 }

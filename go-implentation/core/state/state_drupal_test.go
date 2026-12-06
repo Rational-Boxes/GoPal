@@ -10,6 +10,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/kv"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/state"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
@@ -69,10 +70,21 @@ func (f *mockFactory) Get(collection string) kv.Store {
 // newState is `new State($factory, $cache, $lock)` with the factory expecting one get().
 func newState(t *testing.T, store *mockStore) *state.State {
 	f := &mockFactory{t: t, store: store}
-	s := state.New(f)
+	s := state.New(f, cache.NewNullBackend("state"), &mockLock{})
 	assert.Equal(t, 1, f.calls, "KeyValueFactory::get() called once")
 	return s
 }
+
+// mockLock is the mocked LockBackendInterface: acquire() returns FALSE (PHPUnit's default),
+// so the collector never writes the cache item.
+type mockLock struct{}
+
+func (mockLock) Acquire(context.Context, string, float64) (bool, error)   { return false, nil }
+func (mockLock) LockMayBeAvailable(context.Context, string) (bool, error) { return false, nil }
+func (mockLock) Wait(context.Context, string, int) (bool, error)          { return false, nil }
+func (mockLock) Release(context.Context, string) error                    { return nil }
+func (mockLock) ReleaseAll(context.Context, string) error                 { return nil }
+func (mockLock) LockID() string                                           { return "" }
 
 // StateTest's fields, set by setUp().
 var (
@@ -135,8 +147,7 @@ func setMultiple(t *testing.T, s *state.State, values map[string]any) {
 //	}
 func StateTest_setUp(t *testing.T) {
 	testkit.UnitTestCaseSetUp(t)
-	// adapt: the cache and lock mocks have no Go counterpart yet (State's persistent cache
-	// layer comes with core/cache).
+	// adapt: the cache mock (get() returns NULL) is a NullBackend.
 	keyValueStorage = &mockStore{}
 	st = newState(t, keyValueStorage)
 }
@@ -499,10 +510,10 @@ func StateTest_testResetCache(t *testing.T, testSet any) {
 	// testSet() returned.
 	s := testSet.(*state.State)
 	assert.Equal(t, any("value"), get(t, s, "key", nil))
-	st.ResetCache()
+	assert.NoError(t, st.ResetCache(context.Background()))
 	assert.Equal(t, any("value"), get(t, s, "key", nil))
 	assert.Equal(t, map[string]any{"key": "value"}, getMultiple(t, s, "key"))
-	st.ResetCache()
+	assert.NoError(t, st.ResetCache(context.Background()))
 	assert.Equal(t, map[string]any{"key": "value"}, getMultiple(t, s, "key"))
 }
 

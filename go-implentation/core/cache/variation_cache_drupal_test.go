@@ -5,10 +5,129 @@
 package cache_test
 
 import (
+	"context"
+	"slices"
+	"strings"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/datetime"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// VariationCacheTest's fields, set by setUp(). The context values are read by the mocked
+// contexts manager when it converts tokens.
+var (
+	memoryBackend                *cache.MemoryBackend
+	variationCache               *cache.VariationCache
+	housingType, gardenType      string
+	houseOrientation, solarType  string
+	housingTypeCacheability      *cache.CacheableMetadata
+	gardenTypeCacheability       *cache.CacheableMetadata
+	houseOrientationCacheability *cache.CacheableMetadata
+	variationWarnings            []string
+)
+
+var cacheKeys = []string{"your", "housing", "situation"}
+
+const cacheIDBase = "your:housing:situation"
+
+// mockContextsManager is the prophesized CacheContextsManager: convertTokensToKeys() maps the
+// test's contexts to keys built from the current field values.
+type mockContextsManager struct{}
+
+func (mockContextsManager) ConvertTokensToKeys(_ context.Context, tokens []string) (*cache.ContextCacheKeys, error) {
+	var keys []string
+	for _, id := range tokens {
+		switch id {
+		case "house.type":
+			keys = append(keys, "ht."+housingType)
+		case "garden.type":
+			keys = append(keys, "gt."+gardenType)
+		case "house.orientation":
+			keys = append(keys, "ho."+houseOrientation)
+		case "solar.type":
+			keys = append(keys, "st."+solarType)
+		default:
+			keys = append(keys, id)
+		}
+	}
+	return cache.NewContextCacheKeys(keys), nil
+}
+
+// contextsOf is (new CacheableMetadata())->setCacheTags($tags)->setCacheContexts($contexts).
+func contextsOf(tags []string, contexts ...string) *cache.CacheableMetadata {
+	m := cache.NewCacheableMetadata().SetCacheContexts(contexts)
+	if tags != nil {
+		m.SetCacheTags(tags)
+	}
+	return m
+}
+
+// explode3 is [$a, $b, $c] = explode('|', $values . '||').
+func explode3(values string) (string, string, string) {
+	p := strings.Split(values+"||", "|")
+	return p[0], p[1], p[2]
+}
+
+// getSortedCacheId is VariationCacheTest::getSortedCacheId().
+func getSortedCacheId(parts []string) string {
+	p := slices.Clone(parts)
+	slices.Sort(p)
+	return strings.Join(append([]string{cacheIDBase}, p...), ":")
+}
+
+func setVariationCacheItem(t *testing.T, data any, cacheability, initial cache.Dependency) error {
+	t.Helper()
+	return variationCache.Set(context.Background(), cacheKeys, data, cacheability, initial)
+}
+
+func assertVariationCacheItem(t *testing.T, data any, cacheability, initial cache.Dependency) {
+	t.Helper()
+	it, err := variationCache.Get(context.Background(), cacheKeys, initial)
+	assert.NoError(t, err)
+	if assert.True(t, it != nil, "Variable data was stored and retrieved successfully.") {
+		assert.Equal(t, data, it.Data, "Variable cache item contains the right data.")
+		assert.Same(t, cacheability.CacheTags(), it.Tags, "Variable cache item uses the right cache tags.")
+	}
+}
+
+func assertVariationCacheMiss(t *testing.T, initial cache.Dependency) {
+	t.Helper()
+	it, err := variationCache.Get(context.Background(), cacheKeys, initial)
+	assert.NoError(t, err)
+	assert.True(t, it == nil, "Nothing could be retrieved for the active cache contexts.")
+}
+
+// assertCacheBackendItem is VariationCacheTest::assertCacheBackendItem(); cacheability is
+// only used for data that is not a redirect.
+func assertCacheBackendItem(t *testing.T, cid string, data any, cacheability cache.Dependency) {
+	t.Helper()
+	it, err := memoryBackend.Get(context.Background(), cid, false)
+	assert.NoError(t, err)
+	if !assert.True(t, it != nil, "The data was stored and retrieved successfully.") {
+		return
+	}
+	assert.Equal(t, data, it.Data, "Cache item contains the right data.")
+	if _, ok := data.(cache.CacheRedirect); ok {
+		assert.Same(t, []string{}, it.Tags, "A cache redirect does not use cache tags.")
+		assert.Same(t, int64(-1), it.Expire, "A cache redirect is stored indefinitely.")
+	} else {
+		assert.Same(t, cacheability.CacheTags(), it.Tags, "Cache item uses the right cache tags.")
+	}
+}
+
+// expectWarning is the PHP tests' set_error_handler() that turns the E_USER_WARNING into a
+// \LogicException, with expectExceptionMessage(): the first warning must be msg. (PHP stops
+// at the warning; Go's Set logs it and carries on, as Drupal 11 does without the handler.)
+func expectWarning(t *testing.T, msg string) {
+	t.Cleanup(func() {
+		if assert.True(t, len(variationWarnings) > 0, "expected a LogicException (warning)") {
+			assert.Equal(t, msg, variationWarnings[0])
+		}
+	})
+}
 
 // VariationCacheTest_setUp ports:
 //
@@ -67,7 +186,17 @@ import (
 //	    ->setCacheContexts(['house.type', 'garden.type', 'house.orientation']);
 //	}
 func VariationCacheTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	testkit.UnitTestCaseSetUp(t)
+	// adapt: the prophesized RequestStack gives the request time; *datetime.Time does here.
+	memoryBackend = cache.NewMemoryBackend(&datetime.Time{})
+	housingType, gardenType, houseOrientation, solarType = "", "", "", ""
+	variationCache = cache.NewVariationCache(&datetime.Time{}, memoryBackend, mockContextsManager{})
+	variationWarnings = nil
+	variationCache.Warn = func(msg string) { variationWarnings = append(variationWarnings, msg) }
+
+	housingTypeCacheability = contextsOf([]string{"foo"}, "house.type")
+	gardenTypeCacheability = contextsOf([]string{"bar"}, "house.type", "garden.type")
+	houseOrientationCacheability = contextsOf([]string{"baz"}, "house.type", "garden.type", "house.orientation")
 }
 
 // VariationCacheTest_testNoVariations ports:
@@ -80,7 +209,11 @@ func VariationCacheTest_setUp(t *testing.T) {
 //	  $this->assertVariationCacheItem($data, $cacheability, $initial_cacheability);
 //	}
 func VariationCacheTest_testNoVariations(t *testing.T) {
-	testkit.TODO(t)
+	data := "You have a nice house!"
+	cacheability := cache.NewCacheableMetadata().SetCacheTags([]string{"bar", "foo"})
+	initial := cache.NewCacheableMetadata().SetCacheTags([]string{"foo"})
+	assert.NoError(t, setVariationCacheItem(t, data, cacheability, initial))
+	assertVariationCacheItem(t, data, cacheability, initial)
 }
 
 // VariationCacheTest_testSingleVariation ports:
@@ -102,7 +235,18 @@ func VariationCacheTest_testNoVariations(t *testing.T) {
 //	  }
 //	}
 func VariationCacheTest_testSingleVariation(t *testing.T) {
-	testkit.TODO(t)
+	cacheability := housingTypeCacheability
+	for _, c := range [][2]string{
+		{"apartment", "You have a nice apartment"},
+		{"house", "You have a nice house"},
+	} {
+		housingType = c[0]
+		data := c[1]
+		assertVariationCacheMiss(t, cacheability)
+		assert.NoError(t, setVariationCacheItem(t, data, cacheability, cacheability))
+		assertVariationCacheItem(t, data, cacheability, cacheability)
+		assertCacheBackendItem(t, cacheIDBase+":ht."+housingType, data, cacheability)
+	}
 }
 
 // VariationCacheTest_testNestedVariations ports:
@@ -151,7 +295,39 @@ func VariationCacheTest_testSingleVariation(t *testing.T) {
 //	  }
 //	}
 func VariationCacheTest_testNestedVariations(t *testing.T) any {
-	testkit.TODO(t)
+	// The best possible outcome: redirects are stored in expanding order, the simplest first,
+	// so no self-healing takes place.
+	for _, c := range [][2]string{
+		{"apartment", "You have a nice apartment!"},
+		{"house|no-garden", "You have a nice house!"},
+		{"house|garden|east", "You have a nice house with an east-facing garden!"},
+		{"house|garden|south", "You have a nice house with a south-facing garden!"},
+		{"house|garden|west", "You have a nice house with a west-facing garden!"},
+		{"house|garden|north", "You have a nice house with a north-facing garden!"},
+	} {
+		housingType, gardenType, houseOrientation = explode3(c[0])
+		data := c[1]
+		cacheability := housingTypeCacheability
+		if houseOrientation != "" {
+			cacheability = houseOrientationCacheability
+		} else if gardenType != "" {
+			cacheability = gardenTypeCacheability
+		}
+		assertVariationCacheMiss(t, housingTypeCacheability)
+		assert.NoError(t, setVariationCacheItem(t, data, cacheability, housingTypeCacheability))
+		assertVariationCacheItem(t, data, cacheability, housingTypeCacheability)
+
+		parts := []string{"ht." + housingType}
+		if gardenType != "" {
+			assertCacheBackendItem(t, getSortedCacheId(parts), cache.NewCacheRedirect(gardenTypeCacheability), nil)
+			parts = append(parts, "gt."+gardenType)
+		}
+		if houseOrientation != "" {
+			assertCacheBackendItem(t, getSortedCacheId(parts), cache.NewCacheRedirect(houseOrientationCacheability), nil)
+			parts = append(parts, "ho."+houseOrientation)
+		}
+		assertCacheBackendItem(t, getSortedCacheId(parts), data, cacheability)
+	}
 	return nil
 }
 
@@ -209,7 +385,48 @@ func VariationCacheTest_testNestedVariations(t *testing.T) any {
 //	  $this->assertCacheBackendItem($this->getSortedCacheId($cache_id_parts), new CacheRedirect($this->houseOrientationCacheability));
 //	}
 func VariationCacheTest_testNestedVariationsSelfHealing(t *testing.T, testNestedVariations any) {
-	testkit.TODO(t)
+	// The worst possible scenario: a very specific item is stored first, then a less specific
+	// one, so an overly specific redirect has to be dumbed down.
+	parts := []string{"ht.house"}
+	outcomes := [][2]string{
+		{"house|garden|east", "You have a nice house with an east-facing garden!"},
+		{"house|garden|south", "You have a nice house with a south-facing garden!"},
+		{"house|garden|west", "You have a nice house with a west-facing garden!"},
+		{"house|garden|north", "You have a nice house with a north-facing garden!"},
+	}
+	for _, c := range outcomes {
+		housingType, gardenType, houseOrientation = explode3(c[0])
+		assert.NoError(t, setVariationCacheItem(t, c[1], houseOrientationCacheability, housingTypeCacheability))
+	}
+
+	// The overly specific redirect is stored at the base cache ID.
+	assertCacheBackendItem(t, getSortedCacheId(parts), cache.NewCacheRedirect(houseOrientationCacheability), nil)
+
+	// Store a simpler variation: the first redirect now points to the simplest outcome.
+	housingType, gardenType, houseOrientation = "house", "no-garden", ""
+	assert.NoError(t, setVariationCacheItem(t, "You have a nice house", gardenTypeCacheability, housingTypeCacheability))
+	assertCacheBackendItem(t, getSortedCacheId(parts), cache.NewCacheRedirect(gardenTypeCacheability), nil)
+
+	// The previously set outcomes are all inaccessible now.
+	var data string
+	for _, c := range outcomes {
+		housingType, gardenType, houseOrientation = explode3(c[0])
+		data = c[1]
+		assertVariationCacheMiss(t, housingTypeCacheability)
+	}
+
+	// Set one more specific item again (the last outcome, as PHP's loop variables leave it).
+	assert.NoError(t, setVariationCacheItem(t, data, houseOrientationCacheability, housingTypeCacheability))
+
+	// The previously set outcomes are all accessible again.
+	for _, c := range outcomes {
+		housingType, gardenType, houseOrientation = explode3(c[0])
+		assertVariationCacheItem(t, c[1], houseOrientationCacheability, housingTypeCacheability)
+	}
+
+	// The more specific redirect is stored one step after the less specific one.
+	parts = append(parts, "gt.garden")
+	assertCacheBackendItem(t, getSortedCacheId(parts), cache.NewCacheRedirect(houseOrientationCacheability), nil)
 }
 
 // VariationCacheTest_testSplitVariationsSelfHealing ports:
@@ -280,7 +497,44 @@ func VariationCacheTest_testNestedVariationsSelfHealing(t *testing.T, testNested
 //	  $this->assertCacheBackendItem($cache_id_north, new CacheRedirect($north_cacheability));
 //	}
 func VariationCacheTest_testSplitVariationsSelfHealing(t *testing.T) {
-	testkit.TODO(t)
+	// Vary by housing and orientation, but by garden type only for south-facing houses and by
+	// solar panel type only for north-facing ones; only those two variations get cached.
+	housingType, gardenType, solarType = "house", "garden", "solar"
+	initial := contextsOf([]string{"foo"}, "house.type")
+	south := contextsOf([]string{"foo"}, "house.type", "house.orientation", "garden.type")
+	north := contextsOf([]string{"foo"}, "house.type", "house.orientation", "solar.type")
+	common := contextsOf(nil, "house.type", "house.orientation")
+
+	cacheID := getSortedCacheId([]string{"ht.house"})
+	cacheIDNorth := getSortedCacheId([]string{"ht.house", "ho.north"})
+	cacheIDSouth := getSortedCacheId([]string{"ht.house", "ho.south"})
+
+	// Set the first scenario.
+	houseOrientation = "south"
+	assert.NoError(t, setVariationCacheItem(t, "You have a south-facing house with a garden!", south, initial))
+	// The overly specific redirect is stored at the base cache ID.
+	assertCacheBackendItem(t, cacheID, cache.NewCacheRedirect(south), nil)
+
+	// A split variation: the common contexts become the first redirect, the actual ones the
+	// next step.
+	houseOrientation = "north"
+	assert.NoError(t, setVariationCacheItem(t, "You have a north-facing house with solar panels!", north, initial))
+	assertCacheBackendItem(t, cacheID, cache.NewCacheRedirect(common), nil)
+	assertCacheBackendItem(t, cacheIDNorth, cache.NewCacheRedirect(north), nil)
+
+	// The initially set scenario is inaccessible now.
+	houseOrientation = "south"
+	assertVariationCacheMiss(t, initial)
+
+	// Reset the initial scenario; its redirects are accessible.
+	assert.NoError(t, setVariationCacheItem(t, "You have a south-facing house with a garden!", south, initial))
+	assertCacheBackendItem(t, cacheID, cache.NewCacheRedirect(common), nil)
+	assertCacheBackendItem(t, cacheIDSouth, cache.NewCacheRedirect(south), nil)
+
+	// The split scenario's redirects are untouched.
+	houseOrientation = "north"
+	assertCacheBackendItem(t, cacheID, cache.NewCacheRedirect(common), nil)
+	assertCacheBackendItem(t, cacheIDNorth, cache.NewCacheRedirect(north), nil)
 }
 
 // VariationCacheTest_testIncompleteVariationsException ports:
@@ -305,7 +559,17 @@ func VariationCacheTest_testSplitVariationsSelfHealing(t *testing.T) {
 //	  $this->setVariationCacheItem('You have a nice house!', $house_cacheability, $garden_cacheability);
 //	}
 func VariationCacheTest_testIncompleteVariationsException(t *testing.T) {
-	testkit.TODO(t)
+	// Storing with context A, then with context B: there must always be a shared context at
+	// the top level.
+	housingType = "house"
+	house := contextsOf(nil, "house.type")
+	gardenType = "garden"
+	garden := contextsOf(nil, "garden.type")
+
+	assert.NoError(t, setVariationCacheItem(t, "You have a nice garden!", garden, garden))
+	err := setVariationCacheItem(t, "You have a nice house!", house, garden)
+	assert.ErrorIs(t, err, cache.ErrIncompleteVariation)
+	assert.ErrorContains(t, err, "The complete set of cache contexts for a variation cache item must contain all of the initial cache contexts, missing: garden.type.")
 }
 
 // VariationCacheTest_testIncompleteRedirectException ports:
@@ -347,7 +611,18 @@ func VariationCacheTest_testIncompleteVariationsException(t *testing.T) {
 //	  }
 //	}
 func VariationCacheTest_testIncompleteRedirectException(t *testing.T) {
-	testkit.TODO(t)
+	// A redirect at A to 'A,B:foo', then one at A to 'A,B': the contexts leading to a
+	// redirect must be present on it.
+	expectWarning(t, `Trying to overwrite a cache redirect for "your:housing:situation:ht.house" with one that has nothing in common, old one at address "house.type" was pointing to "garden.type:zen", new one points to "garden.type".`)
+	housingType = "house"
+	house := contextsOf(nil, "house.type")
+	gardenType = "1"
+	calculatedGarden := contextsOf(nil, "house.type", "garden.type:zen")
+	assert.NoError(t, setVariationCacheItem(t, "You have a house with zen garden!", calculatedGarden, house))
+
+	gardenType = "baroque garden"
+	garden := contextsOf(nil, "house.type", "garden.type")
+	assert.NoError(t, setVariationCacheItem(t, "You have a house with a baroque garden!", garden, house))
 }
 
 // VariationCacheTest_testIncompatibleRedirectsException ports:
@@ -388,7 +663,17 @@ func VariationCacheTest_testIncompleteRedirectException(t *testing.T) {
 //	  }
 //	}
 func VariationCacheTest_testIncompatibleRedirectsException(t *testing.T) any {
-	testkit.TODO(t)
+	// A redirect stored using context A, then another in the same spot using context B.
+	expectWarning(t, `Trying to overwrite a cache redirect for "your:housing:situation:ht.house" with one that has nothing in common, old one at address "house.type" was pointing to "garden.type", new one points to "house.orientation".`)
+	housingType = "house"
+	house := contextsOf(nil, "house.type")
+	gardenType = "garden"
+	garden := contextsOf(nil, "house.type", "garden.type")
+	houseOrientation = "north"
+	orientation := contextsOf(nil, "house.type", "house.orientation")
+
+	assert.NoError(t, setVariationCacheItem(t, "You have a nice house with a garden!", garden, house))
+	assert.NoError(t, setVariationCacheItem(t, "You have a nice north-facing house!", orientation, house))
 	return nil
 }
 
@@ -436,7 +721,24 @@ func VariationCacheTest_testIncompatibleRedirectsException(t *testing.T) any {
 //	  }
 //	}
 func VariationCacheTest_testIncompatibleChainedRedirectsException(t *testing.T, testIncompatibleRedirectsException any) any {
-	testkit.TODO(t)
+	expectWarning(t, `Trying to overwrite a cache redirect for "your:housing:situation:gt.garden:ht.house" with one that has nothing in common, old one at address "house.type, garden.type" was pointing to "house.orientation", new one points to "solar.type".`)
+	housingType = "house"
+	house := contextsOf(nil, "house.type")
+	gardenType = "no-garden"
+	garden := contextsOf(nil, "house.type", "garden.type")
+
+	// A redirect at ht.house specifying garden.type, which the sets below find fine before
+	// getting to the problematic one.
+	assert.NoError(t, setVariationCacheItem(t, "You have a nice house with no garden!", garden, house))
+
+	gardenType = "garden"
+	houseOrientation = "north"
+	orientation := contextsOf(nil, "house.type", "garden.type", "house.orientation")
+	solarType = "solar"
+	solar := contextsOf(nil, "house.type", "garden.type", "solar.type")
+
+	assert.NoError(t, setVariationCacheItem(t, "You have a nice north-facing house with a garden!", orientation, house))
+	assert.NoError(t, setVariationCacheItem(t, "You have a nice house with solar panels and a garden!", solar, house))
 	return nil
 }
 
@@ -486,5 +788,20 @@ func VariationCacheTest_testIncompatibleChainedRedirectsException(t *testing.T, 
 //	  }
 //	}
 func VariationCacheTest_testIncompatibleChainedRedirectsComplexException(t *testing.T, testIncompatibleChainedRedirectsException any) {
-	testkit.TODO(t)
+	expectWarning(t, `Trying to overwrite a cache redirect for "your:housing:situation:gt.garden:ht.house" with one that has nothing in common, old one at address "house.type, garden.type" was pointing to "house.orientation", new one points to "solar.type".`)
+	housingType = "house"
+	house := contextsOf(nil, "house.type")
+	gardenType = "garden"
+	houseOrientation = "north"
+	orientation := contextsOf(nil, "house.type", "garden.type", "house.orientation")
+	solarType = "solar"
+	solar := contextsOf(nil, "house.type", "garden.type", "solar.type")
+
+	// Nothing primes the redirects, so the first set creates a redirect at ht.house to
+	// house.type, garden.type and solar.type.
+	assert.NoError(t, setVariationCacheItem(t, "You have a nice house with solar panels and a garden!", solar, house))
+	// The second set creates a common redirect at ht.house to garden.type.
+	assert.NoError(t, setVariationCacheItem(t, "You have a nice north-facing house with a garden!", orientation, house))
+	// Now solar.type is set at the address of the house.orientation redirect.
+	assert.NoError(t, setVariationCacheItem(t, "You have a nice house with solar panels and a garden!", solar, house))
 }

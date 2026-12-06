@@ -61,6 +61,17 @@ func RandomMachineName(t testing.TB, length int) string {
 	return name
 }
 
+// RandomString is RandomGeneratorTrait::randomString(), which calls Random::string(): random
+// printable ASCII of length characters (PHP's default is 8).
+func RandomString(t testing.TB, length int) string {
+	t.Helper()
+	s, err := utility.NewRandom().String(length, false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
 // New is a provider value `new Class(args…)` whose arguments gopal-testport evaluated. The
 // test body builds the Go equivalent from Class and Args.
 type New struct {

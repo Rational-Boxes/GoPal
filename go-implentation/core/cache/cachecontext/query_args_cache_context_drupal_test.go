@@ -2,7 +2,7 @@
 // Bodies are translated by hand from the PHP shown above each function; gopal-testport
 // only appends stubs here and never edits existing code.
 
-package context_test
+package cachecontext_test
 
 import (
 	"testing"

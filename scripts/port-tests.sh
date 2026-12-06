@@ -21,6 +21,14 @@ find "$DRUPAL/$SRC" -name '*Test.php' -exec dirname {} \; | sort -u | while read
     pkgdir="$DEST${rel:+/$rel}"
     pkgdir="$(echo "$pkgdir" | tr '[:upper:]' '[:lower:]')"
     name="$(basename "$pkgdir")"
+    # A package must not shadow a standard library package the code base uses everywhere
+    # (Drupal\Core\Cache\Context would be "context"): prefix the parent's name.
+    case "$name" in
+        context|errors|time|sort|strings|bytes|fmt|io|log|errgroup|sync|path|url|http|json|html|template|reflect)
+            parent="$(basename "$(dirname "$pkgdir")")"
+            name="$parent$name"
+            pkgdir="$(dirname "$pkgdir")/$name" ;;
+    esac
     mkdir -p "$pkgdir"
     if ! ls "$pkgdir"/*.go 2>/dev/null | grep -qv '_test.go$'; then
         # core/tests/Drupal/Tests/<Namespace path> holds the tests of Drupal\<Namespace path>.

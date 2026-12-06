@@ -61,7 +61,7 @@ go-implentation/            (repository root; go.work lists the modules below)
   core/                     host-side subsystems (Drupal core/lib equivalents)
     kernel/   site/   settings/   ext/ (extension discovery, install state, dependency graph, plugin loader)
     di/       hook/   event/
-    db/ (builder, dialect/pgsql — sqlite, mysql after R1 —, schema)   mw/ (two-tier middleware framework, built-ins, singlesite)   kv/   state/   cache/   lock/   queue/   flood/   password/
+    db/ (builder, dialect/pgsql — sqlite, mysql after R1 —, schema)   mw/ (two-tier middleware framework, built-ins, singlesite)   kv/   state/   cache/ (+ cachecontext/)   lock/   queue/   flood/   password/
     config/ (storage, schema resolver, typed config, overrides, importer, actions)   recipe/   defaultcontent/
     typeddata/   validation/   entity/ (types, storage, sql mapping, query)   field/ (API + core field types)
     routing/   access/   session/   auth/   csrf/   pathproc/   http/ (middleware, events, error pages)

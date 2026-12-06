@@ -5,10 +5,43 @@
 package cache_test
 
 import (
+	"fmt"
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// mockFactory is a mocked CacheFactoryInterface: get() returns bin and records the bins asked
+// for.
+type mockFactory struct {
+	bin  cache.Backend
+	gets []string
+}
+
+func (f *mockFactory) Get(bin string) (cache.Backend, error) {
+	f.gets = append(f.gets, bin)
+	return f.bin, nil
+}
+
+// containerWith is a ContainerBuilder holding the given factory services.
+func containerWith(services map[string]cache.Factory) cache.FactoryLookup {
+	return func(id string) (cache.Factory, error) {
+		if f, ok := services[id]; ok {
+			return f, nil
+		}
+		return nil, fmt.Errorf("service %q not found", id)
+	}
+}
+
+// assertRenderBin checks that the factory returned the mocked render bin from a single get('render').
+func assertRenderBin(t *testing.T, f *cache.CacheFactory, backendFactory *mockFactory, renderBin cache.Backend) {
+	t.Helper()
+	actual, err := f.Get("render")
+	assert.NoError(t, err)
+	assert.True(t, actual == renderBin, "assertSame($render_bin, $actual_bin)")
+	assert.Equal(t, []string{"render"}, backendFactory.gets, "get('render') once")
+}
 
 // CacheFactoryTest_testCacheFactoryWithDefaultSettings ports:
 //
@@ -32,7 +65,10 @@ import (
 //	  $this->assertSame($render_bin, $actual_bin);
 //	}
 func CacheFactoryTest_testCacheFactoryWithDefaultSettings(t *testing.T) {
-	testkit.TODO(t)
+	renderBin := &cache.MemoryBackend{}
+	builtin := &mockFactory{bin: renderBin}
+	f := &cache.CacheFactory{Lookup: containerWith(map[string]cache.Factory{"cache.backend.database": builtin})}
+	assertRenderBin(t, f, builtin, renderBin)
 }
 
 // CacheFactoryTest_testCacheFactoryWithCustomizedDefaultBackend ports:
@@ -61,7 +97,13 @@ func CacheFactoryTest_testCacheFactoryWithDefaultSettings(t *testing.T) {
 //	  $this->assertSame($render_bin, $actual_bin);
 //	}
 func CacheFactoryTest_testCacheFactoryWithCustomizedDefaultBackend(t *testing.T) {
-	testkit.TODO(t)
+	renderBin := &cache.MemoryBackend{}
+	custom := &mockFactory{bin: renderBin}
+	f := &cache.CacheFactory{
+		Settings: cache.Settings{Default: "cache.backend.custom"},
+		Lookup:   containerWith(map[string]cache.Factory{"cache.backend.custom": custom}),
+	}
+	assertRenderBin(t, f, custom, renderBin)
 }
 
 // CacheFactoryTest_testCacheFactoryWithDefaultBinBackend ports:
@@ -96,7 +138,15 @@ func CacheFactoryTest_testCacheFactoryWithCustomizedDefaultBackend(t *testing.T)
 //	  $this->assertSame($render_bin, $actual_bin);
 //	}
 func CacheFactoryTest_testCacheFactoryWithDefaultBinBackend(t *testing.T) {
-	testkit.TODO(t)
+	// The default bin backends are used before the configured default.
+	renderBin := &cache.MemoryBackend{}
+	custom := &mockFactory{bin: renderBin}
+	f := &cache.CacheFactory{
+		Settings:           cache.Settings{Default: "cache.backend.unused"},
+		DefaultBinBackends: map[string]string{"render": "cache.backend.custom"},
+		Lookup:             containerWith(map[string]cache.Factory{"cache.backend.custom": custom}),
+	}
+	assertRenderBin(t, f, custom, renderBin)
 }
 
 // CacheFactoryTest_testCacheFactoryWithSpecifiedPerBinBackend ports:
@@ -135,5 +185,16 @@ func CacheFactoryTest_testCacheFactoryWithDefaultBinBackend(t *testing.T) {
 //	  $this->assertSame($render_bin, $actual_bin);
 //	}
 func CacheFactoryTest_testCacheFactoryWithSpecifiedPerBinBackend(t *testing.T) {
-	testkit.TODO(t)
+	// The per-bin configuration is used before the configured default and per-bin defaults.
+	renderBin := &cache.MemoryBackend{}
+	custom := &mockFactory{bin: renderBin}
+	f := &cache.CacheFactory{
+		Settings: cache.Settings{
+			Default: "cache.backend.unused",
+			Bins:    map[string]string{"render": "cache.backend.custom"},
+		},
+		DefaultBinBackends: map[string]string{"render": "cache.backend.unused"},
+		Lookup:             containerWith(map[string]cache.Factory{"cache.backend.custom": custom}),
+	}
+	assertRenderBin(t, f, custom, renderBin)
 }

@@ -198,6 +198,12 @@ func (c *Collector) updateCache(ctx context.Context, useLock bool) error {
 	return nil
 }
 
+// UpdateCache is updateCache(): writes the persisted keys back to the cache item now.
+// useLock false skips the lock (the caller holds it).
+func (c *Collector) UpdateCache(ctx context.Context, useLock bool) error {
+	return c.updateCache(ctx, useLock)
+}
+
 // Reset is reset(): drops the collected data; the cache is read again on next use.
 func (c *Collector) Reset() {
 	c.storage = map[string]any{}
