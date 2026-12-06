@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	gcli "github.com/Rational-Boxes/GoPal/go-implentation/core/twig/cli"
 	zcli "github.com/twigphp/twig/cli"
 	"github.com/tyler-sommer/stick"
 	sticktwig "github.com/tyler-sommer/stick/twig"
@@ -146,7 +148,24 @@ type zahgonEngine struct{}
 
 func (zahgonEngine) Name() string { return "Zahgon/Twig be8427e" }
 
+// gopalEngine is Gopal's fork of Zahgon/Twig (core/twig), measured the same way.
+type gopalEngine struct{}
+
+func (gopalEngine) Name() string { return "Gopal core/twig" }
+
+func (gopalEngine) Render(tpls []NamedTemplate, dataJSON string, cfg Config) (string, error) {
+	return cliRender(gcli.Run, tpls, dataJSON, cfg)
+}
+
+func (gopalEngine) Parse(name, src string) error { return cliParse(gopalEngine{}, src) }
+
 func (z zahgonEngine) Render(tpls []NamedTemplate, dataJSON string, cfg Config) (string, error) {
+	return cliRender(zcli.Run, tpls, dataJSON, cfg)
+}
+
+type cliRun func(args []string, stdin io.Reader, stdout, stderr io.Writer) int
+
+func cliRender(run cliRun, tpls []NamedTemplate, dataJSON string, cfg Config) (string, error) {
 	return withTimeout(func() (string, error) {
 		dir, err := os.MkdirTemp("", "zt-")
 		if err != nil {
@@ -182,7 +201,7 @@ func (z zahgonEngine) Render(tpls []NamedTemplate, dataJSON string, cfg Config) 
 		}
 		args = append(args, root, "index.twig", ctxFile)
 		var out, errb bytes.Buffer
-		if code := zcli.Run(args, strings.NewReader(""), &out, &errb); code != 0 {
+		if code := run(args, strings.NewReader(""), &out, &errb); code != 0 {
 			return out.String(), fmt.Errorf("%s", strings.TrimSpace(errb.String()))
 		}
 		return out.String(), nil
@@ -191,7 +210,9 @@ func (z zahgonEngine) Render(tpls []NamedTemplate, dataJSON string, cfg Config) 
 
 // Parse renders with an empty, non-strict context; Twig compiles the whole template first, so
 // exit status 2 (SyntaxError) is a parse-level failure and anything else is not.
-func (z zahgonEngine) Parse(name, src string) error {
+func (z zahgonEngine) Parse(name, src string) error { return cliParse(z, src) }
+
+func cliParse(z Engine, src string) error {
 	_, err := z.Render([]NamedTemplate{{"index.twig", src}}, "{}", Config{Autoescape: "html"})
 	if err != nil && strings.HasPrefix(shortClass(err.Error()), "SyntaxError:") {
 		return err

@@ -32,12 +32,12 @@ func main() {
 	out := flag.String("out", "results.json", "write per-case results here")
 	isWorker := flag.Bool("worker", false, "internal: render one job from stdin")
 	flag.Parse()
-	registerEngines([]Engine{stickEngine{}, zahgonEngine{}})
+	registerEngines([]Engine{stickEngine{}, zahgonEngine{}, gopalEngine{}})
 	if *isWorker {
 		worker()
 		return
 	}
-	engines := []Engine{isolated{stickEngine{}.Name()}, isolated{zahgonEngine{}.Name()}}
+	engines := []Engine{isolated{stickEngine{}.Name()}, isolated{zahgonEngine{}.Name()}, isolated{gopalEngine{}.Name()}}
 	var all []result
 	if *fixtures != "" {
 		all = append(all, runFixtures(*fixtures, engines)...)

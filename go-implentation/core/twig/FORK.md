@@ -1,0 +1,25 @@
+# Gopal's fork of Zahgon/Twig
+
+- **Upstream:** https://github.com/Zahgon/Twig, commit `be8427e54f91` (pseudo-version `v0.0.0-20261023063000-be8427e54f91`; its `go.mod` declares `module github.com/twigphp/twig`). BSD-3 licence, kept in `LICENSE`.
+- **Copied:** the root package, `internal/php` (here `php`, made public), `cli` and the test data. Not copied: `cmd/`, `extra/`, `tests/`, `doc/`.
+- **Why a fork:** decision 5 in `project-memory.db`; measurements in `spikes/twig/RESULTS.md`.
+- **Provenance review:** still owed before release (decision 5).
+
+## Tracking changes
+
+Every change to this directory gets an entry below, with one of two classes:
+
+- **upstreamable:** a generic improvement or fix that is worth proposing upstream as-is.
+- **gopal-only:** an adaptation to Gopal (value model, import paths) that upstream would not take.
+
+Keep upstreamable changes in separate hunks from gopal-only ones where possible, so a proposal can be cut cleanly.
+
+`scripts/twig-upstream-diff.sh` (repository root) writes the whole fork as a patch against the upstream commit, with import paths mapped back to upstream's, to `core/twig/.upstream/fork.patch` (git-ignored). Use it to prepare proposals and to rebase onto a newer upstream commit. `spikes/twig/run-spike.sh` measures the fork ("Gopal core/twig") against Twig's own fixtures next to upstream; the fork must not regress (baseline at the fork point: 262/290 output fixtures, 85/88 exceptions, 69 exact; identical case by case to upstream).
+
+## Changes
+
+| # | Date | Class | Files | Change |
+|---|---|---|---|---|
+| 1 | 2026-12-06 | gopal-only | all | Import paths moved to `github.com/Rational-Boxes/GoPal/go-implentation/core/twig`; `internal/php` became the public package `php`, so Gopal's Drupal extension can use the value types. |
+| 2 | 2026-12-06 | upstreamable | `php/php_test.go` | `TestPHPCases` replays recorded PHP results with a fixed "now" (the recording day, 2026-10-25). Upstream passed `time.Now()`, so the two `date("1.5")` vectors (relative times) failed on any later day. |
+| 3 | 2026-12-06 | gopal-only | `php/array.go`, callers | `php.Array` is an alias of Gopal's `phparray.Array`, giving one PHP value model across Gopal. The methods phparray lacks became functions: `php.Each`, `php.First`, `php.Last`, `php.ShallowCopy` (the old shallow `Copy`; phparray's `Copy` is deep). Behaviour difference: after a negative integer key the next index follows PHP 8.3+ (upstream followed PHP < 8.3). Fixture results unchanged, case by case. |
