@@ -1,0 +1,131 @@
+{
+ "themes": {
+  "a": {
+   "name": "Theme A",
+   "dependencies": [
+    "mod"
+   ]
+  },
+  "b": {
+   "name": "Theme B",
+   "dependencies": [
+    "drupal:mod (>=1.0)",
+    "other"
+   ]
+  },
+  "c": {
+   "name": "",
+   "dependencies": [
+    "mod"
+   ]
+  },
+  "d": {
+   "name": "0",
+   "dependencies": [
+    "mod"
+   ]
+  },
+  "e": {
+   "name": "Theme E",
+   "dependencies": [
+    "module"
+   ]
+  },
+  "f": {
+   "name": "Theme F",
+   "dependencies": [
+    "x:mod"
+   ]
+  },
+  "g": {
+   "name": "Theme G",
+   "dependencies": []
+  },
+  "h": {
+   "name": "Theme <H>",
+   "dependencies": [
+    "mod"
+   ]
+  }
+ },
+ "modules": {
+  "mod": {
+   "name": "The Mod",
+   "required": true
+  },
+  "other": {
+   "name": "Other",
+   "required": 0
+  },
+  "module": {
+   "name": "M",
+   "required": "1"
+  }
+ },
+ "checks": [
+  "mod",
+  "other",
+  "module",
+  "none"
+ ],
+ "after_import": [
+  [
+   "a",
+   "h"
+  ],
+  [
+   "b"
+  ],
+  [],
+  [
+   "c",
+   "d",
+   "e"
+  ]
+ ],
+ "result": {
+  "validate": [
+   {
+    "module": "mod",
+    "required": [
+     "The The Mod module is required"
+    ],
+    "themes": [
+     "Required by the themes: Theme A, Theme B, Theme F, Theme &lt;H&gt;"
+    ]
+   },
+   {
+    "module": "other",
+    "required": [],
+    "themes": [
+     "Required by the theme: Theme B"
+    ]
+   },
+   {
+    "module": "module",
+    "required": [
+     "The M module is required"
+    ],
+    "themes": [
+     "Required by the theme: Theme E"
+    ]
+   },
+   {
+    "module": "none",
+    "required": [],
+    "themes": []
+   }
+  ],
+  "import": [
+   [
+    "Required by the themes: Theme A, Theme &lt;H&gt;"
+   ],
+   [
+    "Required by the theme: Theme B"
+   ],
+   [],
+   []
+  ]
+ },
+ "source": "Drupal 11.4.14 RequiredModuleUninstallValidator and ModuleRequiredByThemesUninstallValidator on PHP 8.4.28, with module lists returning this info, the reference site's string_translation, and a MemoryStorage whose core.extension theme list is each after_import set (validateConfigImport for module mod). Reasons cast to strings."
+}

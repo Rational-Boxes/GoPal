@@ -31,6 +31,9 @@ func (h *PoHeader) ParsePluralForms(pluralForms string) (PluralForms, error) {
 // String is __toString(): the header as the first PO entry.
 func (h *PoHeader) String() string { return "" }
 
+// Delimiter is PoItem::DELIMITER: it joins the singular and plural forms in one string.
+const Delimiter = "\x03"
+
 // PoItem is Drupal\Component\Gettext\PoItem. Source and Translation hold one string, or the
 // singular and plural forms when Plural is set (PHP uses a string or an array).
 type PoItem struct {

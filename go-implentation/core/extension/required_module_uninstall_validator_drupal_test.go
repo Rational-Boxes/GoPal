@@ -7,8 +7,39 @@ package extension_test
 import (
 	"testing"
 
+	"context"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/render"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/extension"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/translationstub"
 )
+
+// requiredValidator is RequiredModuleUninstallValidatorTest's mocked validator: only
+// getModuleInfoByModule() is replaced, and its calls are counted.
+var requiredValidator struct {
+	v     *extension.RequiredModuleUninstallValidator
+	calls int
+}
+
+// mockModuleInfo makes getModuleInfoByModule() return info.
+func mockModuleInfo(info *phparray.Array) {
+	requiredValidator.v.ModuleInfo = func(context.Context, string) (*phparray.Array, error) {
+		requiredValidator.calls++
+		return info, nil
+	}
+}
+
+// markupStrings casts each reason to a string.
+func markupStrings(reasons []render.Markup) []string {
+	out := []string{}
+	for _, r := range reasons {
+		out = append(out, r.String())
+	}
+	return out
+}
 
 // RequiredModuleUninstallValidatorTest_setUp ports:
 //
@@ -21,7 +52,10 @@ import (
 //	  $this->uninstallValidator->setStringTranslation($this->getStringTranslationStub());
 //	}
 func RequiredModuleUninstallValidatorTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	// disableOriginalConstructor(): no module list; setStringTranslation() with the stub.
+	requiredValidator.v = extension.NewRequiredModuleUninstallValidator(nil, nil)
+	requiredValidator.v.SetStringTranslation(translationstub.New())
+	requiredValidator.calls = 0
 }
 
 // RequiredModuleUninstallValidatorTest_testValidateNoModule ports:
@@ -37,7 +71,12 @@ func RequiredModuleUninstallValidatorTest_setUp(t *testing.T) {
 //	  $this->assertSame($expected, $reasons);
 //	}
 func RequiredModuleUninstallValidatorTest_testValidateNoModule(t *testing.T) {
-	testkit.TODO(t)
+	mockModuleInfo(phparray.New())
+	module := testkit.RandomMachineName(t, 8)
+	reasons, err := requiredValidator.v.Validate(context.Background(), module)
+	assert.NoError(t, err)
+	assert.Equal(t, []string{}, markupStrings(reasons))
+	assert.Same(t, 1, requiredValidator.calls)
 }
 
 // RequiredModuleUninstallValidatorTest_testValidateNotRequired ports:
@@ -54,7 +93,12 @@ func RequiredModuleUninstallValidatorTest_testValidateNoModule(t *testing.T) {
 //	  $this->assertSame($expected, $reasons);
 //	}
 func RequiredModuleUninstallValidatorTest_testValidateNotRequired(t *testing.T) {
-	testkit.TODO(t)
+	module := testkit.RandomMachineName(t, 8)
+	mockModuleInfo(phparray.Of("required", false, "name", module))
+	reasons, err := requiredValidator.v.Validate(context.Background(), module)
+	assert.NoError(t, err)
+	assert.Equal(t, []string{}, markupStrings(reasons))
+	assert.Same(t, 1, requiredValidator.calls)
 }
 
 // RequiredModuleUninstallValidatorTest_testValidateRequired ports:
@@ -71,5 +115,10 @@ func RequiredModuleUninstallValidatorTest_testValidateNotRequired(t *testing.T) 
 //	  $this->assertEquals($expected, $reasons);
 //	}
 func RequiredModuleUninstallValidatorTest_testValidateRequired(t *testing.T) {
-	testkit.TODO(t)
+	module := testkit.RandomMachineName(t, 8)
+	mockModuleInfo(phparray.Of("required", true, "name", module))
+	reasons, err := requiredValidator.v.Validate(context.Background(), module)
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"The " + module + " module is required"}, markupStrings(reasons))
+	assert.Same(t, 1, requiredValidator.calls)
 }

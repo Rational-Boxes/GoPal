@@ -107,8 +107,8 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestGenericTestEx
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestInfoParserUnitTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestModuleHandlerTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestModuleInfoTest: ported_failing
-github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestModuleRequiredByThemesUninstallValidatorTest: ported_failing
-github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestRequiredModuleUninstallValidatorTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestModuleRequiredByThemesUninstallValidatorTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestRequiredModuleUninstallValidatorTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestThemeExtensionListTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestThemeHandlerTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension/requirement.TestRequirementSeverityTest: passing
@@ -119,3 +119,8 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/password.TestPhpPasswordTes
 github.com/Rational-Boxes/GoPal/go-implentation/core/queue.TestQueueExceptionsTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/site.TestSettingsTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/state.TestStateTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestByteSizeMarkupTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestPluralTranslatableMarkupTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestStringTranslationTraitTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestTranslatableMarkupTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestTranslationManagerTest: passing

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 )
 
@@ -46,18 +47,25 @@ func NewFormattableMarkup(str string, args Args) *FormattableMarkup {
 // Placeholders are handled in sorted order (Go maps have none); PHP handles them in array
 // order. Only the warnings' order can differ: every warning is returned, joined.
 func (m *FormattableMarkup) Format() (string, error) {
-	if len(m.args) == 0 {
-		return m.str, nil
+	return PlaceholderFormat(m.str, m.args, m.AllowedProtocols)
+}
+
+// PlaceholderFormat is placeholderFormat($string, $args), for markup types that format
+// another string (TranslatableMarkup formats its translation). allowedProtocols is what
+// ":" placeholders keep; nil means utility.DefaultAllowedProtocols.
+func PlaceholderFormat(str string, args Args, allowedProtocols []string) (string, error) {
+	if len(args) == 0 {
+		return str, nil
 	}
-	keys := make([]string, 0, len(m.args))
-	for k := range m.args {
+	keys := make([]string, 0, len(args))
+	for k := range args {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
 	replace := make(map[string]string, len(keys))
 	var warnings []error
 	for _, k := range keys {
-		v := m.args[k]
+		v := args[k]
 		var first byte
 		if k != "" {
 			first = k[0]
@@ -66,16 +74,16 @@ func (m *FormattableMarkup) Format() (string, error) {
 		case '@':
 			replace[k] = placeholderEscape(v)
 		case ':':
-			replace[k] = utility.Escape(utility.StripDangerousProtocols(stringOf(v), m.AllowedProtocols))
+			replace[k] = utility.Escape(utility.StripDangerousProtocols(stringOf(v), allowedProtocols))
 		case '%':
 			replace[k] = `<em class="placeholder">` + placeholderEscape(v) + `</em>`
 		default:
 			if !isAlnum(first) {
-				warnings = append(warnings, fmt.Errorf(`Placeholders must begin with one of the following "@", ":" or "%%", invalid placeholder (%s) with string: "%s"`, k, m.str))
+				warnings = append(warnings, fmt.Errorf(`Placeholders must begin with one of the following "@", ":" or "%%", invalid placeholder (%s) with string: "%s"`, k, str))
 			}
 		}
 	}
-	return strtr(m.str, replace), errors.Join(warnings...)
+	return strtr(str, replace), errors.Join(warnings...)
 }
 
 // placeholderEscape is placeholderEscape(): Markup is kept, anything else escaped.
@@ -102,6 +110,8 @@ func stringOf(v any) string {
 		return strconv.Itoa(x)
 	case int64:
 		return strconv.FormatInt(x, 10)
+	case float64:
+		return phparray.FloatString(x)
 	case fmt.Stringer:
 		return x.String()
 	}

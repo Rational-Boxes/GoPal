@@ -7,8 +7,52 @@ package extension_test
 import (
 	"testing"
 
+	"context"
+	"os"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/extension"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/translationstub"
 )
+
+// prophesizedModules is the prophecy ModuleExtensionList: get() returns an object whose
+// info holds the configured name.
+type prophesizedModules map[string]string
+
+func (p prophesizedModules) Exists(_ context.Context, name string) (bool, error) {
+	_, ok := p[name]
+	return ok, nil
+}
+
+func (p prophesizedModules) Get(_ context.Context, name string) (*extension.Extension, error) {
+	e := extension.NewExtension(os.DirFS("."), "module", "modules/"+name+"/"+name+".info.yml", "")
+	e.Info = phparray.Of("name", p[name])
+	return e, nil
+}
+
+// prophesizedThemes is the prophecy ThemeExtensionList: getAllInstalledInfo() returns info.
+type prophesizedThemes struct{ info *phparray.Array }
+
+func (p *prophesizedThemes) AllInstalledInfo(context.Context) (*phparray.Array, error) {
+	return p.info, nil
+}
+
+var themesValidator struct {
+	v       *extension.ModuleRequiredByThemesUninstallValidator
+	modules prophesizedModules
+	themes  *prophesizedThemes
+}
+
+// themeInfo is a theme's info: name and dependencies.
+func themeInfo(name string, deps ...any) *phparray.Array {
+	return phparray.Of("name", name, "dependencies", phparray.List(deps...))
+}
+
+func baseThemes() *phparray.Array {
+	return phparray.Of("stark", themeInfo("Stark"), "claro", themeInfo("Claro"))
+}
 
 // ModuleRequiredByThemesUninstallValidatorTest_setUp ports:
 //
@@ -19,7 +63,9 @@ import (
 //	  $this->moduleRequiredByThemeUninstallValidator = new ModuleRequiredByThemesUninstallValidator($this->getStringTranslationStub(), $this->moduleExtensionList->reveal(), $this->themeExtensionList->reveal());
 //	}
 func ModuleRequiredByThemesUninstallValidatorTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	themesValidator.modules = prophesizedModules{}
+	themesValidator.themes = &prophesizedThemes{}
+	themesValidator.v = extension.NewModuleRequiredByThemesUninstallValidator(translationstub.New(), themesValidator.modules, themesValidator.themes)
 }
 
 // ModuleRequiredByThemesUninstallValidatorTest_testValidateNoThemeDependency ports:
@@ -42,7 +88,11 @@ func ModuleRequiredByThemesUninstallValidatorTest_setUp(t *testing.T) {
 //	  $this->assertSame($expected, $reasons);
 //	}
 func ModuleRequiredByThemesUninstallValidatorTest_testValidateNoThemeDependency(t *testing.T) {
-	testkit.TODO(t)
+	themesValidator.themes.info = baseThemes()
+	module := testkit.RandomMachineName(t, 8)
+	reasons, err := themesValidator.v.Validate(context.Background(), module)
+	assert.NoError(t, err)
+	assert.Equal(t, []string{}, markupStrings(reasons))
 }
 
 // ModuleRequiredByThemesUninstallValidatorTest_testValidateOneThemeDependency ports:
@@ -83,7 +133,14 @@ func ModuleRequiredByThemesUninstallValidatorTest_testValidateNoThemeDependency(
 //	  $this->assertEquals($expected, $reasons);
 //	}
 func ModuleRequiredByThemesUninstallValidatorTest_testValidateOneThemeDependency(t *testing.T) {
-	testkit.TODO(t)
+	module, themeName := "single_module", "One Theme"
+	info := baseThemes()
+	info.Set("one_theme", themeInfo(themeName, module))
+	themesValidator.themes.info = info
+	themesValidator.modules[module] = "Single Module"
+	reasons, err := themesValidator.v.Validate(context.Background(), module)
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"Required by the theme: " + themeName}, markupStrings(reasons))
 }
 
 // ModuleRequiredByThemesUninstallValidatorTest_testValidateTwoThemeDependencies ports:
@@ -132,7 +189,15 @@ func ModuleRequiredByThemesUninstallValidatorTest_testValidateOneThemeDependency
 //	  $this->assertEquals($expected, $reasons);
 //	}
 func ModuleRequiredByThemesUninstallValidatorTest_testValidateTwoThemeDependencies(t *testing.T) {
-	testkit.TODO(t)
+	module := "popular_module"
+	info := baseThemes()
+	info.Set("first_theme", themeInfo("First Theme", module))
+	info.Set("second_theme", themeInfo("Second Theme", module))
+	themesValidator.themes.info = info
+	themesValidator.modules[module] = "Popular Module"
+	reasons, err := themesValidator.v.Validate(context.Background(), module)
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"Required by the themes: First Theme, Second Theme"}, markupStrings(reasons))
 }
 
 // ModuleRequiredByThemesUninstallValidatorTest_testValidateOneThemeDependencyWithProjectPrefix ports:
@@ -167,5 +232,12 @@ func ModuleRequiredByThemesUninstallValidatorTest_testValidateTwoThemeDependenci
 //	  $this->assertEquals(["Required by the theme: $theme_name"], $reasons);
 //	}
 func ModuleRequiredByThemesUninstallValidatorTest_testValidateOneThemeDependencyWithProjectPrefix(t *testing.T) {
-	testkit.TODO(t)
+	module, themeName := "single_module", "One Theme"
+	info := baseThemes()
+	info.Set("one_theme", themeInfo(themeName, "drupal:"+module))
+	themesValidator.themes.info = info
+	themesValidator.modules[module] = "Single Module"
+	reasons, err := themesValidator.v.Validate(context.Background(), module)
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"Required by the theme: " + themeName}, markupStrings(reasons))
 }
