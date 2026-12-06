@@ -32,8 +32,12 @@ jobs:
         run: |
           go vet ./... ./spikes/plugin-abi/... ./spikes/twig/...
           go vet -composites=false ./spikes/jsonapi/...   # ordered {key, value} document literals
-      - name: test
-        run: go test ./... ./spikes/plugin-abi/... ./spikes/jsonapi/... ./spikes/twig/...
+      - name: test (spikes)
+        run: go test ./spikes/plugin-abi/... ./spikes/jsonapi/... ./spikes/twig/...
+      # Ported Drupal tests start red. The gate fails on regressions, on red tests that turn
+      # green without being recorded, and on any ordinary Go test failure (doc 12 §4 step 7).
+      - name: test gate (main module)
+        run: go run ./cmd/gopal-testgate check -expect testkit/expect.yaml ./...
       - name: Spike A (stdlib plugins)
         run: spikes/plugin-abi/run-spike.sh
       - name: Spike B (Twig fixtures)

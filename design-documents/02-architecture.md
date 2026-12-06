@@ -52,7 +52,11 @@ go-implentation/            (repository root; go.work lists the modules below)
   go.work                   this module + spikes/*
   cmd/gopal/                host binary: serve, install, cr, config:import|export, recipe, cron, queue:run, migrate:drupal, user:login, module:build
   cmd/gopal-build/          builds host + plugins with an identical toolchain and flags, stamps ABI fingerprints (doc 03 §5)
+  cmd/gopal-testport/       PHPUnit class → Go test skeleton generator (doc 12 §4.1)
+  cmd/gopal-testgate/       CI gate over ported tests and testkit/expect.yaml (doc 12 §4)
   sdk/                      THE module contract: interfaces + registration API (doc 03). Stable, semver'd.
+  component/                Drupal\Component equivalents: utility/ (Html, Xss, UrlHelper, …), render/, gettext/, graph/, diff/, … — no dependency on core/
+  testkit/                  test harness for ported Drupal tests (+ assert/, expect.yaml) — doc 12 §3
   core/                     host-side subsystems (Drupal core/lib equivalents)
     kernel/   site/   settings/   ext/ (extension discovery, install state, dependency graph, plugin loader)
     di/       hook/   event/
@@ -61,7 +65,7 @@ go-implentation/            (repository root; go.work lists the modules below)
     typeddata/   validation/   entity/ (types, storage, sql mapping, query)   field/ (API + core field types)
     routing/   access/   session/   auth/   csrf/   pathproc/   http/ (middleware, events, error pages)
     render/ (Element, renderer, placeholders, bubbling)   theme/ (registry, negotiation, preprocess)
-    twig/ (engine — fork of stick) + twig/drupal (Drupal extensions)   asset/   form/   ajax/   htmx/
+    twig/ (engine — fork of Zahgon/Twig, proposed after Spike B) + twig/drupal (Drupal extensions)   asset/   form/   ajax/   htmx/
     menu/   block/ (plugin API)   layout/   plugin/ (generic plugin-manager helpers)   mail/   logger/
     i18n/ (t(), plural, translation lookup)   file/ (stream wrappers, FileSystem)   image/ (toolkit)
     cron/   batch/   install/   update/

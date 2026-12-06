@@ -34,6 +34,24 @@ Each stage has exit criteria. Durations are deliberately not estimated yet. Stag
 
 **Exit:** doc 12 §5 criteria. An expected-failure list exists, and the "red → green" dashboard comes from `drupal_tests.status`.
 
+**Status on 2026-12-05 (Stage 1 started):**
+- **Done:**
+  - the unit-test layer of `testkit` (cases, args, `assert`);
+  - `gopal-testport` and `gopal-testgate`, and the expected-failure list `testkit/expect.yaml`, gated in CI;
+  - group 1, Component: 73 classes and 485 test methods generated, 17 classes skipped by triage;
+  - `HtmlTest` translated, with its API skeleton (`component/utility`).
+- **Next:**
+  - translate the remaining 451 Component stubs and 18 hand-written providers;
+  - generate group 2, the core foundations. That needs `testkit.Kernel` on PostgreSQL;
+  - the format corpus test.
+- **Not built yet:**
+  - the `testkit` Kernel and Site layers;
+  - the §4.1 mechanical rewrite table;
+  - mapping `$modules` to `testkit.Modules(...)`;
+  - recognising the PHP 8.4 syntax in the 4 test files the parser rejects.
+
+  The parser handles PHP 8.1; it parses 4,445 of 4,449 core test files.
+
 ### Stage 2: Kernel foundations
 
 `core/db` (**PostgreSQL only** until R1), kv/state/lock/queue/flood, cache (tags, contexts, VariationCache), config (storage, schema, overrides, YAML emitter), extension discovery and the **plugin loader** (doc 03), DI, hooks, events, routing, sessions, auth, access, CSRF, passwords, logger and cron. Also the **two-tier pluggable middleware framework**, with its built-in server-tier middleware and the `singlesite` resolver (doc 13).

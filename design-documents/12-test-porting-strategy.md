@@ -111,6 +111,39 @@ Each Drupal base class gets a Go equivalent. All of them run in static-link mode
 - **Deterministic and idempotent:** rerunning it never overwrites hand-edited bodies (marker comments).
 - An AI-assisted pass can then translate bodies in bulk. **Every translated test is reviewed by a person** before it counts as ported.
 
+### 4.2 Status and conventions (Stage 1, 2026-12-05)
+
+`gopal-testport` and `gopal-testgate` exist (`go-implentation/cmd/`), with `scripts/port-tests.sh <drupal test dir> <go dir>` as the driver. Group 1, Component, is generated:
+- **Covered:** 73 classes, 485 test methods and 1,003 data sets, all `ported_failing`.
+- **Not generated:** 17 classes triaged `skip`. These are Doctrine annotations, `ProxyBuilder`, `PhpStorage` and `ClassFinder`.
+
+`HtmlTest` is the worked example of a translated class. The mechanical rewrite table in §4.1 is not built yet; bodies are translated by hand or with AI assistance.
+
+**What the generator does:**
+- **Two files per class.**
+  - `<name>_drupal_gen_test.go` is always regenerated. It holds one `TestXxxTest` with one subtest per PHP method and one sub-subtest per data set, named as PHPUnit names it (the key, or `#n`).
+  - `<name>_drupal_test.go` holds the hand-written bodies, each under its PHP source in a comment. The tool only appends stubs to it. A stub fails with `testkit.TODO(t)`, and a provider that is not translated returns `nil`, which also fails.
+- **Data providers.** Literal providers become `[]testkit.Case` (values: `string`, `int64`, `float64`, `bool`, `nil`, `testkit.List`, `testkit.Map`).
+  - Values the tool cannot evaluate stay as `testkit.PHP{Source}`.
+  - Providers with logic become `<Class>_<provider>_manual()` in the hand file.
+  - String keys in a data set map to parameter names, as PHP's named-argument spread does.
+- **Inheritance.** `extends` is followed into the Drupal tree (PSR-4 rules). Inherited tests, providers and `setUp` are ported once per declaring class, as `<DeclaringClass>_<method>`. Their bodies get the concrete class from `testkit.Class(t)`.
+  - Abstract classes are not generated.
+  - A class that ends up with no tests fails, so it can never pass vacuously. The gate caught four such classes on the first run.
+- **Triage.** Classes with `disposition='skip'` are not generated.
+
+**Translation rules.** These come out of `HtmlTest`:
+1. **API.** Add any missing API to the implementation package as a **stub that returns zero values**. Do not panic: a panic aborts every other test in the package binary. The test then fails on its assertion, and that is the `ported_failing` state.
+2. **PHP static state becomes per-request Go state** (for example `Html::$seenIds` → `utility.HTMLIDs`). When a PHP test relies on static state surviving between data sets, the test file holds one shared value.
+3. **`adapt` changes.** Mark them with an `// adapt:` comment, and set `disposition='adapt'` with a note:
+   - PHP-only argument kinds (a `MarkupInterface` object becomes `String()`);
+   - PHP classes (`\DOMDocument` becomes an `x/net/html` node);
+   - exception classes (`\AssertionError` becomes the `ErrAssertion` sentinel, checked with `errors.Is`).
+4. **Assertions and literals.** `assertSame` becomes `assert.Same`, which checks the type and the value. `assertEquals` becomes `assert.Equal`. Expected values stay literally as Drupal wrote them.
+5. **Review.** Every translated class needs a person's review before it counts. Record that in `drupal_tests.notes`.
+
+**Gate:** `gopal-testgate check ./...` runs in CI in place of `go test` for the main module. `gopal-testgate check -db ../project-memory.db -record` records classes that have turned green and rewrites `testkit/expect.yaml`. Untested so far: no class has turned green yet.
+
 ## 5. Order of porting
 
 This follows the dependency order of the implementation, so tests for foundations exist before the code above them is written:

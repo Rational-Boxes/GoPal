@@ -55,3 +55,4 @@ Thumbs.db
 
 # --- Spike build outputs ---
 /go-implentation/spikes/*/out/
+/go-implentation/.bin/
