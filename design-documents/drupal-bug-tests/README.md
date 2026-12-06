@@ -1,0 +1,33 @@
+# Failing tests for the bugs in `../drupal-bug-log.md`
+
+Each file sits at the path it would have in a patch against its project:
+
+- `core/…` for Drupal 11.x
+- `php-src/…` for PHP
+
+Every test fails on Drupal 11.4.14 / PHP 8.4.28. A fixed version should make it pass. Each test also includes a case that already passes, to show that the failure is specific to the bug.
+
+| Bug | Test | Fails with |
+| --- | --- | --- |
+| 1. SQLSTATE `23P01` → TypeError | `core/tests/Drupal/Tests/Core/Database/ExceptionHandlerSqlStateTest.php` (unit) | `TypeError: Exception::__construct(): Argument #2 ($code) must be of type int, string given` (the `23P01` case only) |
+| 1. (same, real constraint) | `core/modules/pgsql/tests/src/Kernel/pgsql/ExclusionConstraintViolationTest.php` (kernel, pgsql) | the same TypeError instead of `IntegrityConstraintViolationException` |
+| 2. `lastInsertId()` message | `core/tests/Drupal/Tests/Core/Database/ConnectionLastInsertIdTest.php` (unit) | message `' for sequence '` / `' for sequence node_nid_seq'` |
+| 3. PDO pgsql `--` comment and `\r` | `php-src/ext/pdo_pgsql/tests/emulated_prepares_comment_cr.phpt` | `SQLSTATE[42601]: Syntax error … LINE 2: , :x AS b` (the `"\r"` case only) |
+| 4. `changeField()` to serial with a rename | `core/modules/pgsql/tests/src/Kernel/pgsql/ChangeFieldToSerialWithRenameTest.php` (kernel, pgsql) | `SQLSTATE[42703] … column "new_id" … does not exist: CREATE SEQUENCE … OWNED BY …"new_id"`; the no-rename case passes |
+
+## Running them on the reference site
+
+The `drupal` container sets `SIMPLETEST_DB=pgsql://drupal:drupal@db:5432/drupal_test`, so kernel tests use a separate database. Copy a test into the Drupal tree, run it, then delete it:
+
+```sh
+cd reference-env
+docker compose cp ../design-documents/drupal-bug-tests/core/tests/Drupal/Tests/Core/Database/ConnectionLastInsertIdTest.php \
+  drupal:/opt/drupal/web/core/tests/Drupal/Tests/Core/Database/
+docker compose exec -T drupal sh -c 'cd /opt/drupal && vendor/bin/phpunit -c web/core \
+  web/core/tests/Drupal/Tests/Core/Database/ConnectionLastInsertIdTest.php'
+docker compose exec -T drupal rm /opt/drupal/web/core/tests/Drupal/Tests/Core/Database/ConnectionLastInsertIdTest.php
+```
+
+The `.phpt` runs under php-src's `run-tests.php`, with `PDO_PGSQL_TEST_DSN` set, in a php-src checkout. It was checked here by running its `--FILE--` body against `drupal_test`, with a plain `new PDO('pgsql:host=db;dbname=drupal_test', …)`.
+
+Verified 2026-12-06: every test above failed as listed, and every control case passed.

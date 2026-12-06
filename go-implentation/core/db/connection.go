@@ -41,6 +41,7 @@ type Connection struct {
 	hasTarget, hasKey bool
 
 	client Client
+	schema Schema
 
 	mu            sync.Mutex
 	driverClasses map[string]string
