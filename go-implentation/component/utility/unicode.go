@@ -1,5 +1,7 @@
 package utility
 
+import "unicode/utf8"
+
 // Unicode is Drupal\Component\Utility\Unicode: UTF-8 string helpers. Lengths are in
 // characters (code points), as PHP's mb_* functions count them, unless named Bytes.
 //
@@ -25,8 +27,10 @@ func Truncate(text string, maxLength int, wordsafe, addEllipsis bool, minWordsaf
 // character.
 func TruncateBytes(text string, length int) string { return "" }
 
-// ValidateUTF8 is Unicode::validateUtf8(): whether text is valid UTF-8.
-func ValidateUTF8(text string) bool { return false }
+// ValidateUTF8 is Unicode::validateUtf8(): whether text is valid UTF-8. PHP tests
+// preg_match('/^./us'), and PCRE checks the whole subject, rejecting surrogates and code points
+// above U+10FFFF as utf8.ValidString does.
+func ValidateUTF8(text string) bool { return utf8.ValidString(text) }
 
 // ConvertToUTF8 is Unicode::convertToUtf8(): converts data from encoding to UTF-8. ok is
 // false where PHP returns FALSE (unsupported encoding or conversion failure).
