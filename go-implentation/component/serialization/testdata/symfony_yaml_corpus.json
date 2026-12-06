@@ -1,0 +1,180 @@
+{
+ "_source": "Drupal 11.4.14 Yaml::decode()/encode() (Symfony YAML) on PHP 8.4.28 in reference-env, 2026-12-05. canon is a typed dump of the decoded value; floats use PHP sprintf('%.17g').",
+ "cases": [
+  {
+   "yaml_in": "a: 1\nb: 1.0\nc: 0.1\nd: 1e20\ne: 1.5e-7\nf: 123456789012345678\ng: 3.14159265358979\nh: -1.5\ni: .inf\nj: -.inf\nk: 0x1F\nl: 0o17\nm: 1_000\nn: 2001-12-14t21:59:43.10-05:00\no: 2002-12-14\np: 0123\nq: -0\nr: +12\ns: 1.\nt: .5\nu: 99999999999999999999\nv: 1234567.891\nw: 100000000000000.0\nx: 0.00001\ny: 12345678901234567890.5\n",
+   "canon": "a{s\"a\"=>i1,s\"b\"=>d1,s\"c\"=>d0.10000000000000001,s\"d\"=>d1.0e+20,s\"e\"=>d1.4999999999999999e-7,s\"f\"=>i123456789012345678,s\"g\"=>d3.14159265358979,s\"h\"=>d-1.5,s\"i\"=>dINF,s\"j\"=>d-INF,s\"k\"=>i31,s\"l\"=>i15,s\"m\"=>i1000,s\"n\"=>d1008385183.1,s\"o\"=>i1039824000,s\"p\"=>s\"0123\",s\"q\"=>s\"-0\",s\"r\"=>i12,s\"s\"=>d1,s\"t\"=>d0.5,s\"u\"=>s\"99999999999999999999\",s\"v\"=>d1234567.8910000001,s\"w\"=>d100000000000000,s\"x\"=>d1.0000000000000001e-5,s\"y\"=>d1.2345678901234567e+19}",
+   "yaml_out": "a: 1\nb: 1.0\nc: 0.1\nd: 1.0E+20\ne: 1.5E-7\nf: 123456789012345678\ng: 3.1415926535898\nh: -1.5\ni: .Inf\nj: -.Inf\nk: 31\nl: 15\nm: 1000\n'n': 1008385183.1\no: 1039824000\np: '0123'\nq: '-0'\nr: 12\ns: 1.0\nt: 0.5\nu: '99999999999999999999'\nv: 1234567.891\nw: 1.0E+14\nx: 1.0E-5\n'y': 1.2345678901235E+19\n"
+  },
+  {
+   "yaml_in": "s1: 'y'\ns2: 'yes'\ns3: '1.5'\ns4: '0x1F'\ns5: '2001-12-14'\ns6: 'foo: bar'\ns7: '-dash'\ns8: ' lead'\ns9: 'trail '\ns10: \"multi\\nline\"\ns11: \"tab\\there\"\ns12: \"bin\\x01ary\"\ns13: 'é ü'\ns14: \"it's\"\ns15: 'quote\"s'\ns16: '#hash'\ns17: 'a, b'\ns18: '@at'\ns19: 'null'\ns20: '~'\ns21: ''\ns22: 'Off'\ns23: '0o17'\ns24: '1_000'\ns25: '+1'\ns26: '-0'\ns27: '0123'\ns28: '.5'\ns29: '1e3'\ns30: ' 1'\ns31: \"it's \\\"both\\\"\"\ns32: 'plain text'\ns33: \"ends with newline\\n\"\ns34: \"two\\n\\n\"\ns35: \"  indented\\nsecond\"\ns36: \"cr\\r\\nlf\"\ns37: 'a:b'\ns38: '[x]'\ns39: '%pct'\ns40: '!bang'\ns41: \"nbsp\\_x\"\ns42: '...'\ns43: '1.0'\ns44: '-'\ns45: 'True'\ns46: \"nul\\0x\"\ns47: 'Ünïcödé'\ns48: '='\ns49: '12:30'\ns50: \"x\\Ly\"\n",
+   "canon": "a{s\"s1\"=>s\"y\",s\"s2\"=>s\"yes\",s\"s3\"=>s\"1.5\",s\"s4\"=>s\"0x1F\",s\"s5\"=>s\"2001-12-14\",s\"s6\"=>s\"foo: bar\",s\"s7\"=>s\"-dash\",s\"s8\"=>s\" lead\",s\"s9\"=>s\"trail \",s\"s10\"=>s\"multi\nline\",s\"s11\"=>s\"tab\there\",s\"s12\"=>s\"bin\u0001ary\",s\"s13\"=>s\"é ü\",s\"s14\"=>s\"it's\",s\"s15\"=>s\"quote\"s\",s\"s16\"=>s\"#hash\",s\"s17\"=>s\"a, b\",s\"s18\"=>s\"@at\",s\"s19\"=>s\"null\",s\"s20\"=>s\"~\",s\"s21\"=>s\"\",s\"s22\"=>s\"Off\",s\"s23\"=>s\"0o17\",s\"s24\"=>s\"1_000\",s\"s25\"=>s\"+1\",s\"s26\"=>s\"-0\",s\"s27\"=>s\"0123\",s\"s28\"=>s\".5\",s\"s29\"=>s\"1e3\",s\"s30\"=>s\" 1\",s\"s31\"=>s\"it's \"both\"\",s\"s32\"=>s\"plain text\",s\"s33\"=>s\"ends with newline\n\",s\"s34\"=>s\"two\n\n\",s\"s35\"=>s\"  indented\nsecond\",s\"s36\"=>s\"cr\r\nlf\",s\"s37\"=>s\"a:b\",s\"s38\"=>s\"[x]\",s\"s39\"=>s\"%pct\",s\"s40\"=>s\"!bang\",s\"s41\"=>s\"nbsp x\",s\"s42\"=>s\"...\",s\"s43\"=>s\"1.0\",s\"s44\"=>s\"-\",s\"s45\"=>s\"True\",s\"s46\"=>s\"nul\u0000x\",s\"s47\"=>s\"Ünïcödé\",s\"s48\"=>s\"=\",s\"s49\"=>s\"12:30\",s\"s50\"=>s\"x y\"}",
+   "yaml_out": "s1: 'y'\ns2: 'yes'\ns3: '1.5'\ns4: '0x1F'\ns5: '2001-12-14'\ns6: 'foo: bar'\ns7: '-dash'\ns8: ' lead'\ns9: 'trail '\ns10: |-\n  multi\n  line\ns11: \"tab\\there\"\ns12: !!binary YmluAWFyeQ==\ns13: 'é ü'\ns14: \"it's\"\ns15: 'quote\"s'\ns16: '#hash'\ns17: 'a, b'\ns18: '@at'\ns19: 'null'\ns20: '~'\ns21: ''\ns22: 'Off'\ns23: '0o17'\ns24: '1_000'\ns25: '+1'\ns26: '-0'\ns27: '0123'\ns28: '.5'\ns29: '1e3'\ns30: ' 1'\ns31: 'it''s \"both\"'\ns32: 'plain text'\ns33: |\n  ends with newline\ns34: |+\n  two\n\ns35: |2-\n    indented\n  second\ns36: \"cr\\r\\nlf\"\ns37: 'a:b'\ns38: '[x]'\ns39: '%pct'\ns40: '!bang'\ns41: \"nbsp\\_x\"\ns42: '...'\ns43: '1.0'\ns44: '-'\ns45: 'True'\ns46: \"nul\\0x\"\ns47: Ünïcödé\ns48: '='\ns49: '12:30'\ns50: \"x\\Ly\"\n"
+  },
+  {
+   "yaml_in": "1.5: float key\n'quoted': q\n123: int key\n'0': zero\n007: leading\nfoo bar: spaced\n",
+   "canon": "ERROR",
+   "yaml_out": ""
+  },
+  {
+   "yaml_in": "base: &base\n  a: 1\n  b: 2\nchild:\n  <<: *base\n  b: 3\n  c: 4\nlist: &l [1, 2]\nagain: *l\n",
+   "canon": "a{s\"base\"=>a{s\"a\"=>i1,s\"b\"=>i2},s\"child\"=>a{s\"a\"=>i1,s\"b\"=>i3,s\"c\"=>i4},s\"list\"=>a{i0=>i1,i1=>i2},s\"again\"=>a{i0=>i1,i1=>i2}}",
+   "yaml_out": "base:\n  a: 1\n  b: 2\nchild:\n  a: 1\n  b: 3\n  c: 4\nlist:\n  - 1\n  - 2\nagain:\n  - 1\n  - 2\n"
+  },
+  {
+   "yaml_in": "early:\n  b: 9\n  <<: [{a: 1, b: 2}, {c: 3}]\n",
+   "canon": "a{s\"early\"=>a{s\"b\"=>i9,s\"a\"=>i1,s\"c\"=>i3}}",
+   "yaml_out": "early:\n  b: 9\n  a: 1\n  c: 3\n"
+  },
+  {
+   "yaml_in": "t1: !foo bar\nt2: !foo {a: 1}\nt3: !foo [1, 2]\nt4: !!str 123\nt5: !!float 3\nt6: !!binary aGVsbG8=\n",
+   "canon": "a{s\"t1\"=>T!foo(s\"bar\"),s\"t2\"=>T!foo(a{s\"a\"=>i1}),s\"t3\"=>T!foo(a{i0=>i1,i1=>i2}),s\"t4\"=>s\"123\",s\"t5\"=>d3,s\"t6\"=>s\"hello\"}",
+   "yaml_out": "t1: !foo bar\nt2: !foo\n  a: 1\nt3: !foo\n  - 1\n  - 2\nt4: '123'\nt5: 3.0\nt6: hello\n"
+  },
+  {
+   "yaml_in": "lit: |\n  line1\n  line2\nfold: >\n  folded\n  text\nkeep: |+\n  keep\n\nstrip: |-\n  strip\n",
+   "canon": "a{s\"lit\"=>s\"line1\nline2\n\",s\"fold\"=>s\"folded text\n\",s\"keep\"=>s\"keep\n\n\",s\"strip\"=>s\"strip\"}",
+   "yaml_out": "lit: |\n  line1\n  line2\nfold: |\n  folded text\nkeep: |+\n  keep\n\nstrip: strip\n"
+  },
+  {
+   "yaml_in": "nested:\n  - a: 1\n    b: [x, y]\n  - - 1\n    - 2\n  - {}\n  - []\n  - null\nempty_map: {}\nempty_list: []\nnull_value:\ntilde: ~\nbools: [true, TRUE, false, y, n, yes, no, on, off]\n",
+   "canon": "a{s\"nested\"=>a{i0=>a{s\"a\"=>i1,s\"b\"=>a{i0=>s\"x\",i1=>s\"y\"}},i1=>a{i0=>i1,i1=>i2},i2=>a{},i3=>a{},i4=>N},s\"empty_map\"=>a{},s\"empty_list\"=>a{},s\"null_value\"=>N,s\"tilde\"=>N,s\"bools\"=>a{i0=>b1,i1=>b1,i2=>b0,i3=>s\"y\",i4=>s\"n\",i5=>s\"yes\",i6=>s\"no\",i7=>s\"on\",i8=>s\"off\"}}",
+   "yaml_out": "nested:\n  -\n    a: 1\n    b:\n      - x\n      - 'y'\n  -\n    - 1\n    - 2\n  - {  }\n  - {  }\n  - null\nempty_map: {  }\nempty_list: {  }\nnull_value: null\ntilde: null\nbools:\n  - true\n  - true\n  - false\n  - 'y'\n  - 'n'\n  - 'yes'\n  - 'no'\n  - 'on'\n  - 'off'\n"
+  },
+  {
+   "yaml_in": "- 1\n- two\n- 3.0\n",
+   "canon": "a{i0=>i1,i1=>s\"two\",i2=>d3}",
+   "yaml_out": "- 1\n- two\n- 3.0\n"
+  },
+  {
+   "yaml_in": "just a string",
+   "canon": "s\"just a string\"",
+   "yaml_out": "'just a string'"
+  },
+  {
+   "yaml_in": "42",
+   "canon": "i42",
+   "yaml_out": "42"
+  },
+  {
+   "yaml_in": "jquery.ui:\n  version: &jquery_ui 1.10.2\njquery.ui.accordion:\n  version: *jquery_ui\n",
+   "canon": "a{s\"jquery.ui\"=>a{s\"version\"=>s\"1.10.2\"},s\"jquery.ui.accordion\"=>a{s\"version\"=>s\"1.10.2\"}}",
+   "yaml_out": "jquery.ui:\n  version: 1.10.2\njquery.ui.accordion:\n  version: 1.10.2\n"
+  },
+  {
+   "yaml_in": "deep:\n  a:\n    b:\n      c:\n        - d: |\n            multi\n            line\n          e: 'x'\n",
+   "canon": "a{s\"deep\"=>a{s\"a\"=>a{s\"b\"=>a{s\"c\"=>a{i0=>a{s\"d\"=>s\"multi\nline\n\",s\"e\"=>s\"x\"}}}}}}",
+   "yaml_out": "deep:\n  a:\n    b:\n      c:\n        -\n          d: |\n            multi\n            line\n          e: x\n"
+  },
+  {
+   "yaml_in": "dup: 1\ndup: 2\n",
+   "canon": "ERROR",
+   "yaml_out": ""
+  },
+  {
+   "yaml_in": "true: x\n",
+   "canon": "ERROR",
+   "yaml_out": ""
+  },
+  {
+   "yaml_in": "bad: [unclosed\n",
+   "canon": "ERROR",
+   "yaml_out": ""
+  },
+  {
+   "yaml_in": "obj: !php/object 'O:8:\"stdClass\":0:{}'\n",
+   "canon": "ERROR",
+   "yaml_out": ""
+  },
+  {
+   "yaml_in": "date_key: 2001-12-14\nfrac: 2001-12-14 21:59:43.123456\n",
+   "canon": "a{s\"date_key\"=>i1008288000,s\"frac\"=>d1008367183.123456}",
+   "yaml_out": "date_key: 1008288000\nfrac: 1008367183.1235\n"
+  },
+  {
+   "yaml_in": "1.5: float key\n",
+   "canon": "ERROR",
+   "yaml_out": ""
+  },
+  {
+   "yaml_in": "'1.5': quoted float\n",
+   "canon": "a{s\"1.5\"=>s\"quoted float\"}",
+   "yaml_out": "'1.5': 'quoted float'\n"
+  },
+  {
+   "yaml_in": "1e3: exp\n",
+   "canon": "ERROR",
+   "yaml_out": ""
+  },
+  {
+   "yaml_in": "123: int\n",
+   "canon": "a{i123=>s\"int\"}",
+   "yaml_out": "123: int\n"
+  },
+  {
+   "yaml_in": "'0': zero\n",
+   "canon": "a{i0=>s\"zero\"}",
+   "yaml_out": "- zero\n"
+  },
+  {
+   "yaml_in": "007: leading\n",
+   "canon": "a{s\"007\"=>s\"leading\"}",
+   "yaml_out": "'007': leading\n"
+  },
+  {
+   "yaml_in": "foo bar: spaced\n",
+   "canon": "a{s\"foo bar\"=>s\"spaced\"}",
+   "yaml_out": "'foo bar': spaced\n"
+  },
+  {
+   "yaml_in": "-5: neg\n",
+   "canon": "a{i-5=>s\"neg\"}",
+   "yaml_out": "-5: neg\n"
+  },
+  {
+   "yaml_in": "0x10: hex\n",
+   "canon": "a{i16=>s\"hex\"}",
+   "yaml_out": "16: hex\n"
+  },
+  {
+   "yaml_in": "null: n\n",
+   "canon": "ERROR",
+   "yaml_out": ""
+  },
+  {
+   "yaml_in": "~: t\n",
+   "canon": "ERROR",
+   "yaml_out": ""
+  },
+  {
+   "yaml_in": "9223372036854775808: big\n",
+   "canon": "a{s\"9223372036854775808\"=>s\"big\"}",
+   "yaml_out": "'9223372036854775808': big\n"
+  },
+  {
+   "yaml_in": "a: [1, {b: c}, 'd e']\nf: {g: [h, i]}\n",
+   "canon": "a{s\"a\"=>a{i0=>i1,i1=>a{s\"b\"=>s\"c\"},i2=>s\"d e\"},s\"f\"=>a{s\"g\"=>a{i0=>s\"h\",i1=>s\"i\"}}}",
+   "yaml_out": "a:\n  - 1\n  -\n    b: c\n  - 'd e'\nf:\n  g:\n    - h\n    - i\n"
+  },
+  {
+   "yaml_in": "k: \"esc \\\\ back\"\n",
+   "canon": "a{s\"k\"=>s\"esc \\ back\"}",
+   "yaml_out": "k: 'esc \\ back'\n"
+  },
+  {
+   "yaml_in": "k: 'tab\there'\n",
+   "canon": "a{s\"k\"=>s\"tab\there\"}",
+   "yaml_out": "k: \"tab\\there\"\n"
+  },
+  {
+   "yaml_in": "k: 2001-02-30\n",
+   "canon": "a{s\"k\"=>i983491200}",
+   "yaml_out": "k: 983491200\n"
+  },
+  {
+   "yaml_in": "sparse: {0: a, 2: b}\nlistish: {0: a, 1: b}\n",
+   "canon": "a{s\"sparse\"=>a{i0=>s\"a\",i2=>s\"b\"},s\"listish\"=>a{i0=>s\"a\",i1=>s\"b\"}}",
+   "yaml_out": "sparse:\n  0: a\n  2: b\nlistish:\n  - a\n  - b\n"
+  }
+ ]
+}

@@ -131,7 +131,7 @@ These live in the SDK and are used everywhere:
 
 ## 6. Configuration of the host itself
 
-`settings.php` is replaced by `sites/<site>/gopal.settings.yaml`. Environment variables can override it. Keys mirror `$settings` and `$databases`:
+`settings.php` is replaced by `sites/<site>/gopal.settings.yaml`, loaded by `site.Load()` into an immutable per-site `*site.Settings` (there is no process-wide `Settings::getInstance()`). Environment variables can override it. Keys mirror `$settings` and `$databases`:
 
 - `hash_salt`
 - `config_sync_directory`

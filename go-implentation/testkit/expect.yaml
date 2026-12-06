@@ -26,8 +26,8 @@ github.com/Rational-Boxes/GoPal/go-implentation/component/plugin/discovery.TestS
 github.com/Rational-Boxes/GoPal/go-implentation/component/render.TestFormattableMarkupTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/render.TestHtmlEscapedTextTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/render.TestPlainTextOutputTest: ported_failing
-github.com/Rational-Boxes/GoPal/go-implentation/component/serialization.TestJsonTest: ported_failing
-github.com/Rational-Boxes/GoPal/go-implentation/component/serialization.TestYamlTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/component/serialization.TestJsonTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/component/serialization.TestYamlTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/component/transliteration.TestPhpTransliterationTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/utility.TestBytesTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/utility.TestColorTest: ported_failing
@@ -77,4 +77,5 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/lock.TestLockBackendAbstrac
 github.com/Rational-Boxes/GoPal/go-implentation/core/password.TestDefaultPasswordGeneratorTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/password.TestPhpPasswordTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/queue.TestQueueExceptionsTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/site.TestSettingsTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/state.TestStateTest: passing

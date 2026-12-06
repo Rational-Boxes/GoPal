@@ -97,7 +97,7 @@ These patterns shape the whole Go design. Doc 02 explains each answer.
 | symfony/dependency-injection | A Gopal service container: typed, lazy, built per snapshot |
 | symfony/event-dispatcher | A typed event bus |
 | symfony/serializer, validator | Custom normalizer and constraint registries |
-| symfony/yaml | `gopkg.in/yaml.v3` (node API, so key order is preserved) |
+| symfony/yaml | `go.yaml.in/yaml/v3` (the maintained home of `gopkg.in/yaml.v3`), node API only; Symfony's scalar, key, merge-key and tag rules and its Dumper are ported by hand (DB decision 19) |
 | symfony/console | `spf13/cobra` |
 | symfony/mailer, mime | `wneessen/go-mail` |
 | twig/twig | **`gopal/twig`**, a fork of `tyler-sommer/stick` (doc 06) |
