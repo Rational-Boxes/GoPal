@@ -15,7 +15,12 @@ Requirement R3: Drupal modules are reimplemented as Go plugins loaded with the s
 | No isolation: a plugin runs in the host's address space. | A panic inside a module is recovered at each host→module call site and becomes an error that is logged. A fatal runtime error, such as a concurrent map write, kills the process. Only load trusted, signed `.so` files (§9). |
 | The race detector and debuggers work poorly across plugin boundaries. | Development and CI run the **static-link build**. Plugin mode is for packaging and production (§8). |
 
-The Go toolchain is not yet installed on the development machine. Phase 0 starts with a spike that confirms the items above on the actual target operating systems (doc 10).
+**Spike A confirmed all of the above** on darwin/arm64, linux/arm64 and linux/amd64 (emulated) with go1.27.4: 23/23 checks on each. Results are in [`go-implentation/spikes/plugin-abi/RESULTS.md`](../go-implentation/spikes/plugin-abi/RESULTS.md). It also found two behaviours that the loader must handle (§5, steps 0 and 7):
+
+- **A file replaced at the same path is a silent stale load.** `plugin.Open` caches by path, so it returns the old code with no error.
+- **One path per module per process.** A second path, even for a byte-identical copy, fails with `plugin already loaded`.
+
+Each plugin also carries about 4–5 MB of runtime and type data, so disk use is several hundred MB for all of core.
 
 ## 2. Concepts
 
@@ -116,7 +121,7 @@ A Go interface cannot have generic methods. So typed registration uses package-l
 
 1. No package-level mutable state. Keep it in services, or in the request scope from `sdk.FromContext(ctx)`.
 2. No work in `init()`.
-3. No goroutines that outlive a request, except through `r.Background(fn)`, which the host can cancel when the snapshot is swapped out.
+3. No bare `go` statements. Start goroutines only through `sdk.Go(ctx, fn)` (request-bound) or `r.Background(fn)` (cancelled when the snapshot is swapped out). Both wrap `recover`. A panic in an unwrapped module goroutine kills the whole process (Spike A, E3d).
 4. Do not import another module's non-`api` package.
 
 ## 5. Build pipeline and ABI fingerprint (`gopal-build`)
@@ -152,7 +157,9 @@ gopal-build static       → single static binary with chosen modules linked in 
 4. `plugin.Open`.
 5. Look up `GopalABI` and compare it again, in case the manifest is stale.
 6. Look up `GopalModule` and assert its type is `func() sdk.Module`.
-7. Keep the handle in a process-wide table.
+7. Keep the handle in a process-wide table, keyed by module name. Record the file's canonical path and identity (device, inode, size, mtime, sha256).
+
+Before reusing a cached handle (re-enable), the loader **re-checks the file identity** (step 0). If the file has changed on disk, it refuses with "module upgraded on disk: restart required". This rule exists because `plugin.Open` would silently return the old code (Spike A, E5d). The loader also never opens a module from a second path in one process (E5a/b).
 
 ## 6. Modules depending on modules
 
@@ -169,7 +176,13 @@ gopal-build static       → single static binary with chosen modules linked in 
 | Discover | Scan each configured `modules_path` for `*/<name>.module.json`. Parse the embedded or sidecar `info.yml`. Compute compatibility and dependencies. | No |
 | **Install** (enable) | (1) Resolve dependencies and check each ABI. (2) Open the `.so` files in order. (3) Build a candidate snapshot that includes the modules. (4) In one transaction, where the dialect supports transactional DDL:<br>- `module_preinstall` hook<br>- create the tables from `r.Schema`<br>- install entity types and field storage<br>- install `config/install`, then the `config/optional` items whose dependencies are met<br>- record the schema version<br>- the `install` hook<br>(5) Write `core.extension` and swap in the new snapshot. (6) The `modules_installed` hook runs. | No |
 | **Uninstall** | Run the uninstall validators. Then the `uninstall` hook. Delete config owned by the module and cascade dependent config. Drop its tables and fields. Swap in a snapshot without the module. The code stays mapped in memory. | No |
-| **Upgrade** (new `.so` for an existing module) | Stage the new files. Restart gracefully: a new process inherits the listening socket (systemd socket activation or `cloudflare/tableflip`), boots with the new code and runs pending `r.Update` and `r.PostUpdate` (`gopal updb`). The old process drains in-flight requests. | **Yes** |
+| **Upgrade** (new `.so` for an existing module) | Stage the new files. Restart gracefully, using release directories and a `current` link:
+
+1. A new process inherits the listening socket. This can be stdlib fd passing, as proven in Spike A E6, or systemd socket activation or `cloudflare/tableflip`.
+2. It boots with the new code, runs pending `r.Update` and `r.PostUpdate` (`gopal updb`), and signals ready.
+3. The old process then drains in-flight requests.
+
+**If the new process cannot boot, the old one keeps serving** (automatic rollback, E6b). Spike A measured 0 failed requests out of 250 during the switch. | **Yes** |
 | Host upgrade | Every module must be rebuilt for the new fingerprint. A Gopal release ships rebuilt core modules. Contributed modules need a rebuild against it. | Yes |
 
 **Several nodes.** `core.extension` and a `kernel_generation` counter in `key_value` are the single source of truth. Each node polls the counter, or receives a notification through the cache-tag channel. It then rebuilds its snapshot from the DB state. All nodes must have the same `.so` files on disk, for example from the same container image or a shared read-only volume.

@@ -1,0 +1,267 @@
+[
+    {
+        "kind": "string",
+        "input": "",
+        "php": "\"\""
+    },
+    {
+        "kind": "string",
+        "input": "cGxhaW4=",
+        "php": "\"plain\""
+    },
+    {
+        "kind": "string",
+        "input": "YS9i",
+        "php": "\"a\\/b\""
+    },
+    {
+        "kind": "string",
+        "input": "PHA+dGFnPC9wPg==",
+        "php": "\"\\u003Cp\\u003Etag\\u003C\\/p\\u003E\""
+    },
+    {
+        "kind": "string",
+        "input": "aXQncw==",
+        "php": "\"it\\u0027s\""
+    },
+    {
+        "kind": "string",
+        "input": "InF1b3RlZCI=",
+        "php": "\"\\u0022quoted\\u0022\""
+    },
+    {
+        "kind": "string",
+        "input": "YSAmIGI=",
+        "php": "\"a \\u0026 b\""
+    },
+    {
+        "kind": "string",
+        "input": "dGFiCW5sCmNyDWJzXA==",
+        "php": "\"tab\\tnl\\ncr\\rbs\\\\\""
+    },
+    {
+        "kind": "string",
+        "input": "AAEffw==",
+        "php": "\"\\u0000\\u0001\\u001f\""
+    },
+    {
+        "kind": "string",
+        "input": "w6kgw7wgw58=",
+        "php": "\"\\u00e9 \\u00fc \\u00df\""
+    },
+    {
+        "kind": "string",
+        "input": "5pel5pys6Kqe",
+        "php": "\"\\u65e5\\u672c\\u8a9e\""
+    },
+    {
+        "kind": "string",
+        "input": "ZW1vamkg8J+agCBoZXJl",
+        "php": "\"emoji \\ud83d\\ude80 here\""
+    },
+    {
+        "kind": "string",
+        "input": "4oCo4oCp",
+        "php": "\"\\u2028\\u2029\""
+    },
+    {
+        "kind": "string",
+        "input": "4oKs",
+        "php": "\"\\u20ac\""
+    },
+    {
+        "kind": "string",
+        "input": "77u/Ym9t",
+        "php": "\"\\ufeffbom\""
+    },
+    {
+        "kind": "string",
+        "input": "eyJqc29uIjp0cnVlfQ==",
+        "php": "\"{\\u0022json\\u0022:true}\""
+    },
+    {
+        "kind": "string",
+        "input": "bWl4ZWQgPGEgaHJlZj0iL3g/eT0xJno9MiI+bDwvYT4=",
+        "php": "\"mixed \\u003Ca href=\\u0022\\/x?y=1\\u0026z=2\\u0022\\u003El\\u003C\\/a\\u003E\""
+    },
+    {
+        "kind": "value",
+        "input": "0",
+        "php": "0"
+    },
+    {
+        "kind": "value",
+        "input": "1",
+        "php": "1"
+    },
+    {
+        "kind": "value",
+        "input": "-1",
+        "php": "-1"
+    },
+    {
+        "kind": "value",
+        "input": "1796522133",
+        "php": "1796522133"
+    },
+    {
+        "kind": "value",
+        "input": "2147483648",
+        "php": "2147483648"
+    },
+    {
+        "kind": "value",
+        "input": "9223372036854775807",
+        "php": "9223372036854775807"
+    },
+    {
+        "kind": "value",
+        "input": "1.5",
+        "php": "1.5"
+    },
+    {
+        "kind": "value",
+        "input": "0.1",
+        "php": "0.1"
+    },
+    {
+        "kind": "value",
+        "input": "1.0",
+        "php": "1"
+    },
+    {
+        "kind": "value",
+        "input": "-0.0",
+        "php": "-0"
+    },
+    {
+        "kind": "value",
+        "input": "1.0e+20",
+        "php": "1.0e+20"
+    },
+    {
+        "kind": "value",
+        "input": "1.0e-7",
+        "php": "1.0e-7"
+    },
+    {
+        "kind": "value",
+        "input": "123456789.125",
+        "php": "123456789.125"
+    },
+    {
+        "kind": "value",
+        "input": "100000000000000.0",
+        "php": "100000000000000"
+    },
+    {
+        "kind": "value",
+        "input": "1000000000000000.0",
+        "php": "1000000000000000"
+    },
+    {
+        "kind": "value",
+        "input": "10000000000000000.0",
+        "php": "10000000000000000"
+    },
+    {
+        "kind": "value",
+        "input": "1.0e+17",
+        "php": "1.0e+17"
+    },
+    {
+        "kind": "value",
+        "input": "1.5e+17",
+        "php": "1.5e+17"
+    },
+    {
+        "kind": "value",
+        "input": "1.2345678901234568e+17",
+        "php": "1.2345678901234568e+17"
+    },
+    {
+        "kind": "value",
+        "input": "0.001",
+        "php": "0.001"
+    },
+    {
+        "kind": "value",
+        "input": "0.0001",
+        "php": "0.0001"
+    },
+    {
+        "kind": "value",
+        "input": "1.0e-5",
+        "php": "1.0e-5"
+    },
+    {
+        "kind": "value",
+        "input": "1.5e-5",
+        "php": "1.5e-5"
+    },
+    {
+        "kind": "value",
+        "input": "0.3333333333333333",
+        "php": "0.3333333333333333"
+    },
+    {
+        "kind": "value",
+        "input": "2.5e-300",
+        "php": "2.5e-300"
+    },
+    {
+        "kind": "value",
+        "input": "1.7976931348623157e+308",
+        "php": "1.7976931348623157e+308"
+    },
+    {
+        "kind": "value",
+        "input": "100.0",
+        "php": "100"
+    },
+    {
+        "kind": "value",
+        "input": "1234.5",
+        "php": "1234.5"
+    },
+    {
+        "kind": "value",
+        "input": "true",
+        "php": "true"
+    },
+    {
+        "kind": "value",
+        "input": "false",
+        "php": "false"
+    },
+    {
+        "kind": "value",
+        "input": "null",
+        "php": "null"
+    },
+    {
+        "kind": "value",
+        "input": "[]",
+        "php": "[]"
+    },
+    {
+        "kind": "value",
+        "input": "[1,2]",
+        "php": "[1,2]"
+    },
+    {
+        "kind": "value",
+        "input": "{\"a\":1}",
+        "php": "{\"a\":1}"
+    },
+    {
+        "kind": "value",
+        "input": "{\"a\":[],\"b\":{}}",
+        "php": "{\"a\":[],\"b\":{}}"
+    },
+    {
+        "kind": "value",
+        "input": "{\"nested\":{\"x\":{\"y\":null}}}",
+        "php": "{\"nested\":{\"x\":{\"y\":null}}}"
+    }
+]

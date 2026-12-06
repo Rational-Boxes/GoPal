@@ -44,11 +44,12 @@ Requests that are already running finish on the snapshot they started with.
 
 ## 3. Repository and package layout
 
-The Go module path is `github.com/Rational-Boxes/GoPal`. Code samples in these documents abbreviate it to `gopal/...`.
+The Go module path is `github.com/Rational-Boxes/GoPal/go-implentation`. `go.mod` lives in `go-implentation/`, and Go requires the path to match that location. Renaming the folder is an open question (doc 10 §7). Code samples in these documents abbreviate the path to `gopal/...`.
 
 ```
 go-implentation/            (repository root; go.work lists the modules below)
-  go.mod                    module gopal          ← host + SDK, single version source of truth
+  go.mod                    module github.com/Rational-Boxes/GoPal/go-implentation ← host + SDK, single version source of truth
+  go.work                   this module + spikes/*
   cmd/gopal/                host binary: serve, install, cr, config:import|export, recipe, cron, queue:run, migrate:drupal, user:login, module:build
   cmd/gopal-build/          builds host + plugins with an identical toolchain and flags, stamps ABI fingerprints (doc 03 §5)
   sdk/                      THE module contract: interfaces + registration API (doc 03). Stable, semver'd.

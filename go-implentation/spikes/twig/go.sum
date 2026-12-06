@@ -1,0 +1,6 @@
+github.com/Zahgon/Twig v0.0.0-20261023063000-be8427e54f91 h1:YN0xDqWyeN5uhApQitIIUdAZda79vViptHv4+9xijks=
+github.com/Zahgon/Twig v0.0.0-20261023063000-be8427e54f91/go.mod h1:M1TTAZrHWLgRuYfptZGXL+B3j0OR8eLUmT8xM8aZHfU=
+github.com/shopspring/decimal v1.3.1 h1:2Usl1nmF/WZucqkFZhnfFYxxxu8LG21F6nPQBE5gKV8=
+github.com/shopspring/decimal v1.3.1/go.mod h1:DKyhrW/HYNuLGql+MJL6WCR6knT2jwCFRcu2hWCYk4o=
+github.com/tyler-sommer/stick v1.0.11 h1:p1Rf8xJ7DKAsDV6tpxMcjuxzVqaDXXHuguBl8egAKFk=
+github.com/tyler-sommer/stick v1.0.11/go.mod h1:CYdsPuvxGEU32yi4ZTDul+55R8oS8/aHuWSppEq01B8=

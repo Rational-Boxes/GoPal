@@ -1,0 +1,31 @@
+# Local-only reference environment. Ports bind to 127.0.0.1.
+name: gopal-reference
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: drupal
+      POSTGRES_PASSWORD: drupal
+      POSTGRES_DB: drupal
+    volumes:
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    ports: ["127.0.0.1:55432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "drupal"]
+      interval: 2s
+      retries: 30
+  drupal:
+    build: .
+    image: gopal/drupal-reference:11.4.14
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      SIMPLETEST_DB: pgsql://drupal:drupal@db:5432/drupal_test
+      SIMPLETEST_BASE_URL: http://localhost
+    volumes:
+      - sites:/opt/drupal/web/sites
+    ports: ["127.0.0.1:8088:80"]
+volumes:
+  pgdata:
+  sites:

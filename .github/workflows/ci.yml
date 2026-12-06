@@ -1,0 +1,41 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: go (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # amd64 and arm64 Linux on real hardware, plus macOS arm64 (doc 03 §1 targets)
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: go-implentation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go-implentation/go.mod
+          cache-dependency-path: go-implentation/**/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      # Each spike is its own module in go.work, so it is named explicitly.
+      - name: vet
+        run: |
+          go vet ./... ./spikes/plugin-abi/... ./spikes/twig/...
+          go vet -composites=false ./spikes/jsonapi/...   # ordered {key, value} document literals
+      - name: test
+        run: go test ./... ./spikes/plugin-abi/... ./spikes/jsonapi/... ./spikes/twig/...
+      - name: Spike A (stdlib plugins)
+        run: spikes/plugin-abi/run-spike.sh
+      - name: Spike B (Twig fixtures)
+        if: runner.os == 'Linux'
+        run: spikes/twig/run-spike.sh

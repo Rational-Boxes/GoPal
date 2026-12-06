@@ -79,7 +79,23 @@ No production-ready Twig implementation exists for Go:
 | Project | State | Gaps for Drupal |
 |---|---|---|
 | `tyler-sommer/stick` | MIT, about 198 stars, active (last commit 2026-11-28), "mostly feature-complete" | Autoescaping, whitespace control, custom tags and operators, and the sandbox are all on its to-do list. Extension points (functions, filters, node visitors) exist. |
-| `Zahgon/Twig` | Claims a port of the Twig 3.30 core, standard library only. 0 stars, a single "migrated from PHP" commit (2026-10-23) | No extension API for filters, functions or tags was visible. Licence unconfirmed. No sandbox. Claims of output parity are unverified. |
+| `Zahgon/Twig` | A line-by-line port of the Twig 3.30 core with PHP value semantics, standard library only. BSD-3 (Twig's licence). 0 stars, a single commit (2026-10-23), `go.mod` names `github.com/twigphp/twig` | No public extension API (filters, functions, tests and tags are internal tables). No sandbox. **Measured in Spike B:** 97% of Twig's core fixtures; accepts all of Drupal core's template syntax. |
+
+**Spike B result (2026-12-05, `go-implentation/spikes/twig/RESULTS.md`).** The base was chosen by measurement against Twig v3.31.1's own fixtures and all 942 Drupal core Twig files:
+
+| | stick | Zahgon/Twig |
+|---|---|---|
+| Core-only fixture outputs | 22% | 97% |
+| Process crashes | 7 (stack overflow) | 0 |
+| Drupal core files whose core Twig syntax is accepted | 482 / 942 | 942 / 942 |
+
+**Decision: fork Zahgon/Twig into `core/twig`.** The fork adds:
+- a public extension API;
+- fixes for two autoescape bugs that Spike B found;
+- Drupal's sandbox method allow-list;
+- a compiled-template cache.
+
+The fork also needs a provenance and code review before adoption.
 | `pongo2`, `gonja` (Jinja2/Django dialects) | Mature | A different dialect: `~`, `embed`, `apply`, `with`, `include … only`, `??`, `loop` semantics, `attribute()`, `trans`. |
 
 ### 3.2 Options considered
@@ -107,7 +123,7 @@ So with option A, *templates* need no migration procedure. The standard migratio
 
 ### 3.3 Engine plan (`core/twig`)
 
-1. **Spike (2 weeks, Phase 0).** Fork `stick` and run the conformance corpus (point 3) on both `stick` and `Zahgon/Twig`. Choose the base by pass rate and by how easy it is to extend. Default: the `stick` fork, because of its licence, its extension API and active maintenance.
+1. **Spike (Phase 0): done.** Both engines were measured (see the Spike B result above), and the base is **Zahgon/Twig**. The default of a `stick` fork is withdrawn: stick fails on half of Drupal core's templates and crashes on block, embed and inheritance fixtures.
 2. **Fill the gaps against Twig 3 semantics:**
    - autoescape strategies (`html`, `js`, `css`, `url`, `html_attr`)
    - whitespace control (`{%-`, `-%}`, `~`)

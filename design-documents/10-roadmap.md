@@ -7,17 +7,21 @@ Each stage has exit criteria. Durations are deliberately not estimated yet. Stag
 ### Stage 0: Groundwork and risk spikes
 
 - **Site inventory of target headless sites:** enabled modules, contrib versions, recorded API traffic (§1a step 1).
-- Install the pinned Go toolchain and the builder image.
+- Install the pinned Go toolchain and the builder image. **Done 2026-12-05:** go1.27.4 is installed and pinned. Linux builds use `golang:1.27.4-bookworm` until a Gopal builder image exists.
 - Repository skeleton (`go-implentation/`, `go.work`, CI).
-- A PHP 8.3 + Composer reference environment with Drupal 11.4.14 and `drupal/core-dev`, able to run the original PHPUnit suite and serve the reference site.
+- A PHP 8.3 + Composer reference environment with Drupal 11.4.14 and `drupal/core-dev`, able to run the original PHPUnit suite and serve the reference site. **Done 2026-12-05:** `reference-env/` (Docker), on PHP 8.4, because the official 11.4.14 images offer 8.4 and 8.5, plus PostgreSQL 16. PHPUnit runs against PostgreSQL: `ban` kernel tests, 3 tests and 18 assertions, pass.
+- Repository skeleton: **done** (`go-implentation/go.mod` + `go.work`, `cmd/gopal`, CI in `.github/workflows/ci.yml`).
 - **Spike A, plugins:**
   - host plus two `.so` modules that share an `api` package, on Linux amd64/arm64 and macOS arm64
   - deliberately mismatched builds, to confirm the manifest check catches them before `plugin.Open`
   - a panic inside a plugin, recovered
   - enable, disable and re-enable without a restart
   - a graceful restart that upgrades a module
+  - **Status: green on 2026-12-05** (darwin/arm64, linux/arm64, linux/amd64 emulated; 23/23 checks each). See `go-implentation/spikes/plugin-abi/RESULTS.md`; the findings are folded into doc 03 §1, §4 and §5.
 - **Spike B, Twig:** run the Twig fixtures and 50 representative Drupal templates on a `stick` fork and on `Zahgon/Twig`. Choose a base.
+  - **Status 2026-12-05:** fixtures and the syntax of all 942 core Twig files measured. Zahgon/Twig is proposed as the base (97% against 22%; see `go-implentation/spikes/twig/RESULTS.md`). Rendering 50 templates needs the Drupal extension, so it moves to Stage 3.
 - **Spike C, headless:** hand-port one JSON:API GET (`/jsonapi/node/article/{uuid}`) on a minimal kernel and compare it byte for byte with Drupal. This validates the doc 11 approach early.
+  - **Status: green on 2026-12-05.** 13/14 probe requests are byte-identical, and the remaining one is a router gap. See `go-implentation/spikes/jsonapi/RESULTS.md`; the rules are folded into doc 11 §3.
 
 **Exit:** all three spikes are green or have documented mitigations. The decisions in the project DB move from `proposed` to `accepted` or `rejected`.
 
@@ -225,6 +229,8 @@ Answered 2026-12-05:
 
 Still open:
 
-5. ~~Go module path and repository host~~: answered. The repository is `github.com/Rational-Boxes/GoPal`, which is also the module path.
+5. **Go module folder:** the repository is `github.com/Rational-Boxes/GoPal`. Because `go.mod` sits in `go-implentation/`, the module path is `github.com/Rational-Boxes/GoPal/go-implentation`, and the misspelled folder name is in every import path. Rename the folder (for example to `go/`) or move `go.mod` to the repository root, while that is still cheap?
 9. **Entity storage layout:** accept the uniform layout in doc 04 §3?
 10. **Drupal 12:** stay on 11.4.14 until Release R1, then re-baseline?
+11. **Twig fixture data through PHP:** Twig's fixtures hold their data as PHP expressions. Exact vectors for the 90 Spike B cases that are not plain literals need those expressions evaluated by PHP in the reference container, as Twig's own test harness does. May the tooling do that?
+12. **Twig engine base:** accept the switch from a `stick` fork to a **Zahgon/Twig** fork (doc 06 §3, Spike B)?

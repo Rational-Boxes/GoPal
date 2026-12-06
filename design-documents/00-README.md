@@ -73,7 +73,7 @@ python3 -I design-documents/tools/inventory_module.py pathauto --module-dir path
 
 Each of these is recorded as `proposed` in the `decisions` table of `project-memory.db`.
 
-- **Twig.** Build a native Twig-3-compatible engine by forking `tyler-sommer/stick`. Do not transpile templates into another Go template language. See 06 §3.
+- **Twig (revised after Spike B).** Build a native Twig-3-compatible engine by forking **Zahgon/Twig**, not `stick`. Do not transpile templates into another Go template language. Measured on Twig's own fixtures: 97% against 22%. It accepts the syntax of all 942 Drupal core Twig files, against 482 for stick, and has no crashes, against 7. See 06 §3 and `go-implentation/spikes/twig/RESULTS.md`.
 - **Static-link fallback.** The same module code can also be compiled into the main binary. This is for Windows, tests and the race detector. See 03 §8.
 - **Entity storage layout.** Use a simplified, uniform version of Drupal's table layout. See 04 §3.
 - **Middleware framework and multisite design** (doc 13): two tiers, phases and capabilities, middleware plugins, one PostgreSQL database per site by default, lazy site boot with idle eviction.
