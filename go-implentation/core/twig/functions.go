@@ -20,6 +20,9 @@ func (r *renderer) evalFunction(f *frame, n *FunctionExpr) any {
 	}
 	args := r.evalArgsList(f, n.bound)
 	f.line = r.callLine(f, n)
+	if n.def != nil && n.def.fn != nil {
+		return r.callExt(f, n.def, f.line, args)
+	}
 	switch n.Name {
 	case "max", "min":
 		internalArity(n.Name, len(args), 1, -1)
@@ -50,7 +53,7 @@ func (r *renderer) evalFunction(f *frame, n *FunctionExpr) any {
 	case "source":
 		name := strOf(argOr(args, 0, nil))
 		ignore := truthy(argOr(args, 1, false))
-		file, lerr := r.env.loader.findTemplate(name)
+		file, lerr := r.findTemplate(name)
 		if lerr != nil {
 			if ignore {
 				return ""
@@ -113,9 +116,9 @@ func (r *renderer) includeFunction(f *frame, name string, args []any) any {
 		}()
 		switch t := tmpl.(type) {
 		case *php.Array:
-			tpl = r.env.resolveTemplate(t)
+			tpl = r.resolveTemplate(t)
 		default:
-			tpl = r.env.load(strOf(t))
+			tpl = r.load(strOf(t))
 		}
 	}()
 	if tpl == nil {
@@ -144,6 +147,9 @@ func (r *renderer) evalTest(f *frame, n *TestExpr) any {
 	value := r.eval(f, n.Node)
 	args := r.evalArgsList(f, n.bound)
 	f.line = r.callLine(f, n)
+	if n.def != nil && n.def.fn != nil {
+		return truthy(r.callExt(f, n.def, f.line, append([]any{value}, args...)))
+	}
 	switch n.Name {
 	case "even", "odd":
 		m, err := php.Mod(value, int64(2))

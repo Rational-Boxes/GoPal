@@ -66,6 +66,12 @@ func strOf(v any) string {
 }
 
 func (r *renderer) evalFilter(f *frame, n *FilterExpr) any {
+	if c := r.env.lookupCallable("filter", n.Name); c != nil && c.fn != nil {
+		value := r.eval(f, n.Node)
+		args := r.evalArgsList(f, n.bound)
+		f.line = r.callLine(f, n)
+		return r.callExt(f, c, f.line, append([]any{value}, args...))
+	}
 	switch n.Name {
 	case "raw":
 		return r.eval(f, n.Node)

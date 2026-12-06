@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/twig/php"
 )
@@ -37,6 +38,11 @@ type Environment struct {
 	globals   *php.Array
 	templates map[string]*Template
 	loading   map[string]bool
+	mu        sync.Mutex
+	// the extension API (ext.go)
+	extCallables *extCallables
+	tags         map[string]TagParserFunc
+	visitors     []NodeVisitor
 }
 
 // NewEnvironment returns an environment with the core defaults.
@@ -178,7 +184,23 @@ func (l *FilesystemLoader) cacheKey(file string) string {
 }
 
 // load is Environment::load / loadTemplate: the compiled template of a name, with its parse and compile errors.
+// load returns a compiled template, compiling it on first use. The environment can render from several goroutines
+// at once: loading and the loader's caches are serialised by env.mu (Gopal fork). Template construction loads used
+// templates while holding the lock, through a renderer marked locked, which calls loadLocked instead.
 func (env *Environment) load(name string) *Template {
+	env.mu.Lock()
+	defer env.mu.Unlock()
+	return env.loadLocked(name)
+}
+
+// exists is FilesystemLoader::exists under env.mu.
+func (env *Environment) exists(name string) bool {
+	env.mu.Lock()
+	defer env.mu.Unlock()
+	return env.loader.exists(name)
+}
+
+func (env *Environment) loadLocked(name string) *Template {
 	file, lerr := env.loader.findTemplate(name)
 	if lerr != nil {
 		panic(lerr)

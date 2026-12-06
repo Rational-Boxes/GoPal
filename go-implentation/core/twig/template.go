@@ -9,6 +9,7 @@ package twig
 
 import (
 	"strings"
+	"sync"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/twig/php"
 )
@@ -34,12 +35,15 @@ type Template struct {
 	namespace    *MacroNamespace
 	embedded     map[int]*Template
 	owner        *Template // the template an embedded template belongs to
+	// mu guards parent and parents, which rendering fills in (Gopal fork: concurrent rendering).
+	mu sync.Mutex
 }
 
 func (env *Environment) newTemplate(mod *Module, owner *Template) *Template {
 	t := &Template{env: env, mod: mod, src: mod.Source, blocks: map[string]blockRef{}, traits: map[string]blockRef{},
 		traitAliases: map[string]string{}, parents: map[string]*Template{}, macros: php.NewArray(),
 		embedded: map[int]*Template{}, owner: owner}
+	t.namespace = &MacroNamespace{t}
 	return t
 }
 
@@ -48,7 +52,7 @@ func (t *Template) Name() string { return t.src.Name }
 
 // construct is the generated constructor: it loads the traits (use tags) and builds the block table.
 func (t *Template) construct() {
-	r := &renderer{env: t.env}
+	r := &renderer{env: t.env, locked: true}
 	f := &frame{r: r, tpl: t, ctx: php.NewArray()}
 	r.push(f)
 	defer r.pop()
@@ -183,9 +187,6 @@ type MacroNamespace struct {
 func (m *MacroNamespace) ClassName() string { return `Twig\MacroNamespace` }
 
 func (t *Template) macroNamespace() *MacroNamespace {
-	if t.namespace == nil {
-		t.namespace = &MacroNamespace{t}
-	}
 	return t.namespace
 }
 

@@ -52,7 +52,12 @@ type Error struct {
 	Column  int // -1: none
 	Source  *Source
 	guessed bool
+	// Previous is the error this one wraps (Exception::getPrevious), such as an application callable's error.
+	Previous error
 }
+
+// Unwrap returns the wrapped error.
+func (e *Error) Unwrap() error { return e.Previous }
 
 func (e *Error) Error() string {
 	msg := e.Raw

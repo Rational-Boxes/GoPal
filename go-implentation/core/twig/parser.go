@@ -109,8 +109,11 @@ func (p *Parser) parse(stream *TokenStream, test *endTest, dropNeedle bool) (mod
 	mod = &Module{Source: stream.source, Body: body, Parent: p.parent, Blocks: p.blocks, order: p.blockOrder,
 		Macros: p.macros, macroSeq: p.macroOrder, Traits: p.traits, Embedded: p.embedded}
 	p.checkCorrectness(mod)
+	p.env.runVisitors(mod, minInt, 0)
 	p.escape(mod)
+	p.env.runVisitors(mod, 0, 255)
 	optimize(mod)
+	p.env.runVisitors(mod, 255, maxInt)
 	p.depth--
 	p.restore(saved)
 	return mod
@@ -182,6 +185,9 @@ func (p *Parser) subparse(test *endTest, dropNeedle bool) Node {
 			}
 			name := tok.Value.(string)
 			tp := tagParsers[name]
+			if ext := p.env.tags[name]; ext != nil {
+				tp = func(p *Parser, tok *Token) Node { return ext(&TagParser{p}, tok) }
+			}
 			if tp == nil {
 				var e *Error
 				if test != nil {
@@ -189,7 +195,7 @@ func (p *Parser) subparse(test *endTest, dropNeedle bool) Node {
 					e.Raw += sprintf(` (expecting closing tag for the "%s" tag defined near line %d).`, test.tag, lineno)
 				} else {
 					e = newSyntaxError(sprintf(`Unknown "%s" tag.`, name), tok.Line, s.source)
-					e.addSuggestions(name, tagNames)
+					e.addSuggestions(name, p.env.tagNames())
 				}
 				panic(e)
 			}
@@ -261,26 +267,26 @@ func (p *Parser) varName() string {
 }
 
 func (p *Parser) getFilter(name string, line int) *callable {
-	if f := filters[name]; f != nil {
+	if f := p.env.lookupCallable("filter", name); f != nil {
 		return f
 	}
 	if p.ignoreUnknown {
 		return ignoredCallable("filter", name)
 	}
 	e := newSyntaxError(sprintf(`Unknown "%s" filter.`, name), line, p.stream.source)
-	e.addSuggestions(name, filterNames)
+	e.addSuggestions(name, p.env.callableNames("filter", filterNames))
 	panic(e)
 }
 
 func (p *Parser) getFunction(name string, line int) *callable {
-	if f := functions[name]; f != nil {
+	if f := p.env.lookupCallable("function", name); f != nil {
 		return f
 	}
 	if p.ignoreUnknown {
 		return ignoredCallable("function", name)
 	}
 	e := newSyntaxError(sprintf(`Unknown "%s" function.`, name), line, p.stream.source)
-	e.addSuggestions(name, functionNames)
+	e.addSuggestions(name, p.env.callableNames("function", functionNames))
 	panic(e)
 }
 
@@ -290,10 +296,10 @@ func (p *Parser) getTest(line int) *callable {
 	var t *callable
 	if s.test(NameType) {
 		name = name + " " + s.cur().Value.(string)
-		t = tests[name]
+		t = p.env.lookupCallable("test", name)
 		s.next()
 	} else {
-		t = tests[name]
+		t = p.env.lookupCallable("test", name)
 	}
 	if t == nil {
 		if p.ignoreUnknown {

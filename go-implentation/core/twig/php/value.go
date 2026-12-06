@@ -45,9 +45,19 @@ type Callable func(args ...any) (any, error)
 type Error struct {
 	Class string
 	Msg   string
+	// Cause is the Go error an application callable returned, if any.
+	Cause error
 }
 
 func (e *Error) Error() string { return e.Msg }
+
+// Unwrap returns the Go error an application callable returned.
+func (e *Error) Unwrap() error { return e.Cause }
+
+// Traversable is implemented by objects a for loop can iterate (IteratorAggregate): Iterate returns the entries.
+type Traversable interface {
+	Iterate() *Array
+}
 
 // Throw builds a PHP exception value.
 func Throw(class, format string, args ...any) *Error {

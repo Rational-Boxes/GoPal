@@ -17,6 +17,23 @@ import (
 type renderer struct {
 	env    *Environment
 	frames []*frame
+	// locked is set on the renderer of a template's construction, which runs with env.mu held.
+	locked bool
+}
+
+// load loads a template for this renderer (see Environment.load).
+func (r *renderer) load(name string) *Template {
+	if r.locked {
+		return r.env.loadLocked(name)
+	}
+	return r.env.load(name)
+}
+
+func (r *renderer) exists(name string) bool {
+	if r.locked {
+		return r.env.loader.exists(name)
+	}
+	return r.env.exists(name)
 }
 
 // frame is one running template function (doDisplay, a block or a macro).
@@ -66,6 +83,7 @@ func (t *Template) handle(f *frame) {
 	case *php.Error:
 		err := newRuntimeError(sprintf(`An exception has been thrown during the rendering of a template ("%s").`, e.Msg), -1, t.src)
 		err.Line = f.r.guessLine(t.src.Name)
+		err.Previous = e
 		panic(err)
 	case *php.RuntimeError:
 		err := newRuntimeError(e.Msg, -1, t.src)
@@ -166,7 +184,9 @@ func (t *Template) doDisplay(f *frame) {
 		if c, ok := t.mod.Parent.(*ConstExpr); ok {
 			f.line = t.mod.dbgOf(t.mod.Parent)
 			parent = t.loadTemplate(f, c.Value, c.Line())
+			t.mu.Lock()
 			t.parent = parent
+			t.mu.Unlock()
 		} else {
 			parent = t.getParent(r, f)
 		}
@@ -176,8 +196,11 @@ func (t *Template) doDisplay(f *frame) {
 
 // getParent is Template::getParent.
 func (t *Template) getParent(r *renderer, f *frame) *Template {
-	if t.parent != nil {
-		return t.parent
+	t.mu.Lock()
+	cached := t.parent
+	t.mu.Unlock()
+	if cached != nil {
+		return cached
 	}
 	if t.mod.Parent == nil {
 		return nil
@@ -192,19 +215,26 @@ func (t *Template) getParent(r *renderer, f *frame) *Template {
 		return nil
 	}
 	if tw, ok := name.(*Template); ok {
+		t.mu.Lock()
 		t.parents[tw.src.Name] = tw
+		t.mu.Unlock()
 		return tw
 	}
 	key := ""
 	if s, ok := name.(string); ok {
 		key = s
-		if p, ok := t.parents[key]; ok {
+		t.mu.Lock()
+		p, ok := t.parents[key]
+		t.mu.Unlock()
+		if ok {
 			return p
 		}
 	}
 	p := t.loadTemplate(pf, name, -1)
 	if key != "" {
+		t.mu.Lock()
 		t.parents[key] = p
+		t.mu.Unlock()
 	}
 	return p
 }
@@ -234,18 +264,18 @@ func (t *Template) loadTemplate(f *frame, name any, line int) (tpl *Template) {
 	case *Template:
 		return n
 	case *php.Array:
-		return t.env.resolveTemplate(n)
+		return f.r.resolveTemplate(n)
 	}
 	s, err := php.ToString(name)
 	throwErr(err)
 	if t.mod.Index > 0 && s == t.src.Name {
 		return t
 	}
-	return t.env.load(s)
+	return f.r.load(s)
 }
 
 // resolveTemplate is Environment::resolveTemplate for a sequence of names.
-func (env *Environment) resolveTemplate(names *php.Array) *Template {
+func (r *renderer) resolveTemplate(names *php.Array) *Template {
 	count := names.Len()
 	var list []string
 	var found *Template
@@ -256,10 +286,10 @@ func (env *Environment) resolveTemplate(names *php.Array) *Template {
 		}
 		s := toStr(v)
 		list = append(list, s)
-		if count != 1 && !env.loader.exists(s) {
+		if count != 1 && !r.exists(s) {
 			return true
 		}
-		found = env.load(s)
+		found = r.load(s)
 		return false
 	})
 	if found != nil {
@@ -351,4 +381,17 @@ func (t *Template) hasBlock(r *renderer, f *frame, name string, blocks map[strin
 		return parent.hasBlock(r, f, name, nil)
 	}
 	return false
+}
+
+// findTemplate is FilesystemLoader::findTemplate for this renderer, under env.mu.
+func (r *renderer) findTemplate(name string) (string, error) {
+	if !r.locked {
+		r.env.mu.Lock()
+		defer r.env.mu.Unlock()
+	}
+	file, err := r.env.loader.findTemplate(name)
+	if err != nil {
+		return "", err
+	}
+	return file, nil
 }

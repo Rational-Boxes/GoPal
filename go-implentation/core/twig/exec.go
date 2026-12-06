@@ -89,6 +89,9 @@ func (r *renderer) execFor(f *frame, n *ForNode) {
 	f.ctx.Set("_parent", parent)
 	seqVal := r.eval(f, n.Seq)
 	seq, ok := seqVal.(*php.Array)
+	if t, isT := seqVal.(php.Traversable); isT && !ok {
+		seq, ok = t.Iterate(), true
+	}
 	if !ok {
 		seq = php.NewArray()
 	}
@@ -301,6 +304,10 @@ func (t *Template) embeddedTemplate(mod *Module) *Template {
 	for root.owner != nil {
 		root = root.owner
 	}
+	// Gopal fork: built under env.mu (construct loads used templates as the lock holder), so concurrent renders
+	// share one embedded template.
+	t.env.mu.Lock()
+	defer t.env.mu.Unlock()
 	if et, ok := root.embedded[mod.Index]; ok {
 		return et
 	}
