@@ -7,8 +7,32 @@ package asset_test
 import (
 	"testing"
 
+	"context"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 )
+
+var depResolver *asset.LibraryDependencyResolver
+
+// dependencyLibraryData is LibraryDependencyResolverTest::$libraryData.
+func dependencyLibraryData() *phparray.Array {
+	noDeps := testkit.Map{{Key: "js", Value: testkit.List{}}, {Key: "css", Value: testkit.List{}}}
+	deps := func(d ...any) testkit.Map {
+		return testkit.Map{{Key: "js", Value: testkit.List{}}, {Key: "css", Value: testkit.List{}}, {Key: "dependencies", Value: testkit.List(d)}}
+	}
+	return testkit.Parse(
+		"no_deps_a", noDeps, "no_deps_b", noDeps, "no_deps_c", noDeps, "no_deps_d", noDeps,
+		"deps_a", deps("test/no_deps_a"),
+		"deps_b", deps("test/no_deps_a", "test/no_deps_b"),
+		"deps_c", deps("test/no_deps_b", "test/no_deps_a"),
+		"deps_d", deps("test/no_deps_d"),
+		"nested_deps_a", deps("test/deps_a"),
+		"nested_deps_b", deps("test/nested_deps_a"),
+		"nested_deps_c", deps("test/nested_deps_b"),
+	)
+}
 
 // LibraryDependencyResolverTest_setUp ports:
 //
@@ -30,7 +54,8 @@ import (
 //	  $this->libraryDependencyResolver = new LibraryDependencyResolver($this->libraryDiscovery);
 //	}
 func LibraryDependencyResolverTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	discovery := &asset.LibraryDiscovery{Collector: mockLibrariesGetter{"test", dependencyLibraryData()}}
+	depResolver = asset.NewLibraryDependencyResolver(discovery)
 }
 
 // LibraryDependencyResolverTest_testGetLibrariesWithDependencies ports:
@@ -40,7 +65,10 @@ func LibraryDependencyResolverTest_setUp(t *testing.T) {
 //	  $this->assertEquals($expected, $this->libraryDependencyResolver->getLibrariesWithDependencies($libraries));
 //	}
 func LibraryDependencyResolverTest_testGetLibrariesWithDependencies(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	libraries, expected := a.Strings(0), a.Strings(1)
+	got, err := depResolver.LibrariesWithDependencies(context.Background(), libraries)
+	must(t, err)
+	assertEquals(t, toList(expected), toList(got))
 }
 
 // LibraryDependencyResolverTest_testGetMinimalRepresentativeSubset ports:
@@ -50,7 +78,10 @@ func LibraryDependencyResolverTest_testGetLibrariesWithDependencies(t *testing.T
 //	  $this->assertEquals($expected, $this->libraryDependencyResolver->getMinimalRepresentativeSubset($libraries));
 //	}
 func LibraryDependencyResolverTest_testGetMinimalRepresentativeSubset(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	libraries, expected := a.Strings(0), a.Strings(1)
+	got, err := depResolver.MinimalRepresentativeSubset(context.Background(), libraries)
+	must(t, err)
+	assertEquals(t, toList(expected), toList(got))
 }
 
 // LibraryDependencyResolverTest_testGetMinimalRepresentativeSubsetInvalidInput ports:
@@ -61,5 +92,6 @@ func LibraryDependencyResolverTest_testGetMinimalRepresentativeSubset(t *testing
 //	  $this->libraryDependencyResolver->getMinimalRepresentativeSubset(['test/no_deps_a', 'test/no_deps_a']);
 //	}
 func LibraryDependencyResolverTest_testGetMinimalRepresentativeSubsetInvalidInput(t *testing.T) {
-	testkit.TODO(t)
+	_, err := depResolver.MinimalRepresentativeSubset(context.Background(), []string{"test/no_deps_a", "test/no_deps_a"})
+	expectException(t, err, asset.ErrAssertion, "$libraries can't contain duplicate items.")
 }

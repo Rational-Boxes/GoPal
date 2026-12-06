@@ -3,7 +3,8 @@
 // names (Drupal\Core\Render\Element\Textfield::preRenderTextfield), which render arrays use.
 //
 // Ported so far: the types the login form uses (form, textfield, password, hidden, token,
-// value, item, actions, submit, button, container) and markup.
+// value, item, actions, submit, button, container) and the page's (html, page, page_title,
+// status_messages, link).
 package element
 
 import (
@@ -19,6 +20,14 @@ const ns = `Drupal\Core\Render\Element\`
 
 // Types are the element types by #type.
 func Types() map[string]render.ElementType {
+	types := formTypes()
+	for k, v := range pageTypes() {
+		types[k] = v
+	}
+	return types
+}
+
+func formTypes() map[string]render.ElementType {
 	return map[string]render.ElementType{
 		"form":      {Class: ns + "Form", Info: formInfo},
 		"textfield": {Class: ns + "Textfield", Form: true, Info: textfieldInfo},

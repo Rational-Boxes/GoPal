@@ -7,8 +7,63 @@ package asset_test
 import (
 	"testing"
 
+	"context"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 )
+
+// mockLibraryBuilder is the mocked LibraryDiscoveryParser: buildByExtension() returns the
+// mapped definitions and counts the calls.
+type mockLibraryBuilder struct {
+	libraries map[string]*phparray.Array
+	calls     map[string]int
+}
+
+func (m *mockLibraryBuilder) BuildByExtension(_ context.Context, extension string) (*phparray.Array, error) {
+	if m.calls == nil {
+		m.calls = map[string]int{}
+	}
+	m.calls[extension]++
+	if l, ok := m.libraries[extension]; ok {
+		return l.Copy(), nil
+	}
+	return nil, nil
+}
+
+// collectorLibraryData is LibraryDiscoveryCollectorTest::$libraryData.
+func collectorLibraryData() *phparray.Array {
+	return testkit.Parse(
+		"test_1", testkit.Map{{Key: "js", Value: testkit.List{}}, {Key: "css", Value: testkit.List{}}},
+		"test_2", testkit.Map{{Key: "js", Value: testkit.List{}}, {Key: "css", Value: testkit.List{}}},
+		"test_3", testkit.Map{{Key: "js", Value: testkit.List{}}, {Key: "css", Value: testkit.Map{{Key: "theme", Value: testkit.Map{{Key: "foo.css", Value: testkit.List{}}}}}}},
+		"test_4", testkit.Map{{Key: "js", Value: testkit.List{}}, {Key: "css", Value: testkit.Map{{Key: "theme", Value: testkit.Map{{Key: "bar.css", Value: testkit.List{}}}}}},
+			{Key: "deprecated", Value: `The "%library_id%" asset library is deprecated in drupal:X.0.0 and is removed from drupal:Y.0.0. Use the test_3 library instead. See https://www.example.com`}},
+	)
+}
+
+var collectorFix struct {
+	parser       *mockLibraryBuilder
+	theme        *asset.ActiveTheme
+	deprecations []string
+}
+
+func newCollector() *asset.LibraryDiscoveryCollector {
+	return &asset.LibraryDiscoveryCollector{
+		Parser:     collectorFix.parser,
+		Theme:      func(context.Context) *asset.ActiveTheme { return collectorFix.theme },
+		Deprecated: func(m string) { collectorFix.deprecations = append(collectorFix.deprecations, m) },
+	}
+}
+
+func extendFixture(extended string) {
+	collectorFix.theme = &asset.ActiveTheme{Name: "kitten_theme", LibrariesExtend: phparray.Of(extended, phparray.List("kitten_theme/extend"))}
+	collectorFix.parser.libraries = map[string]*phparray.Array{
+		"test":         collectorLibraryData(),
+		"kitten_theme": testkit.Parse("extend", testkit.Map{{Key: "css", Value: testkit.Map{{Key: "theme", Value: testkit.Map{{Key: "baz.css", Value: testkit.List{}}}}}}}),
+	}
+}
 
 // LibraryDiscoveryCollectorTest_setUp ports:
 //
@@ -25,7 +80,10 @@ import (
 //	    ->getMock();
 //	}
 func LibraryDiscoveryCollectorTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	// The cache backend and the lock are not ported: the collector keeps its storage in memory.
+	collectorFix.parser = &mockLibraryBuilder{}
+	collectorFix.theme = nil
+	collectorFix.deprecations = nil
 }
 
 // LibraryDiscoveryCollectorTest_testResolveCacheMiss ports:
@@ -51,7 +109,18 @@ func LibraryDiscoveryCollectorTest_setUp(t *testing.T) {
 //	  $this->assertSame($this->libraryData, $this->libraryDiscoveryCollector->get('test'));
 //	}
 func LibraryDiscoveryCollectorTest_testResolveCacheMiss(t *testing.T) {
-	testkit.TODO(t)
+	collectorFix.theme = &asset.ActiveTheme{Name: "kitten_theme"}
+	collectorFix.parser.libraries = map[string]*phparray.Array{"test": collectorLibraryData()}
+	c := newCollector()
+	ctx := context.Background()
+	for i := 0; i < 2; i++ {
+		got, err := c.Get(ctx, "test")
+		must(t, err)
+		assertSame(t, collectorLibraryData(), got)
+	}
+	if n := collectorFix.parser.calls["test"]; n != 1 {
+		t.Errorf("buildByExtension() called %d times, want 1", n)
+	}
 }
 
 // LibraryDiscoveryCollectorTest_testDestruct ports:
@@ -95,7 +164,7 @@ func LibraryDiscoveryCollectorTest_testResolveCacheMiss(t *testing.T) {
 //	  $this->libraryDiscoveryCollector->destruct();
 //	}
 func LibraryDiscoveryCollectorTest_testDestruct(t *testing.T) {
-	testkit.TODO(t)
+	testkit.Skip(t, "destruct() writes the collected definitions to the cache backend under a lock; Gopal's collector has no persistent cache")
 }
 
 // LibraryDiscoveryCollectorTest_testLibrariesExtend ports:
@@ -138,7 +207,13 @@ func LibraryDiscoveryCollectorTest_testDestruct(t *testing.T) {
 //	  $this->assertSame(['foo.css', 'baz.css'], array_keys($libraries['test_3']['css']['theme']));
 //	}
 func LibraryDiscoveryCollectorTest_testLibrariesExtend(t *testing.T) {
-	testkit.TODO(t)
+	extendFixture("test/test_3")
+	libraries, err := newCollector().Get(context.Background(), "test")
+	must(t, err)
+	assertSame(t, testkit.List{"foo.css", "baz.css"}, phparray.List(at(libraries, "test_3", "css", "theme").(*phparray.Array).Keys()...))
+	if n := len(collectorFix.parser.calls); n != 2 {
+		t.Errorf("buildByExtension() for %d extensions, want 2", n)
+	}
 }
 
 // LibraryDiscoveryCollectorTest_testLibrariesExtendDeprecated ports:
@@ -182,5 +257,11 @@ func LibraryDiscoveryCollectorTest_testLibrariesExtend(t *testing.T) {
 //	  $library_discovery_collector->get('test');
 //	}
 func LibraryDiscoveryCollectorTest_testLibrariesExtendDeprecated(t *testing.T) {
-	testkit.TODO(t)
+	extendFixture("test/test_4")
+	_, err := newCollector().Get(context.Background(), "test")
+	must(t, err)
+	want := `Theme "kitten_theme" is extending a deprecated library. The "test/test_4" asset library is deprecated in drupal:X.0.0 and is removed from drupal:Y.0.0. Use the test_3 library instead. See https://www.example.com`
+	if len(collectorFix.deprecations) != 1 || collectorFix.deprecations[0] != want {
+		t.Errorf("deprecations %q, want %q", collectorFix.deprecations, want)
+	}
 }

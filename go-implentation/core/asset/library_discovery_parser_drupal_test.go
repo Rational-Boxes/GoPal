@@ -7,8 +7,35 @@ package asset_test
 import (
 	"testing"
 
+	"context"
+	"os"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
+	"github.com/Rational-Boxes/GoPal/go-implentation/internal/buildinfo"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 )
+
+// ldpFix holds the mocks of LibraryDiscoveryParserTest: the module handler's moduleExists(),
+// the extension path resolver, the active theme, the stream wrapper manager's isValidUri()
+// and the libraries directory finder.
+var ldpFix struct {
+	p            *asset.LibraryDiscoveryParser
+	moduleExists bool
+	path         string
+	pathTypes    []string
+	theme        *asset.ActiveTheme
+	validURI     bool
+	find         func(string) (string, bool)
+	deprecations []string
+}
+
+func buildLDP(t *testing.T, extension string) *phparray.Array {
+	t.Helper()
+	libraries, err := ldpFix.p.BuildByExtension(context.Background(), extension)
+	must(t, err)
+	return libraries
+}
 
 // LibraryDiscoveryParserTest_setUp ports:
 //
@@ -35,7 +62,33 @@ import (
 //	  $this->libraryDiscoveryParser = new TestLibraryDiscoveryParser($this->root, $this->moduleHandler, $this->themeManager, $this->streamWrapperManager, $this->librariesDirectoryFileFinder, $this->extensionPathResolver, $this->componentPluginManager, $this->yamlCacheCollector);
 //	}
 func LibraryDiscoveryParserTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	root := testkit.DrupalRoot(t)
+	ldpFix.moduleExists = false
+	ldpFix.path = libraryTestFiles
+	ldpFix.pathTypes = nil
+	// getLibrariesOverride() returns [].
+	ldpFix.theme = &asset.ActiveTheme{LibrariesOverride: phparray.New()}
+	ldpFix.validURI = false
+	ldpFix.find = nil
+	ldpFix.deprecations = nil
+	// The YamlCacheCollector is the parser's own in-memory parsing cache.
+	ldpFix.p = &asset.LibraryDiscoveryParser{
+		Root:         os.DirFS(root),
+		ModuleExists: func(string) bool { return ldpFix.moduleExists },
+		ExtensionPath: func(typ, name string) string {
+			ldpFix.pathTypes = append(ldpFix.pathTypes, typ)
+			return ldpFix.path
+		},
+		Theme:            func(context.Context) *asset.ActiveTheme { return ldpFix.theme },
+		IsValidStreamURI: func(string) bool { return ldpFix.validURI },
+		FindLibrary: func(p string) (string, bool) {
+			if ldpFix.find == nil {
+				return "", false
+			}
+			return ldpFix.find(p)
+		},
+		Deprecated: func(m string) { ldpFix.deprecations = append(ldpFix.deprecations, m) },
+	}
 }
 
 // LibraryDiscoveryParserTest_testBuildByExtensionSimple ports:
@@ -71,7 +124,19 @@ func LibraryDiscoveryParserTest_setUp(t *testing.T) {
 //	  $this->assertArrayHasKey('example', $cache);
 //	}
 func LibraryDiscoveryParserTest_testBuildByExtensionSimple(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	path := ldpFix.path
+	libraries := buildLDP(t, "example_module")
+	library := at(libraries, "example")
+	assertCount(t, 0, at(library, "js"))
+	assertCount(t, 2, at(library, "css"))
+	assertCount(t, 0, at(library, "dependencies"))
+	assertEquals(t, path+"/css/example.css", at(library, "css", 0, "data"))
+	assertEquals(t, buildinfo.DrupalEquivalent, at(library, "version"))
+	cache := ldpFix.p.ParsedFile(path + "/example_module.libraries.yml")
+	if cache == nil || !cache.Has("example") {
+		t.Errorf("parsing cache has no example: %v", cache)
+	}
 }
 
 // LibraryDiscoveryParserTest_testBuildByExtensionWithTheme ports:
@@ -98,7 +163,17 @@ func LibraryDiscoveryParserTest_testBuildByExtensionSimple(t *testing.T) {
 //	  $this->assertEquals($path . '/css/example.css', $library['css'][0]['data']);
 //	}
 func LibraryDiscoveryParserTest_testBuildByExtensionWithTheme(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = false
+	path := ldpFix.path
+	libraries := buildLDP(t, "example_theme")
+	library := at(libraries, "example")
+	assertCount(t, 0, at(library, "js"))
+	assertCount(t, 1, at(library, "css"))
+	assertCount(t, 0, at(library, "dependencies"))
+	assertEquals(t, path+"/css/example.css", at(library, "css", 0, "data"))
+	if len(ldpFix.pathTypes) == 0 || ldpFix.pathTypes[0] != "theme" {
+		t.Errorf("getPath types %q, want theme", ldpFix.pathTypes)
+	}
 }
 
 // LibraryDiscoveryParserTest_testBuildByExtensionWithMissingLibraryFile ports:
@@ -119,7 +194,9 @@ func LibraryDiscoveryParserTest_testBuildByExtensionWithTheme(t *testing.T) {
 //	  $this->assertSame($this->libraryDiscoveryParser->buildByExtension('example_module'), []);
 //	}
 func LibraryDiscoveryParserTest_testBuildByExtensionWithMissingLibraryFile(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	ldpFix.path = "core/tests/Drupal/Tests/Core/Asset/library_test_files_not_existing"
+	assertSame(t, phparray.New(), buildLDP(t, "example_module"))
 }
 
 // LibraryDiscoveryParserTest_testInvalidLibrariesFile ports:
@@ -141,7 +218,9 @@ func LibraryDiscoveryParserTest_testBuildByExtensionWithMissingLibraryFile(t *te
 //	  $this->libraryDiscoveryParser->buildByExtension('invalid_file');
 //	}
 func LibraryDiscoveryParserTest_testInvalidLibrariesFile(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	_, err := ldpFix.p.BuildByExtension(context.Background(), "invalid_file")
+	expectException(t, err, asset.ErrInvalidLibraryFile, "")
 }
 
 // LibraryDiscoveryParserTest_testBuildByExtensionWithOnlyDependencies ports:
@@ -163,7 +242,11 @@ func LibraryDiscoveryParserTest_testInvalidLibrariesFile(t *testing.T) {
 //	  $this->assertArrayHasKey('example', $libraries);
 //	}
 func LibraryDiscoveryParserTest_testBuildByExtensionWithOnlyDependencies(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	libraries := buildLDP(t, "example_module_only_dependencies")
+	if !libraries.Has("example") {
+		t.Error("no example library")
+	}
 }
 
 // LibraryDiscoveryParserTest_testBuildByExtensionWithMissingInformation ports:
@@ -186,7 +269,9 @@ func LibraryDiscoveryParserTest_testBuildByExtensionWithOnlyDependencies(t *test
 //	  $this->libraryDiscoveryParser->buildByExtension('example_module_missing_information');
 //	}
 func LibraryDiscoveryParserTest_testBuildByExtensionWithMissingInformation(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	_, err := ldpFix.p.BuildByExtension(context.Background(), "example_module_missing_information")
+	expectException(t, err, asset.ErrIncompleteLibraryDefinition, "Incomplete library definition for definition 'example' in extension 'example_module_missing_information'")
 }
 
 // LibraryDiscoveryParserTest_testVersion ports:
@@ -219,7 +304,19 @@ func LibraryDiscoveryParserTest_testBuildByExtensionWithMissingInformation(t *te
 //	  $this->assertEquals(\Drupal::VERSION, $libraries['core-versioned']['js'][0]['version']);
 //	}
 func LibraryDiscoveryParserTest_testVersion(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	libraries := buildLDP(t, "versions")
+	if at(libraries, "no_version").(*phparray.Array).Has("version") {
+		t.Error("no_version has a version")
+	}
+	assertEquals(t, -1, at(libraries, "no_version", "css", 0, "version"))
+	assertEquals(t, -1, at(libraries, "no_version", "js", 0, "version"))
+	assertEquals(t, "9.8.7.6", at(libraries, "versioned", "version"))
+	assertEquals(t, "9.8.7.6", at(libraries, "versioned", "css", 0, "version"))
+	assertEquals(t, "9.8.7.6", at(libraries, "versioned", "js", 0, "version"))
+	assertEquals(t, buildinfo.DrupalEquivalent, at(libraries, "core-versioned", "version"))
+	assertEquals(t, buildinfo.DrupalEquivalent, at(libraries, "core-versioned", "css", 0, "version"))
+	assertEquals(t, buildinfo.DrupalEquivalent, at(libraries, "core-versioned", "js", 0, "version"))
 }
 
 // LibraryDiscoveryParserTest_testExternalLibraries ports:
@@ -245,7 +342,11 @@ func LibraryDiscoveryParserTest_testVersion(t *testing.T) {
 //	  $this->assertEquals('3.14', $library['version']);
 //	}
 func LibraryDiscoveryParserTest_testExternalLibraries(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	library := at(buildLDP(t, "external"), "example_external")
+	assertEquals(t, "http://example.com/css/example_external.css", at(library, "css", 0, "data"))
+	assertEquals(t, "http://example.com/example_external.js", at(library, "js", 0, "data"))
+	assertEquals(t, "3.14", at(library, "version"))
 }
 
 // LibraryDiscoveryParserTest_testDefaultCssWeights ports:
@@ -286,7 +387,12 @@ func LibraryDiscoveryParserTest_testExternalLibraries(t *testing.T) {
 //	  $this->assertEquals(100 + 8, $css[9]['weight']);
 //	}
 func LibraryDiscoveryParserTest_testDefaultCssWeights(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	css := at(buildLDP(t, "css_weights"), "example", "css")
+	assertCount(t, 10, css)
+	for i, w := range []int{200, 200 + 29, -200, -200 + 97, -100, -100 + 92, 0, 45, 100, 100 + 8} {
+		assertEquals(t, w, at(css, i, "weight"))
+	}
 }
 
 // LibraryDiscoveryParserTest_testJsWithPositiveWeight ports:
@@ -308,7 +414,9 @@ func LibraryDiscoveryParserTest_testDefaultCssWeights(t *testing.T) {
 //	  $this->libraryDiscoveryParser->buildByExtension('js_positive_weight');
 //	}
 func LibraryDiscoveryParserTest_testJsWithPositiveWeight(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	_, err := ldpFix.p.BuildByExtension(context.Background(), "js_positive_weight")
+	expectException(t, err, asset.ErrUnexpectedValue, "")
 }
 
 // LibraryDiscoveryParserTest_testLibraryWithCssJsSetting ports:
@@ -341,7 +449,16 @@ func LibraryDiscoveryParserTest_testJsWithPositiveWeight(t *testing.T) {
 //	  $this->assertEquals(['key' => 'value'], $library['drupalSettings']);
 //	}
 func LibraryDiscoveryParserTest_testLibraryWithCssJsSetting(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	path := ldpFix.path
+	library := at(buildLDP(t, "css_js_settings"), "example")
+	assertEquals(t, -100, at(library, "js", 0, "group"))
+	assertEquals(t, "file", at(library, "js", 0, "type"))
+	assertEquals(t, path+"/js/example.js", at(library, "js", 0, "data"))
+	assertEquals(t, 0, at(library, "css", 0, "group"))
+	assertEquals(t, "file", at(library, "css", 0, "type"))
+	assertEquals(t, path+"/css/base.css", at(library, "css", 0, "data"))
+	assertEquals(t, phparray.Of("key", "value"), at(library, "drupalSettings"))
 }
 
 // LibraryDiscoveryParserTest_testLibraryWithDependencies ports:
@@ -367,7 +484,11 @@ func LibraryDiscoveryParserTest_testLibraryWithCssJsSetting(t *testing.T) {
 //	  $this->assertEquals('example_module/example', $library['dependencies'][1]);
 //	}
 func LibraryDiscoveryParserTest_testLibraryWithDependencies(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	library := at(buildLDP(t, "dependencies"), "example")
+	assertCount(t, 2, at(library, "dependencies"))
+	assertEquals(t, "external/example_external", at(library, "dependencies", 0))
+	assertEquals(t, "example_module/example", at(library, "dependencies", 1))
 }
 
 // LibraryDiscoveryParserTest_testLibraryWithDataTypes ports:
@@ -405,7 +526,20 @@ func LibraryDiscoveryParserTest_testLibraryWithDependencies(t *testing.T) {
 //	  $this->assertEquals('public://test.css', $library['css'][3]['data']);
 //	}
 func LibraryDiscoveryParserTest_testLibraryWithDataTypes(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	// isValidUri() returns TRUE for every source; setFileValidUri() feeds fileValidUri(), which
+	// buildByExtension() never calls.
+	ldpFix.validURI = true
+	library := at(buildLDP(t, "data_types"), "example")
+	assertCount(t, 5, at(library, "css"))
+	assertEquals(t, "external", at(library, "css", 0, "type"))
+	assertEquals(t, "http://example.com/test.css", at(library, "css", 0, "data"))
+	assertEquals(t, "file", at(library, "css", 1, "type"))
+	assertEquals(t, "tmp/test.css", at(library, "css", 1, "data"))
+	assertEquals(t, "external", at(library, "css", 2, "type"))
+	assertEquals(t, "//cdn.com/test.css", at(library, "css", 2, "data"))
+	assertEquals(t, "file", at(library, "css", 3, "type"))
+	assertEquals(t, "public://test.css", at(library, "css", 3, "data"))
 }
 
 // LibraryDiscoveryParserTest_testLibraryWithJavaScript ports:
@@ -431,7 +565,11 @@ func LibraryDiscoveryParserTest_testLibraryWithDataTypes(t *testing.T) {
 //	  $this->assertEquals(TRUE, $library['js'][1]['minified']);
 //	}
 func LibraryDiscoveryParserTest_testLibraryWithJavaScript(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	library := at(buildLDP(t, "js"), "example")
+	assertCount(t, 2, at(library, "js"))
+	assertEquals(t, false, at(library, "js", 0, "minified"))
+	assertEquals(t, true, at(library, "js", 1, "minified"))
 }
 
 // LibraryDiscoveryParserTest_testLibraryThirdPartyWithMissingLicense ports:
@@ -454,7 +592,9 @@ func LibraryDiscoveryParserTest_testLibraryWithJavaScript(t *testing.T) {
 //	  $this->libraryDiscoveryParser->buildByExtension('licenses_missing_information');
 //	}
 func LibraryDiscoveryParserTest_testLibraryThirdPartyWithMissingLicense(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	_, err := ldpFix.p.BuildByExtension(context.Background(), "licenses_missing_information")
+	expectException(t, err, asset.ErrLibraryDefinitionMissingLicense, "Missing license information in library definition for definition 'no-license-info-but-remote' extension 'licenses_missing_information': it has a remote, but no license.")
 }
 
 // LibraryDiscoveryParserTest_testLibraryWithLicenses ports:
@@ -541,7 +681,24 @@ func LibraryDiscoveryParserTest_testLibraryThirdPartyWithMissingLicense(t *testi
 //	  $this->assertEquals($library['license'], $expected_license);
 //	}
 func LibraryDiscoveryParserTest_testLibraryWithLicenses(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	libraries := buildLDP(t, "licenses")
+	for _, c := range []struct {
+		name    string
+		license *phparray.Array
+	}{
+		{"no-license-info", phparray.Of("name", "GPL-2.0-or-later", "url", "https://www.drupal.org/licensing/faq", "gpl-compatible", true)},
+		{"gpl2", phparray.Of("name", "gpl2", "url", "https://url-to-gpl2-license", "gpl-compatible", true)},
+		{"mit", phparray.Of("name", "MIT", "url", "https://url-to-mit-license", "gpl-compatible", true)},
+		{"public-domain", phparray.Of("name", "Public Domain", "url", "https://url-to-public-domain-license", "gpl-compatible", true)},
+		{"apache", phparray.Of("name", "apache", "url", "https://url-to-apache-license", "gpl-compatible", false)},
+		{"copyright", phparray.Of("name", "© Some company", "gpl-compatible", false)},
+	} {
+		library := at(libraries, c.name)
+		assertCount(t, 1, at(library, "css"))
+		assertCount(t, 1, at(library, "js"))
+		assertEquals(t, c.license, at(library, "license"))
+	}
 }
 
 // LibraryDiscoveryParserTest_testLibraryOverride ports:
@@ -594,7 +751,25 @@ func LibraryDiscoveryParserTest_testLibraryWithLicenses(t *testing.T) {
 //	  $this->assertEquals($mock_theme_path . '/css/overridden.css', $library['css'][0]['data']);
 //	}
 func LibraryDiscoveryParserTest_testLibraryOverride(t *testing.T) {
-	testkit.TODO(t)
+	mockThemePath := "mocked_themes/kittens"
+	ldpFix.theme = &asset.ActiveTheme{LibrariesOverride: phparray.Of(
+		mockThemePath, phparray.Of(
+			"example_module/example", phparray.Of(
+				"css", phparray.Of(
+					"theme", phparray.Of(
+						"css/example.css", "css/overridden.css",
+						"css/example2.css", false,
+					),
+				),
+			),
+		),
+	)}
+	ldpFix.moduleExists = true
+	library := at(buildLDP(t, "example_module"), "example")
+	assertCount(t, 0, at(library, "js"))
+	assertCount(t, 1, at(library, "css"))
+	assertCount(t, 0, at(library, "dependencies"))
+	assertEquals(t, mockThemePath+"/css/overridden.css", at(library, "css", 0, "data"))
 }
 
 // LibraryDiscoveryParserTest_testLibraryOverrideDeprecated ports:
@@ -644,7 +819,20 @@ func LibraryDiscoveryParserTest_testLibraryOverride(t *testing.T) {
 //	  $this->libraryDiscoveryParser->buildByExtension('deprecated');
 //	}
 func LibraryDiscoveryParserTest_testLibraryOverrideDeprecated(t *testing.T) {
-	testkit.TODO(t)
+	mockThemePath := "mocked_themes/kittens"
+	ldpFix.theme = &asset.ActiveTheme{Name: "test_theme", LibrariesOverride: phparray.Of(
+		mockThemePath, phparray.Of(
+			"deprecated/deprecated", phparray.Of(
+				"css", phparray.Of("theme", phparray.Of("css/example.css", "css/overridden.css")),
+			),
+		),
+	)}
+	ldpFix.moduleExists = true
+	buildLDP(t, "deprecated")
+	want := `Theme "test_theme" is overriding a deprecated library. The "deprecated/deprecated" asset library is deprecated in drupal:X.0.0 and is removed from drupal:Y.0.0. Use another library instead. See https://www.example.com`
+	if len(ldpFix.deprecations) != 1 || ldpFix.deprecations[0] != want {
+		t.Errorf("deprecations %q, want %q", ldpFix.deprecations, want)
+	}
 }
 
 // LibraryDiscoveryParserTest_testCssAssert ports:
@@ -668,7 +856,10 @@ func LibraryDiscoveryParserTest_testLibraryOverrideDeprecated(t *testing.T) {
 //	  $this->libraryDiscoveryParser->buildByExtension($extension);
 //	}
 func LibraryDiscoveryParserTest_testCssAssert(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	extension, message := a.Str(0), a.Str(1)
+	ldpFix.moduleExists = true
+	_, err := ldpFix.p.BuildByExtension(context.Background(), extension)
+	expectException(t, err, asset.ErrAssertion, message)
 }
 
 // LibraryDiscoveryParserTest_testNonCoreLibrariesFound ports:
@@ -701,7 +892,20 @@ func LibraryDiscoveryParserTest_testCssAssert(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals('sites/example.com/libraries/third_party_library/css/example.css', $library['css'][0]['data']);
 //	}
 func LibraryDiscoveryParserTest_testNonCoreLibrariesFound(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	var asked []string
+	ldpFix.find = func(p string) (string, bool) {
+		asked = append(asked, p)
+		return "sites/example.com/libraries/third_party_library/css/example.css", true
+	}
+	library := at(buildLDP(t, "example_contrib_module"), "third_party_library")
+	assertCount(t, 0, at(library, "js"))
+	assertCount(t, 1, at(library, "css"))
+	assertCount(t, 0, at(library, "dependencies"))
+	assertEquals(t, "sites/example.com/libraries/third_party_library/css/example.css", at(library, "css", 0, "data"))
+	if len(asked) != 1 || asked[0] != "third_party_library/css/example.css" {
+		t.Errorf("find() calls %q", asked)
+	}
 }
 
 // LibraryDiscoveryParserTest_testNonCoreLibrariesNotFound ports:
@@ -738,7 +942,20 @@ func LibraryDiscoveryParserTest_testNonCoreLibrariesFound(t *testing.T) {
 //	  $this->assertEquals('libraries/third_party_library/css/example.css', $library['css'][0]['data']);
 //	}
 func LibraryDiscoveryParserTest_testNonCoreLibrariesNotFound(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	var asked []string
+	ldpFix.find = func(p string) (string, bool) {
+		asked = append(asked, p)
+		return "", false
+	}
+	library := at(buildLDP(t, "example_contrib_module"), "third_party_library")
+	assertCount(t, 0, at(library, "js"))
+	assertCount(t, 1, at(library, "css"))
+	assertCount(t, 0, at(library, "dependencies"))
+	assertEquals(t, "libraries/third_party_library/css/example.css", at(library, "css", 0, "data"))
+	if len(asked) != 1 || asked[0] != "third_party_library/css/example.css" {
+		t.Errorf("find() calls %q", asked)
+	}
 }
 
 // LibraryDiscoveryParserTest_testEmptyLibraryFile ports:
@@ -761,5 +978,6 @@ func LibraryDiscoveryParserTest_testNonCoreLibrariesNotFound(t *testing.T) {
 //	  $this->assertEquals([], $libraries);
 //	}
 func LibraryDiscoveryParserTest_testEmptyLibraryFile(t *testing.T) {
-	testkit.TODO(t)
+	ldpFix.moduleExists = true
+	assertEquals(t, phparray.New(), buildLDP(t, "empty"))
 }

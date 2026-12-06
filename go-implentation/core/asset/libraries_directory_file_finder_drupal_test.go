@@ -7,7 +7,10 @@ package asset_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"io/fs"
+	"testing/fstest"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
 )
 
 // LibrariesDirectoryFileFinderTest_testFind ports:
@@ -77,5 +80,29 @@ import (
 //	  $this->assertEquals('sites/example.com/libraries/third_party_library', $path);
 //	}
 func LibrariesDirectoryFileFinderTest_testFind(t *testing.T) {
-	testkit.TODO(t)
+	// vfsStream keeps directories when their files go; MapFS lists them explicitly.
+	dir := &fstest.MapFile{Mode: fs.ModeDir | 0o755}
+	root := fstest.MapFS{
+		"sites/example.com/libraries/third_party_library":                        dir,
+		"sites/example.com/libraries/third_party_library/css":                    dir,
+		"sites/example.com/libraries/third_party_library/css/example.css":        &fstest.MapFile{},
+		"libraries/third_party_library/css/example.css":                          &fstest.MapFile{},
+		"profiles/library_testing/libraries/third_party_library/css/example.css": &fstest.MapFile{},
+	}
+	finder := &asset.LibrariesDirectoryFileFinder{Root: root, SitePath: "sites/example.com", ProfilePath: "profiles/library_testing"}
+	check := func(want string, wantOK bool, path string) {
+		t.Helper()
+		got, ok := finder.Find(path)
+		if got != want || ok != wantOK {
+			t.Errorf("find(%q) = %q, %v; want %q, %v", path, got, ok, want, wantOK)
+		}
+	}
+	check("sites/example.com/libraries/third_party_library/css/example.css", true, "third_party_library/css/example.css")
+	delete(root, "sites/example.com/libraries/third_party_library/css/example.css")
+	check("libraries/third_party_library/css/example.css", true, "third_party_library/css/example.css")
+	delete(root, "libraries/third_party_library/css/example.css")
+	check("profiles/library_testing/libraries/third_party_library/css/example.css", true, "third_party_library/css/example.css")
+	delete(root, "profiles/library_testing/libraries/third_party_library/css/example.css")
+	check("", false, "third_party_library/css/example.css")
+	check("sites/example.com/libraries/third_party_library", true, "third_party_library")
 }

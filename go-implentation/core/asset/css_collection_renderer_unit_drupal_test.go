@@ -7,8 +7,61 @@ package asset_test
 import (
 	"testing"
 
+	"regexp"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 )
+
+var cssRenderer *asset.CSSCollectionRenderer
+
+var phpCallArgs = regexp.MustCompile(`'([^']*)'|\$custom_attributes`)
+
+// customAttributes is $custom_attributes of providerTestRender().
+func customAttributes() *phparray.Array {
+	return phparray.Of("integrity", "sha384-psK1OYPAYjYUhtDYW+Pj2yc", "crossorigin", "anonymous", "random-attribute", "test")
+}
+
+// cssProviderValue evaluates the provider's $create_link_element() and
+// $create_file_css_asset() closures; other values convert as usual.
+func cssProviderValue(v any) any {
+	p, ok := v.(testkit.PHP)
+	if !ok {
+		if l, isList := v.(testkit.List); isList {
+			out := phparray.New()
+			for _, e := range l {
+				out.Append(cssProviderValue(e))
+			}
+			return out
+		}
+		return testkit.Array(v)
+	}
+	var args []string
+	custom := false
+	for _, m := range phpCallArgs.FindAllStringSubmatch(p.Source, -1) {
+		if m[0] == "$custom_attributes" {
+			custom = true
+		} else {
+			args = append(args, m[1])
+		}
+	}
+	media := "all"
+	if len(args) > 1 {
+		media = args[1]
+	}
+	if regexp.MustCompile(`^\$create_file_css_asset`).MatchString(p.Source) {
+		return phparray.Of("group", int64(0), "type", "file", "media", media, "preprocess", true, "data", args[0])
+	}
+	attributes := phparray.Of("rel", "stylesheet", "media", media, "href", args[0])
+	if custom {
+		// array_replace()
+		for k, v := range customAttributes().All() {
+			attributes.Set(k, v)
+		}
+	}
+	return phparray.Of("#type", "html_tag", "#tag", "link", "#attributes", attributes)
+}
 
 // CssCollectionRendererUnitTest_setUp ports:
 //
@@ -52,7 +105,10 @@ import (
 //	  ];
 //	}
 func CssCollectionRendererUnitTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	cssRenderer = &asset.CSSCollectionRenderer{
+		QueryString: "",
+		FileURL:     func(uri string) string { return "generated-relative-url:" + uri },
+	}
 }
 
 // CssCollectionRendererUnitTest_testRender ports:
@@ -62,7 +118,11 @@ func CssCollectionRendererUnitTest_setUp(t *testing.T) {
 //	  $this->assertSame($render_elements, $this->renderer->render($css_assets));
 //	}
 func CssCollectionRendererUnitTest_testRender(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	cssAssets := cssProviderValue(a.Get(0, nil)).(*phparray.Array)
+	renderElements := cssProviderValue(a.Get(1, nil))
+	got, err := cssRenderer.Render(cssAssets)
+	must(t, err)
+	assertSame(t, renderElements, got)
 }
 
 // CssCollectionRendererUnitTest_testRenderInvalidType ports:
@@ -81,5 +141,7 @@ func CssCollectionRendererUnitTest_testRender(t *testing.T, a testkit.Args) {
 //	  $this->renderer->render([$css_group]);
 //	}
 func CssCollectionRendererUnitTest_testRenderInvalidType(t *testing.T) {
-	testkit.TODO(t)
+	cssGroup := phparray.Of("group", int64(0), "type", "internal", "media", "all", "preprocess", true, "data", "http://example.com/popular.js")
+	_, err := cssRenderer.Render(phparray.List(cssGroup))
+	expectException(t, err, asset.ErrInvalidAssetType, "Invalid CSS asset type.")
 }

@@ -213,5 +213,11 @@
         "#context": [],
         "#type": "inline_template",
         "#defaults_loaded": true
+    },
+    "page_title": {
+        "#theme": "page_title",
+        "#title": null,
+        "#type": "page_title",
+        "#defaults_loaded": true
     }
 }

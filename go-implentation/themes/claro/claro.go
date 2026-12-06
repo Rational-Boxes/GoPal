@@ -246,7 +246,8 @@ func ElementInfoAlter(types *phparray.Array) {
 // Callbacks are Claro's render callbacks by their PHP callable names.
 func Callbacks() map[string]any {
 	return map[string]any{
-		preRenderClass + "::container": render.PreRenderFunc(preRenderContainer),
+		preRenderClass + "::container":          render.PreRenderFunc(preRenderContainer),
+		preRenderClass + "::messagePlaceholder": render.PreRenderFunc(messagePlaceholder),
 	}
 }
 
@@ -267,6 +268,14 @@ func preRenderContainer(ctx context.Context, element *phparray.Array) (*phparray
 		if item.Value("#type") == "details" {
 			item.Set("#accordion_item", true)
 		}
+	}
+	return element, nil
+}
+
+// messagePlaceholder is ClaroPreRender::messagePlaceholder().
+func messagePlaceholder(ctx context.Context, element *phparray.Array) (*phparray.Array, error) {
+	if fallback, ok := element.Value("fallback").(*phparray.Array); ok && fallback.Has("#markup") {
+		fallback.Set("#markup", `<div data-drupal-messages-fallback class="hidden messages-list"></div>`)
 	}
 	return element, nil
 }

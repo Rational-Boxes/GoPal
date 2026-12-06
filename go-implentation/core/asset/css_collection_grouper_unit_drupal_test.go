@@ -7,8 +7,23 @@ package asset_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 )
+
+var cssGrouper asset.CSSCollectionGrouper
+
+// assertContainsEquals is assertContainsEquals(): some element == needle.
+func assertContainsEquals(t *testing.T, needle any, haystack any) {
+	t.Helper()
+	for _, v := range haystack.(*phparray.Array).All() {
+		if phparray.LooseEqual(needle, v) {
+			return
+		}
+	}
+	t.Errorf("assertContainsEquals: %v not in %v", needle, haystack)
+}
 
 // CssCollectionGrouperUnitTest_setUp ports:
 //
@@ -18,7 +33,7 @@ import (
 //	  $this->grouper = new CssCollectionGrouper();
 //	}
 func CssCollectionGrouperUnitTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	cssGrouper = asset.CSSCollectionGrouper{}
 }
 
 // CssCollectionGrouperUnitTest_testGrouper ports:
@@ -141,5 +156,36 @@ func CssCollectionGrouperUnitTest_setUp(t *testing.T) {
 //	  $this->assertContainsEquals($css_assets['print.css'], $group['items']);
 //	}
 func CssCollectionGrouperUnitTest_testGrouper(t *testing.T) {
-	testkit.TODO(t)
+	item := func(group int64, typ string, weight float64, media, data, basename string) testkit.Map {
+		return testkit.Map{{Key: "group", Value: group}, {Key: "type", Value: typ}, {Key: "weight", Value: weight}, {Key: "media", Value: media},
+			{Key: "preprocess", Value: true}, {Key: "data", Value: data}, {Key: "basename", Value: basename}}
+	}
+	cssAssets := testkit.Parse(
+		"system.base.css", item(-100, "file", 0.012, "all", "core/modules/system/system.base.css", "system.base.css"),
+		"js.module.css", item(-100, "file", 0.013, "all", "core/modules/system/js.module.css", "js.module.css"),
+		"jquery.ui.core.css", item(-100, "file", 0.004, "screen", "core/misc/ui/themes/base/jquery.ui.core.css", "jquery.ui.core.css"),
+		"field.css", item(0, "file", 0.011, "all", "core/modules/field/theme/field.css", "field.css"),
+		"external.css", item(0, "external", 0.009, "all", "http://example.com/external.css", "external.css"),
+		"elements.css", item(100, "file", 0.001, "all", "core/themes/example/css/base/elements.css", "elements.css"),
+		"print.css", item(100, "file", 0.003, "print", "core/themes/example/css/print.css", "print.css"),
+	)
+	groups := cssGrouper.Group(cssAssets)
+	assertCount(t, 5, groups)
+	check := func(i int, group int64, typ, media string, count int, members ...string) {
+		t.Helper()
+		g := groups.Value(i)
+		assertSame(t, group, at(g, "group"))
+		assertSame(t, typ, at(g, "type"))
+		assertSame(t, media, at(g, "media"))
+		assertSame(t, true, at(g, "preprocess"))
+		assertCount(t, count, at(g, "items"))
+		for _, m := range members {
+			assertContainsEquals(t, cssAssets.Value(m), at(g, "items"))
+		}
+	}
+	check(0, -100, "file", "all", 3, "system.base.css", "js.module.css")
+	check(1, 0, "file", "all", 1, "field.css")
+	check(2, 0, "external", "all", 1, "external.css")
+	check(3, 100, "file", "all", 1, "elements.css")
+	check(4, 100, "file", "print", 1, "print.css")
 }
