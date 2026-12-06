@@ -34,14 +34,14 @@ Each stage has exit criteria. Durations are deliberately not estimated yet. Stag
 
 **Exit:** doc 12 §5 criteria. An expected-failure list exists, and the "red → green" dashboard comes from `drupal_tests.status`.
 
-**Status on 2026-12-05 (Stage 1 started):**
+**Status on 2026-12-05 (Stage 1 in progress):**
 - **Done:**
-  - the unit-test layer of `testkit` (cases, args, `assert`);
-  - `gopal-testport` and `gopal-testgate`, and the expected-failure list `testkit/expect.yaml`, gated in CI;
-  - group 1, Component: 73 classes and 485 test methods generated, 17 classes skipped by triage;
-  - `HtmlTest` translated, with its API skeleton (`component/utility`).
+  - the unit-test layer of `testkit` (cases, args, `assert`, `phparray`-backed PHP arrays);
+  - `gopal-testport` (with a provider interpreter) and `gopal-testgate`, and the expected-failure list `testkit/expect.yaml`, gated in CI;
+  - group 1, Component, **fully translated**: 48 generated classes with 1,475 tests and data sets, every name matching PHPUnit's own list, against API skeletons in `component/`. 36 classes are triaged `skip` and 7 `replace`. All translations await human review;
+  - the first implementation written against ported tests, `datetime.Time`. Three classes are green: the component boundary test, `TimeTest` and `TimeWithNoRequestTest`.
 - **Next:**
-  - translate the remaining 451 Component stubs and 18 hand-written providers;
+  - human review of the Component translations;
   - generate group 2, the core foundations. That needs `testkit.Kernel` on PostgreSQL;
   - the format corpus test.
 - **Not built yet:**
