@@ -1,0 +1,226 @@
+{
+ "source": "Drupal 11.4.14 InfoParserDynamic::parse('modules/edge/NAME.info.yml') on PHP 8.4.28; yaml null means no file; a string result is the exception class and message; deprecations are the E_USER_DEPRECATED messages",
+ "cases": [
+  {
+   "name": "int_version",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: '*'\nversion: 2",
+   "result": {
+    "name": "Edge",
+    "type": "module",
+    "core_version_requirement": "*",
+    "version": "2",
+    "core_incompatible": false,
+    "lifecycle": "stable"
+   },
+   "deprecations": [
+    "Using a non-string as the 'version' value in modules/edge/int_version.info.yml is deprecated in drupal:11.4.0 and will be a fatal error in drupal:13.0.0. Instead, wrap the version value in single quotes. See https://www.drupal.org/node/3576311"
+   ]
+  },
+  {
+   "name": "bool_version",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: '*'\nversion: true",
+   "result": {
+    "name": "Edge",
+    "type": "module",
+    "core_version_requirement": "*",
+    "version": "1",
+    "core_incompatible": false,
+    "lifecycle": "stable"
+   },
+   "deprecations": [
+    "Using a non-string as the 'version' value in modules/edge/bool_version.info.yml is deprecated in drupal:11.4.0 and will be a fatal error in drupal:13.0.0. Instead, wrap the version value in single quotes. See https://www.drupal.org/node/3576311"
+   ]
+  },
+  {
+   "name": "big_float_version",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: '*'\nversion: 1.0e+25",
+   "result": {
+    "name": "Edge",
+    "type": "module",
+    "core_version_requirement": "*",
+    "version": "1.0E+25",
+    "core_incompatible": false,
+    "lifecycle": "stable"
+   },
+   "deprecations": [
+    "Using a non-string as the 'version' value in modules/edge/big_float_version.info.yml is deprecated in drupal:11.4.0 and will be a fatal error in drupal:13.0.0. Instead, wrap the version value in single quotes. See https://www.drupal.org/node/3576311"
+   ]
+  },
+  {
+   "name": "float_one",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: '*'\nversion: 1.0",
+   "result": {
+    "name": "Edge",
+    "type": "module",
+    "core_version_requirement": "*",
+    "version": "1",
+    "core_incompatible": false,
+    "lifecycle": "stable"
+   },
+   "deprecations": [
+    "Using a non-string as the 'version' value in modules/edge/float_one.info.yml is deprecated in drupal:11.4.0 and will be a fatal error in drupal:13.0.0. Instead, wrap the version value in single quotes. See https://www.drupal.org/node/3576311"
+   ]
+  },
+  {
+   "name": "null_version",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: '*'\nversion: ~",
+   "result": {
+    "name": "Edge",
+    "type": "module",
+    "core_version_requirement": "*",
+    "version": null,
+    "core_incompatible": false,
+    "lifecycle": "stable"
+   },
+   "deprecations": []
+  },
+  {
+   "name": "int_requirement",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: 11",
+   "result": {
+    "name": "Edge",
+    "type": "module",
+    "core_version_requirement": 11,
+    "core_incompatible": true,
+    "lifecycle": "stable"
+   },
+   "deprecations": []
+  },
+  {
+   "name": "float_requirement",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: 11.4",
+   "result": {
+    "name": "Edge",
+    "type": "module",
+    "core_version_requirement": 11.4,
+    "core_incompatible": true,
+    "lifecycle": "stable"
+   },
+   "deprecations": []
+  },
+  {
+   "name": "null_requirement",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: ~",
+   "result": "Drupal\\Core\\Extension\\InfoParserException: The 'core_version_requirement' key must be present in modules/edge/null_requirement.info.yml",
+   "deprecations": []
+  },
+  {
+   "name": "caret_10_11",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: ^10 || ^11",
+   "result": {
+    "name": "Edge",
+    "type": "module",
+    "core_version_requirement": "^10 || ^11",
+    "core_incompatible": false,
+    "lifecycle": "stable"
+   },
+   "deprecations": []
+  },
+  {
+   "name": "empty_file",
+   "yaml": "",
+   "result": "TypeError: array_keys(): Argument #1 ($array) must be of type array, null given",
+   "deprecations": []
+  },
+  {
+   "name": "scalar_yaml",
+   "yaml": "just a string",
+   "result": "TypeError: array_keys(): Argument #1 ($array) must be of type array, string given",
+   "deprecations": []
+  },
+  {
+   "name": "list_yaml",
+   "yaml": "- name\n- type",
+   "result": "Drupal\\Core\\Extension\\InfoParserException: Missing required keys (type, name) in modules/edge/list_yaml.info.yml",
+   "deprecations": []
+  },
+  {
+   "name": "name_only",
+   "yaml": "name: X",
+   "result": "Drupal\\Core\\Extension\\InfoParserException: Missing required keys (type) in modules/edge/name_only.info.yml",
+   "deprecations": []
+  },
+  {
+   "name": "empty_lifecycle",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: '*'\nlifecycle: ''",
+   "result": "Drupal\\Core\\Extension\\InfoParserException: 'lifecycle: ' is not valid in modules/edge/empty_lifecycle.info.yml. Valid values are: 'experimental', 'stable', 'deprecated', 'obsolete'.",
+   "deprecations": []
+  },
+  {
+   "name": "deprecated_empty_link",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: '*'\nlifecycle: deprecated\nlifecycle_link: ''",
+   "result": "Drupal\\Core\\Extension\\InfoParserException: Extension Edge (modules/edge/deprecated_empty_link.info.yml) has 'lifecycle: deprecated' but is missing a 'lifecycle_link' entry.",
+   "deprecations": []
+  },
+  {
+   "name": "deprecated_zero_link",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: '*'\nlifecycle: deprecated\nlifecycle_link: '0'",
+   "result": "Drupal\\Core\\Extension\\InfoParserException: Extension Edge (modules/edge/deprecated_zero_link.info.yml) has 'lifecycle: deprecated' but is missing a 'lifecycle_link' entry.",
+   "deprecations": []
+  },
+  {
+   "name": "deprecated_mailto",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: '*'\nlifecycle: deprecated\nlifecycle_link: 'mailto:a@b.c'",
+   "result": {
+    "name": "Edge",
+    "type": "module",
+    "core_version_requirement": "*",
+    "lifecycle": "deprecated",
+    "lifecycle_link": "mailto:a@b.c",
+    "core_incompatible": false
+   },
+   "deprecations": []
+  },
+  {
+   "name": "deprecated_https",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: '*'\nlifecycle: obsolete\nlifecycle_link: 'https://www.drupal.org/node/1'",
+   "result": {
+    "name": "Edge",
+    "type": "module",
+    "core_version_requirement": "*",
+    "lifecycle": "obsolete",
+    "lifecycle_link": "https://www.drupal.org/node/1",
+    "core_incompatible": false
+   },
+   "deprecations": []
+  },
+  {
+   "name": "testing_package",
+   "yaml": "name: T\ntype: module\npackage: Testing",
+   "result": {
+    "name": "T",
+    "type": "module",
+    "package": "Testing",
+    "core_version_requirement": "11.4.14",
+    "core_incompatible": false,
+    "lifecycle": "stable"
+   },
+   "deprecations": []
+  },
+  {
+   "name": "testing_package_lower",
+   "yaml": "name: T\ntype: module\npackage: testing",
+   "result": "Drupal\\Core\\Extension\\InfoParserException: The 'core_version_requirement' key must be present in modules/edge/testing_package_lower.info.yml",
+   "deprecations": []
+  },
+  {
+   "name": "version_VERSION_unquoted_dev",
+   "yaml": "name: Edge\ntype: module\ncore_version_requirement: '>=11.5'\nversion: VERSION",
+   "result": {
+    "name": "Edge",
+    "type": "module",
+    "core_version_requirement": ">=11.5",
+    "version": "11.4.14",
+    "core_incompatible": true,
+    "lifecycle": "stable"
+   },
+   "deprecations": []
+  },
+  {
+   "name": "missing",
+   "yaml": null,
+   "result": "Drupal\\Core\\Extension\\InfoParserException: Unable to parse modules/edge/missing.info.yml as it does not exist",
+   "deprecations": []
+  }
+ ]
+}

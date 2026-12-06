@@ -7,8 +7,30 @@ package extension_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/extension"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// extSerRoot is vfs://dummy_app_root: a directory with core/modules/system/system.info.yml.
+// adapt: the PHP test copies Drupal's real file, which nothing reads; a minimal one does.
+var extSerRoot string
+
+func newDummyRoot(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	sys := filepath.Join(dir, "core", "modules", "system")
+	if err := os.MkdirAll(sys, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sys, "system.info.yml"), []byte("name: System\ntype: module\npackage: Core\nversion: VERSION\nrequired: true\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
 
 // ExtensionSerializationTest_setUp ports:
 //
@@ -26,7 +48,7 @@ import (
 //	  ]);
 //	}
 func ExtensionSerializationTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	extSerRoot = newDummyRoot(t)
 }
 
 // ExtensionSerializationTest_testServiceAppRouteUsage ports:
@@ -50,7 +72,25 @@ func ExtensionSerializationTest_setUp(t *testing.T) {
 //	  $this->assertEquals('vfs://dummy_app_root2', $reflected_root->getValue($extension));
 //	}
 func ExtensionSerializationTest_testServiceAppRouteUsage(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: PHP's __wakeup() reads the container's app.root parameter; Go's
+	// UnserializeExtension() takes the root from its caller, which here plays the container.
+	root := os.DirFS(extSerRoot)
+	ext := extension.NewExtension(root, "module", "core/modules/system/system.info.yml", "system.module")
+	data, err := ext.Serialize()
+	assert.NoError(t, err)
+	ext, err = extension.UnserializeExtension(data, root)
+	assert.NoError(t, err)
+	assert.True(t, ext.Root() == root, "the root is the container's")
+
+	root2 := os.DirFS(newDummyRoot(t))
+	data, err = ext.Serialize()
+	assert.NoError(t, err)
+	ext, err = extension.UnserializeExtension(data, root2)
+	assert.NoError(t, err)
+	assert.True(t, ext.Root() == root2, "the root is not serialized: it is the new container's")
+	assert.Same(t, "system", ext.Name())
+	_, err = fs.Stat(ext.Root(), ext.Pathname())
+	assert.NoError(t, err)
 }
 
 // ExtensionSerializationTest_testPublicProperties ports:
@@ -67,5 +107,13 @@ func ExtensionSerializationTest_testServiceAppRouteUsage(t *testing.T) {
 //	  $this->assertSame('foo', $extension->test);
 //	}
 func ExtensionSerializationTest_testPublicProperties(t *testing.T) {
-	testkit.TODO(t)
+	root := os.DirFS(extSerRoot)
+	ext := extension.NewExtension(root, "module", "core/modules/system/system.info.yml", "system.module")
+	ext.Set("test", "foo")
+	data, err := ext.Serialize()
+	assert.NoError(t, err)
+	ext, err = extension.UnserializeExtension(data, root)
+	if assert.NoError(t, err) {
+		assert.Same(t, "foo", ext.Value("test"))
+	}
 }

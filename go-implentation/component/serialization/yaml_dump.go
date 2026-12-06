@@ -310,3 +310,6 @@ func phpFloatString(f float64) string {
 	r, _ := strconv.ParseFloat(e, 64)
 	return strconv.FormatFloat(r, 'f', -1, 64)
 }
+
+// FloatString is PHP 8's (string) cast on a float (precision 14): 1.1 is "1.1", 1.0 is "1".
+func FloatString(f float64) string { return phpFloatString(f) }
