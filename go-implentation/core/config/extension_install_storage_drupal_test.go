@@ -7,7 +7,9 @@ package config_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // ExtensionInstallStorageTest_testCreateCollection ports:
@@ -26,5 +28,13 @@ import (
 //	  static::assertEquals($collectionName, $collection->getCollectionName());
 //	}
 func ExtensionInstallStorageTest_testCreateCollection(t *testing.T) {
-	testkit.TODO(t)
+	memory := config.NewMemoryStorage(config.DefaultCollection)
+	includeProfile := false
+	profile := testkit.RandomMachineName(t, 8)
+	collectionName := testkit.RandomMachineName(t, 8)
+	// Set up the storage. Core files and discovery are not needed to create a collection.
+	storage := config.NewExtensionInstallStorage(memory, nil, nil, config.InstallDirectory, config.DefaultCollection, includeProfile, profile)
+	// Create a collection.
+	collection := storage.CreateCollection(collectionName)
+	assert.Equal(t, collectionName, collection.CollectionName())
 }

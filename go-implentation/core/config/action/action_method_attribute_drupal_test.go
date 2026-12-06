@@ -7,7 +7,9 @@ package action_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/plugin/exception"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/action"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // ActionMethodAttributeTest_testInvalidFunctionName ports:
@@ -19,5 +21,8 @@ import (
 //	  new ActionMethod(name: $name);
 //	}
 func ActionMethodAttributeTest_testInvalidFunctionName(t *testing.T) {
-	testkit.TODO(t)
+	name := "hello Goodbye"
+	err := action.ActionMethod{Name: name}.Validate()
+	assert.ErrorIs(t, err, exception.ErrInvalidPluginDefinition)
+	assert.ErrorContains(t, err, "'"+name+"' is not a valid PHP function name.")
 }

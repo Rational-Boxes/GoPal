@@ -9,7 +9,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/component/diff.TestDiffOpOutputB
 github.com/Rational-Boxes/GoPal/go-implentation/component/diff/engine.TestHWLDFWordAccumulatorTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/discovery.TestYamlDirectoryDiscoveryTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/discovery.TestYamlDiscoveryTest: ported_failing
-github.com/Rational-Boxes/GoPal/go-implentation/component/filesecurity.TestFileSecurityTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/component/filesecurity.TestFileSecurityTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/component/filesystem.TestRegexDirectoryIteratorTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/frontmatter.TestFrontMatterTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/gettext.TestPoHeaderTest: ported_failing
@@ -77,15 +77,15 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestConfigDependency
 github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestConfigFactoryOverrideBaseTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestConfigFactoryTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestConfigTest: passing
-github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestExtensionInstallStorageTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestExtensionInstallStorageTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestImmutableConfigTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestNullStorageTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestReadOnlyStorageTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestStorageComparerTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestStorageCopyTraitTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config.TestTypeResolverTest: passing
-github.com/Rational-Boxes/GoPal/go-implentation/core/config/action.TestActionMethodAttributeTest: ported_failing
-github.com/Rational-Boxes/GoPal/go-implentation/core/config/action.TestConfigActionAttributeTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/config/action.TestActionMethodAttributeTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/config/action.TestConfigActionAttributeTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/checkpoint.TestCheckpointStorageTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/checkpoint.TestLinearHistoryTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity.TestConfigDependencyManagerTest: passing

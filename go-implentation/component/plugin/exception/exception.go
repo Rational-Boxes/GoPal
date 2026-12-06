@@ -11,3 +11,21 @@ var (
 	// ErrContext is ContextException.
 	ErrContext = errors.New("plugin context error")
 )
+
+// ErrInvalidPluginDefinition is InvalidPluginDefinitionException.
+var ErrInvalidPluginDefinition = errors.New("invalid plugin definition")
+
+// InvalidPluginDefinitionError is an InvalidPluginDefinitionException: the plugin whose
+// definition is wrong, and Drupal's message. It matches ErrInvalidPluginDefinition and
+// ErrPlugin with errors.Is.
+type InvalidPluginDefinitionError struct {
+	PluginID string
+	Message  string
+}
+
+func (e *InvalidPluginDefinitionError) Error() string { return e.Message }
+
+// Is reports whether target is ErrInvalidPluginDefinition or ErrPlugin.
+func (e *InvalidPluginDefinitionError) Is(target error) bool {
+	return target == ErrInvalidPluginDefinition || target == ErrPlugin
+}
