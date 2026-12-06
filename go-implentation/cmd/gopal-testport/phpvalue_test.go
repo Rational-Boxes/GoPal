@@ -52,6 +52,7 @@ func TestEval(t *testing.T) {
 		{`json_decode('"\u00AD"') . "//x"`, `"\u00ad//x"`},
 		{`new \stdClass()`, `testkit.New{Class: "stdClass", Args: testkit.Args{}}`},
 		{`new Foo('a', [1])`, `testkit.New{Class: "Foo", Args: testkit.Args{"a", testkit.List{int64(1)}}}`},
+		{`(new Foo())->setA(['x'])->setB(1)`, `testkit.New{Class: "Foo", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setA", Args: testkit.Args{testkit.List{"x"}}}, {Method: "setB", Args: testkit.Args{int64(1)}}}}`},
 		{`html_entity_decode('&#x446;&#65;', ENT_NOQUOTES, 'UTF-8')`, `"цA"`},
 		{`html_entity_decode('&amp;')`, `testkit.PHP{Source: "html_entity_decode('&amp;')"}`},
 		{`(new \Drupal\Component\Utility\Random())->string(3)`, `"` + seededRandomString(3) + `"`},

@@ -16,7 +16,7 @@ type Element struct {
     Prefix, Suffix    sdk.SafeHTML
     Access            *sdk.AccessResult      // #access (bool or result)
     Weight            float64; Sorted, Printed bool
-    Cache             CacheProps             // #cache keys/tags/contexts/max-age
+    Cache             cache.Props            // #cache keys/tags/contexts/max-age/bin (core/cache)
     Attached          Attachments            // library, drupalSettings, html_head, http_header, placeholders, feed…
     LazyBuilder       *LazyBuilder           // {Callback name, scalar Args}
     CreatePlaceholder *bool

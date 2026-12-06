@@ -91,24 +91,29 @@ func CacheableMetadataTest_providerSetCacheMaxAge() []testkit.Case {
 	}
 }
 
-// CacheableMetadataTest_providerTestCreateFromObject is providerTestCreateFromObject(). It is not a plain literal, so it is ported by hand
-// in CacheableMetadataTest_providerTestCreateFromObject_manual.
+// CacheableMetadataTest_providerTestCreateFromObject is CacheableMetadataTest::providerTestCreateFromObject().
 func CacheableMetadataTest_providerTestCreateFromObject() []testkit.Case {
-	return CacheableMetadataTest_providerTestCreateFromObject_manual()
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{testkit.New{Class: "Drupal\\Tests\\Core\\Render\\TestCacheableDependency", Args: testkit.Args{testkit.List{}, testkit.List{}, int64(-1)}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}}}},
+		{Name: "#1", Args: testkit.Args{testkit.New{Class: "Drupal\\Tests\\Core\\Render\\TestCacheableDependency", Args: testkit.Args{testkit.List{"qux"}, testkit.List{"foo:bar"}, int64(600)}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheContexts", Args: testkit.Args{testkit.List{"qux"}}}, {Method: "setCacheTags", Args: testkit.Args{testkit.List{"foo:bar"}}}, {Method: "setCacheMaxAge", Args: testkit.Args{int64(600)}}}}}},
+		{Name: "#2", Args: testkit.Args{testkit.New{Class: "stdClass", Args: testkit.Args{}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheMaxAge", Args: testkit.Args{int64(0)}}}}}},
+	}
 }
 
-// CacheableMetadataTest_providerTestCreateFromRenderArray is providerTestCreateFromRenderArray(). It is not a plain literal, so it is ported by hand
-// in CacheableMetadataTest_providerTestCreateFromRenderArray_manual.
+// CacheableMetadataTest_providerTestCreateFromRenderArray is CacheableMetadataTest::providerTestCreateFromRenderArray().
 func CacheableMetadataTest_providerTestCreateFromRenderArray() []testkit.Case {
-	return CacheableMetadataTest_providerTestCreateFromRenderArray_manual()
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{testkit.List{}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}}}},
+		{Name: "#1", Args: testkit.Args{testkit.Map{{Key: "#cache", Value: testkit.Map{{Key: "contexts", Value: testkit.List{"qux"}}, {Key: "tags", Value: testkit.List{"foo:bar"}}, {Key: "max-age", Value: int64(-1)}}}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheContexts", Args: testkit.Args{testkit.List{"qux"}}}, {Method: "setCacheTags", Args: testkit.Args{testkit.List{"foo:bar"}}}}}}},
+	}
 }
 
 // CacheableMetadataTest_providerTestMerge is CacheableMetadataTest::providerTestMerge().
 func CacheableMetadataTest_providerTestMerge() []testkit.Case {
 	return []testkit.Case{
 		{Name: "#0", Args: testkit.Args{testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}}}},
-		{Name: "#1", Args: testkit.Args{testkit.PHP{Source: "(new CacheableMetadata())->setCacheContexts(['foo'])"}, testkit.PHP{Source: "(new CacheableMetadata())->setCacheContexts(['bar'])"}, testkit.PHP{Source: "(new CacheableMetadata())->setCacheContexts(['bar', 'foo'])"}}},
-		{Name: "#2", Args: testkit.Args{testkit.PHP{Source: "(new CacheableMetadata())->setCacheTags(['foo'])"}, testkit.PHP{Source: "(new CacheableMetadata())->setCacheTags(['bar'])"}, testkit.PHP{Source: "(new CacheableMetadata())->setCacheTags(['foo', 'bar'])"}}},
-		{Name: "#3", Args: testkit.Args{testkit.PHP{Source: "(new CacheableMetadata())->setCacheMaxAge(60)"}, testkit.PHP{Source: "(new CacheableMetadata())->setCacheMaxAge(Cache::PERMANENT)"}, testkit.PHP{Source: "(new CacheableMetadata())->setCacheMaxAge(60)"}}},
+		{Name: "#1", Args: testkit.Args{testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheContexts", Args: testkit.Args{testkit.List{"foo"}}}}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheContexts", Args: testkit.Args{testkit.List{"bar"}}}}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheContexts", Args: testkit.Args{testkit.List{"bar", "foo"}}}}}}},
+		{Name: "#2", Args: testkit.Args{testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheTags", Args: testkit.Args{testkit.List{"foo"}}}}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheTags", Args: testkit.Args{testkit.List{"bar"}}}}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheTags", Args: testkit.Args{testkit.List{"foo", "bar"}}}}}}},
+		{Name: "#3", Args: testkit.Args{testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheMaxAge", Args: testkit.Args{int64(60)}}}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheMaxAge", Args: testkit.Args{int64(-1)}}}}, testkit.New{Class: "Drupal\\Core\\Cache\\CacheableMetadata", Args: testkit.Args{}, Calls: []testkit.Call{{Method: "setCacheMaxAge", Args: testkit.Args{int64(60)}}}}}},
 	}
 }

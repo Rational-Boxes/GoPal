@@ -150,8 +150,9 @@ func VariationCacheTest_testSingleVariation(t *testing.T) {
 //	    $this->assertCacheBackendItem($this->getSortedCacheId($cache_id_parts), $data, $cacheability);
 //	  }
 //	}
-func VariationCacheTest_testNestedVariations(t *testing.T) {
+func VariationCacheTest_testNestedVariations(t *testing.T) any {
 	testkit.TODO(t)
+	return nil
 }
 
 // VariationCacheTest_testNestedVariationsSelfHealing ports:
@@ -207,7 +208,7 @@ func VariationCacheTest_testNestedVariations(t *testing.T) {
 //	  $cache_id_parts[] = 'gt.garden';
 //	  $this->assertCacheBackendItem($this->getSortedCacheId($cache_id_parts), new CacheRedirect($this->houseOrientationCacheability));
 //	}
-func VariationCacheTest_testNestedVariationsSelfHealing(t *testing.T) {
+func VariationCacheTest_testNestedVariationsSelfHealing(t *testing.T, testNestedVariations any) {
 	testkit.TODO(t)
 }
 
@@ -386,8 +387,9 @@ func VariationCacheTest_testIncompleteRedirectException(t *testing.T) {
 //	    restore_error_handler();
 //	  }
 //	}
-func VariationCacheTest_testIncompatibleRedirectsException(t *testing.T) {
+func VariationCacheTest_testIncompatibleRedirectsException(t *testing.T) any {
 	testkit.TODO(t)
+	return nil
 }
 
 // VariationCacheTest_testIncompatibleChainedRedirectsException ports:
@@ -433,8 +435,9 @@ func VariationCacheTest_testIncompatibleRedirectsException(t *testing.T) {
 //	    restore_error_handler();
 //	  }
 //	}
-func VariationCacheTest_testIncompatibleChainedRedirectsException(t *testing.T) {
+func VariationCacheTest_testIncompatibleChainedRedirectsException(t *testing.T, testIncompatibleRedirectsException any) any {
 	testkit.TODO(t)
+	return nil
 }
 
 // VariationCacheTest_testIncompatibleChainedRedirectsComplexException ports:
@@ -482,6 +485,6 @@ func VariationCacheTest_testIncompatibleChainedRedirectsException(t *testing.T) 
 //	    restore_error_handler();
 //	  }
 //	}
-func VariationCacheTest_testIncompatibleChainedRedirectsComplexException(t *testing.T) {
+func VariationCacheTest_testIncompatibleChainedRedirectsComplexException(t *testing.T, testIncompatibleChainedRedirectsException any) {
 	testkit.TODO(t)
 }

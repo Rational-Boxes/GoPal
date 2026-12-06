@@ -50,6 +50,15 @@ type omap []kv
 type phpNew struct {
 	class string
 	args  []any
+	calls []phpCall
+}
+
+// phpCall is a method call on a new object, `(new X())->setY(…)` or `$x->setY(…);` in a
+// provider. The chain is taken to be fluent setters, each returning the object; the hand
+// translation decides what the calls mean.
+type phpCall struct {
+	method string
+	args   []any
 }
 
 func (c *converter) text(n ast.Vertex) string {
@@ -136,6 +145,22 @@ func (c *converter) eval(n ast.Vertex) any {
 					return seededRandomString(int(n))
 				}
 			}
+		}
+		if obj, ok := c.evalQuiet(x.Var).(phpNew); ok {
+			call := phpCall{method: c.text(x.Method)}
+			for _, a := range x.Args {
+				ar, ok := a.(*ast.Argument)
+				if !ok || ar.Name != nil || ar.VariadicTkn != nil {
+					return c.unknown(n)
+				}
+				v, ok := c.evalQuietOK(ar.Expr)
+				if !ok {
+					return c.unknown(n)
+				}
+				call.args = append(call.args, v)
+			}
+			obj.calls = append(append([]phpCall(nil), obj.calls...), call)
+			return obj
 		}
 	case *ast.ExprNew:
 		cls := c.text(x.Class)
@@ -965,7 +990,19 @@ func render(v any) string {
 		for i, e := range x.args {
 			parts[i] = render(e)
 		}
-		return fmt.Sprintf("testkit.New{Class: %s, Args: testkit.Args{%s}}", strconv.Quote(x.class), strings.Join(parts, ", "))
+		calls := ""
+		if len(x.calls) > 0 {
+			cs := make([]string, len(x.calls))
+			for i, cl := range x.calls {
+				as := make([]string, len(cl.args))
+				for j, e := range cl.args {
+					as[j] = render(e)
+				}
+				cs[i] = fmt.Sprintf("{Method: %s, Args: testkit.Args{%s}}", strconv.Quote(cl.method), strings.Join(as, ", "))
+			}
+			calls = ", Calls: []testkit.Call{" + strings.Join(cs, ", ") + "}"
+		}
+		return fmt.Sprintf("testkit.New{Class: %s, Args: testkit.Args{%s}%s}", strconv.Quote(x.class), strings.Join(parts, ", "), calls)
 	case olist:
 		parts := make([]string, len(x))
 		for i, e := range x {

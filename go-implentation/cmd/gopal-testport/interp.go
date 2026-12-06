@@ -132,6 +132,25 @@ func (in *interp) stmt(s ast.Vertex) error {
 			}
 		}
 	case *ast.StmtExpression:
+		// $obj->setX(…)->setY(…); on a local new object records the calls on it.
+		if mc, ok := x.Expr.(*ast.ExprMethodCall); ok {
+			root := mc.Var
+			for {
+				inner, ok := root.(*ast.ExprMethodCall)
+				if !ok {
+					break
+				}
+				root = inner.Var
+			}
+			if v, ok := root.(*ast.ExprVariable); ok {
+				if _, isNew := c.evalQuiet(v).(phpNew); isNew {
+					if obj, ok := c.evalQuiet(mc).(phpNew); ok {
+						return in.assign(v, obj)
+					}
+				}
+			}
+			return errUnsupported
+		}
 		return in.expr(x.Expr)
 	case *ast.StmtIf:
 		cond, ok := c.evalQuiet(x.Cond).(bool)

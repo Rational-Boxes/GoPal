@@ -5,10 +5,17 @@
 package cache_test
 
 import (
+	"context"
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// fixedRequestTime is the mocked TimeInterface: getRequestTime() returns a constant.
+type fixedRequestTime int64
+
+func (f fixedRequestTime) RequestTime() int64 { return int64(f) }
 
 // MemoryBackendTest_testGarbageCollection ports:
 //
@@ -39,5 +46,31 @@ import (
 //	  $this->assertInstanceOf(\stdClass::class, $backend->get('baz', TRUE));
 //	}
 func MemoryBackendTest_testGarbageCollection(t *testing.T) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	backend := cache.NewMemoryBackend(fixedRequestTime(100))
+	get := func(cid string) *cache.Item {
+		t.Helper()
+		it, err := backend.Get(ctx, cid, true)
+		assert.NoError(t, err)
+		return it
+	}
+
+	// Set a cache item that is expired.
+	assert.NoError(t, backend.Set(ctx, "foo", 0, 10, nil))
+	// Set a cache item that is not expired.
+	assert.NoError(t, backend.Set(ctx, "bar", 1, 200, nil))
+	// Set a permanent cache item.
+	assert.NoError(t, backend.Set(ctx, "baz", 2, cache.Permanent, nil))
+
+	// Verify that the cache entries were set.
+	assert.True(t, get("foo") != nil, "assertInstanceOf(stdClass, foo)")
+	assert.True(t, get("bar") != nil, "assertInstanceOf(stdClass, bar)")
+	assert.True(t, get("baz") != nil, "assertInstanceOf(stdClass, baz)")
+
+	assert.NoError(t, backend.GarbageCollection(ctx))
+
+	// Verify that the cache entries were cleared or retained correctly.
+	assert.True(t, get("foo") == nil, "assertFalse(foo)")
+	assert.True(t, get("bar") != nil, "assertInstanceOf(stdClass, bar)")
+	assert.True(t, get("baz") != nil, "assertInstanceOf(stdClass, baz)")
 }

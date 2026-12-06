@@ -66,6 +66,15 @@ func RandomMachineName(t testing.TB, length int) string {
 type New struct {
 	Class string // fully qualified PHP class name
 	Args  Args
+	// Calls are methods called on the new object in the provider, in order:
+	// `(new X())->setY(1)->setZ(2)`. They are taken to be fluent setters.
+	Calls []Call
+}
+
+// Call is one method call on a New.
+type Call struct {
+	Method string
+	Args   Args
 }
 
 // Has reports whether argument i was supplied (PHP optional parameters).
@@ -299,10 +308,12 @@ func ToStrings(v any) []string {
 	var out []string
 	switch x := v.(type) {
 	case List:
+		out = []string{} // a PHP [] is an empty array, not null
 		for _, e := range x {
 			out = append(out, fmt.Sprint(e))
 		}
 	case Map:
+		out = []string{}
 		for _, p := range x {
 			out = append(out, fmt.Sprint(p.Value))
 		}

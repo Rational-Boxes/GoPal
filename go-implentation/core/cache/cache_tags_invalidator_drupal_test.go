@@ -5,10 +5,25 @@
 package cache_test
 
 import (
+	"context"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// recordingInvalidator is a mocked invalidator (or invalidating bin) recording each
+// invalidateTags() call.
+type recordingInvalidator struct {
+	cache.NullBackend
+	calls [][]string
+}
+
+func (r *recordingInvalidator) InvalidateTags(_ context.Context, tags []string) error {
+	r.calls = append(r.calls, tags)
+	return nil
+}
 
 // CacheTagsInvalidatorTest_testInvalidateTagsWithInvalidTags ports:
 //
@@ -18,7 +33,7 @@ import (
 //	  $cache_tags_invalidator->invalidateTags(['node' => [2, 3, 5, 8, 13]]);
 //	}
 func CacheTagsInvalidatorTest_testInvalidateTagsWithInvalidTags(t *testing.T) {
-	testkit.TODO(t)
+	testkit.Skip(t, "adapt: InvalidateTags takes []string, so non-string tags (PHP's AssertionError) cannot be passed")
 }
 
 // CacheTagsInvalidatorTest_testInvalidateTags ports:
@@ -47,5 +62,21 @@ func CacheTagsInvalidatorTest_testInvalidateTagsWithInvalidTags(t *testing.T) {
 //	  $cache_tags_invalidator->invalidateTags(['node:1']);
 //	}
 func CacheTagsInvalidatorTest_testInvalidateTags(t *testing.T) {
-	testkit.TODO(t)
+	cacheTagsInvalidator := &cache.TagsInvalidatorService{}
+
+	invalidatorCacheBin := &recordingInvalidator{}
+	cacheTagsInvalidator.AddBin(invalidatorCacheBin)
+
+	// A bin that does not invalidate tags itself is not called (NullBackend has no
+	// InvalidateTags).
+	nonInvalidatorCacheBin := cache.NewNullBackend("test")
+	cacheTagsInvalidator.AddBin(nonInvalidatorCacheBin)
+
+	invalidator := &recordingInvalidator{}
+	cacheTagsInvalidator.AddInvalidator(invalidator)
+
+	assert.NoError(t, cacheTagsInvalidator.InvalidateTags(context.Background(), []string{"node:1"}))
+
+	assert.Equal(t, [][]string{{"node:1"}}, invalidatorCacheBin.calls, "bin invalidateTags() once with ['node:1']")
+	assert.Equal(t, [][]string{{"node:1"}}, invalidator.calls, "invalidator invalidateTags() once with ['node:1']")
 }

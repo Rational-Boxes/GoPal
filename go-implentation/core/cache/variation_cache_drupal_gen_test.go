@@ -12,6 +12,8 @@ var _ = testkit.Case{}
 
 // TestVariationCacheTest is Drupal\Tests\Core\Cache\VariationCacheTest (groups: Cache), extends Drupal\Tests\UnitTestCase.
 func TestVariationCacheTest(t *testing.T) {
+	// results holds what tests other tests depend on return (#[Depends]).
+	results := map[string]any{}
 	t.Run("testNoVariations", func(t *testing.T) {
 		VariationCacheTest_setUp(t)
 		VariationCacheTest_testNoVariations(t)
@@ -22,11 +24,18 @@ func TestVariationCacheTest(t *testing.T) {
 	})
 	t.Run("testNestedVariations", func(t *testing.T) {
 		VariationCacheTest_setUp(t)
-		VariationCacheTest_testNestedVariations(t)
+		r := VariationCacheTest_testNestedVariations(t)
+		if !t.Failed() {
+			results["testNestedVariations"] = r
+		}
 	})
 	t.Run("testNestedVariationsSelfHealing", func(t *testing.T) {
+		dep0, ok := results["testNestedVariations"]
+		if !ok {
+			t.Skip("depends on testNestedVariations, which did not pass")
+		}
 		VariationCacheTest_setUp(t)
-		VariationCacheTest_testNestedVariationsSelfHealing(t)
+		VariationCacheTest_testNestedVariationsSelfHealing(t, dep0)
 	})
 	t.Run("testSplitVariationsSelfHealing", func(t *testing.T) {
 		VariationCacheTest_setUp(t)
@@ -42,14 +51,28 @@ func TestVariationCacheTest(t *testing.T) {
 	})
 	t.Run("testIncompatibleRedirectsException", func(t *testing.T) {
 		VariationCacheTest_setUp(t)
-		VariationCacheTest_testIncompatibleRedirectsException(t)
+		r := VariationCacheTest_testIncompatibleRedirectsException(t)
+		if !t.Failed() {
+			results["testIncompatibleRedirectsException"] = r
+		}
 	})
 	t.Run("testIncompatibleChainedRedirectsException", func(t *testing.T) {
+		dep0, ok := results["testIncompatibleRedirectsException"]
+		if !ok {
+			t.Skip("depends on testIncompatibleRedirectsException, which did not pass")
+		}
 		VariationCacheTest_setUp(t)
-		VariationCacheTest_testIncompatibleChainedRedirectsException(t)
+		r := VariationCacheTest_testIncompatibleChainedRedirectsException(t, dep0)
+		if !t.Failed() {
+			results["testIncompatibleChainedRedirectsException"] = r
+		}
 	})
 	t.Run("testIncompatibleChainedRedirectsComplexException", func(t *testing.T) {
+		dep0, ok := results["testIncompatibleChainedRedirectsException"]
+		if !ok {
+			t.Skip("depends on testIncompatibleChainedRedirectsException, which did not pass")
+		}
 		VariationCacheTest_setUp(t)
-		VariationCacheTest_testIncompatibleChainedRedirectsComplexException(t)
+		VariationCacheTest_testIncompatibleChainedRedirectsComplexException(t, dep0)
 	})
 }
