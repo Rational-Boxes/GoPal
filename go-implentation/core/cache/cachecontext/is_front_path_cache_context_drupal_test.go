@@ -7,8 +7,16 @@ package cachecontext_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"context"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache/cachecontext"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// pathMatcher is createPathMatcher(): a PathMatcher whose isFrontPage() returns front.
+type pathMatcher bool
+
+func (m pathMatcher) IsFrontPage(context.Context) bool { return bool(m) }
 
 // IsFrontPathCacheContextTest_testGetContextFront ports:
 //
@@ -17,7 +25,9 @@ import (
 //	  $this->assertSame('is_front.1', $cache_context->getContext());
 //	}
 func IsFrontPathCacheContextTest_testGetContextFront(t *testing.T) {
-	testkit.TODO(t)
+	got, err := cachecontext.IsFrontPath{PathMatcher: pathMatcher(true)}.Context(context.Background())
+	assert.NoError(t, err)
+	assert.Equal(t, "is_front.1", got)
 }
 
 // IsFrontPathCacheContextTest_testGetContextNotFront ports:
@@ -27,5 +37,7 @@ func IsFrontPathCacheContextTest_testGetContextFront(t *testing.T) {
 //	  $this->assertSame('is_front.0', $cache_context->getContext());
 //	}
 func IsFrontPathCacheContextTest_testGetContextNotFront(t *testing.T) {
-	testkit.TODO(t)
+	got, err := cachecontext.IsFrontPath{PathMatcher: pathMatcher(false)}.Context(context.Background())
+	assert.NoError(t, err)
+	assert.Equal(t, "is_front.0", got)
 }

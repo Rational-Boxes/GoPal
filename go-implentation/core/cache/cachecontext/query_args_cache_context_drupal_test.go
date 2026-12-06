@@ -7,7 +7,11 @@ package cachecontext_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache/cachecontext"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // QueryArgsCacheContextTest_testGetContext ports:
@@ -21,5 +25,10 @@ import (
 //	  $this->assertSame($cache_context->getContext($cache_context_parameter), $context);
 //	}
 func QueryArgsCacheContextTest_testGetContext(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// Request::create('/', 'GET', $query_args) puts the parameters in the query string.
+	request := newRequest(t, "GET", "/")
+	request.URL.RawQuery = phparray.BuildQuery(testkit.ToArray(a.Get(0, nil)), phparray.RFC1738)
+	got, err := cachecontext.QueryArgs{}.Context(withRequest(&sdk.Request{HTTP: request}), param(a.Get(1, nil)))
+	assert.NoError(t, err)
+	assert.Equal(t, a.Str(2), got)
 }

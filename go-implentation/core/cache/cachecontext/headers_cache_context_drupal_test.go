@@ -7,7 +7,12 @@ package cachecontext_test
 import (
 	"testing"
 
+	"net/http"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache/cachecontext"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // HeadersCacheContextTest_testGetContext ports:
@@ -24,5 +29,18 @@ import (
 //	  $this->assertSame($cache_context->getContext($header_name), $context);
 //	}
 func HeadersCacheContextTest_testGetContext(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	request := newRequest(t, "GET", "/")
+	// headers->replace(): exactly these headers. A list value is several values; an empty
+	// list is a header with none.
+	for _, h := range a.Map(0) {
+		name := http.CanonicalHeaderKey(testkit.ToStr(h.Key))
+		if list, ok := h.Value.(testkit.List); ok {
+			request.Header[name] = testkit.ToStrings(list)
+		} else {
+			request.Header[name] = []string{testkit.ToStr(h.Value)}
+		}
+	}
+	got, err := cachecontext.Headers{}.Context(withRequest(&sdk.Request{HTTP: request}), param(a.Get(1, nil)))
+	assert.NoError(t, err)
+	assert.Equal(t, a.Str(2), got)
 }

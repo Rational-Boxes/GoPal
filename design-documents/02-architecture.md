@@ -120,7 +120,7 @@ These live in the SDK and are used everywhere:
 - `sdk.SafeHTML` (a string marked safe) and `sdk.Markup` interface. They are the equivalent of `MarkupInterface`.
 - `sdk.TranslatableString` (lazy `t()`) and `sdk.Formattable` (`@`, `%`, `:` placeholders).
 - `*render.Element`, a typed render-array node with ordered children and a `Props` ordered map (doc 06).
-- `*sdk.Request` scope, carried in `context.Context`. It holds:
+- `*sdk.Request` scope, carried in `context.Context` (`sdk.NewContext`, `sdk.FromContext`). It holds the `*http.Request`, the error being rendered and the session, and:
   - the snapshot, site and DB handle
   - the current user
   - the language

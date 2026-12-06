@@ -7,8 +7,31 @@ package cachecontext_test
 import (
 	"testing"
 
+	"strings"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache/cachecontext"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// mockSession is the mocked SessionInterface: ID() returns ids in turn and counts calls.
+type mockSession struct {
+	ids   []string
+	calls int
+}
+
+func (s *mockSession) ID() string {
+	id := s.ids[min(s.calls, len(s.ids)-1)]
+	s.calls++
+	return id
+}
+
+// SessionCacheContextTest's fields, set by setUp().
+var sessionTest struct {
+	request *sdk.Request
+	session *mockSession
+}
 
 // SessionCacheContextTest_setUp ports:
 //
@@ -24,7 +47,9 @@ import (
 //	    ->getMock();
 //	}
 func SessionCacheContextTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	testkit.UnitTestCaseSetUp(t)
+	sessionTest.request = &sdk.Request{HTTP: newRequest(t, "GET", "/")}
+	sessionTest.session = &mockSession{}
 }
 
 // SessionCacheContextTest_testSameContextForSameSession ports:
@@ -45,7 +70,20 @@ func SessionCacheContextTest_setUp(t *testing.T) {
 //	  $this->assertStringNotContainsString($session_id, $context1, 'Session ID not contained in cache context');
 //	}
 func SessionCacheContextTest_testSameContextForSameSession(t *testing.T) {
-	testkit.TODO(t)
+	sessionTest.request.Session = sessionTest.session
+	cacheContext := cachecontext.Session{}
+	ctx := withRequest(sessionTest.request)
+
+	sessionID := "aSebeZ52bbM6SvADurQP89SFnEpxY6j8"
+	sessionTest.session.ids = []string{sessionID}
+
+	context1, err := cacheContext.Context(ctx)
+	assert.NoError(t, err)
+	context2, err := cacheContext.Context(ctx)
+	assert.NoError(t, err)
+	assert.Equal(t, 2, sessionTest.session.calls, "getId() exactly twice")
+	assert.Equal(t, context1, context2)
+	assert.False(t, strings.Contains(context1, sessionID), "Session ID not contained in cache context")
 }
 
 // SessionCacheContextTest_testDifferentContextForDifferentSession ports:
@@ -70,5 +108,20 @@ func SessionCacheContextTest_testSameContextForSameSession(t *testing.T) {
 //	  $this->assertStringNotContainsString($session2_id, $context2, 'Session ID not contained in cache context');
 //	}
 func SessionCacheContextTest_testDifferentContextForDifferentSession(t *testing.T) {
-	testkit.TODO(t)
+	sessionTest.request.Session = sessionTest.session
+	cacheContext := cachecontext.Session{}
+	ctx := withRequest(sessionTest.request)
+
+	session1ID := "pjH_8aSoofyCDQiuVYXJcbfyr-CPtkUY"
+	session2ID := "aSebeZ52bbM6SvADurQP89SFnEpxY6j8"
+	sessionTest.session.ids = []string{session1ID, session2ID}
+
+	context1, err := cacheContext.Context(ctx)
+	assert.NoError(t, err)
+	context2, err := cacheContext.Context(ctx)
+	assert.NoError(t, err)
+	assert.Equal(t, 2, sessionTest.session.calls, "getId() exactly twice")
+	assert.NotEqual(t, context1, context2)
+	assert.False(t, strings.Contains(context1, session1ID), "Session ID not contained in cache context")
+	assert.False(t, strings.Contains(context2, session2ID), "Session ID not contained in cache context")
 }

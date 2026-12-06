@@ -40,10 +40,10 @@ Each stage has exit criteria. Durations are deliberately not estimated yet. Stag
   - `gopal-testport` (with a provider interpreter) and `gopal-testgate`, and the expected-failure list `testkit/expect.yaml`, gated in CI;
   - group 1, Component, **fully translated**: 48 generated classes with 1,475 tests and data sets, every name matching PHPUnit's own list, against API skeletons in `component/`. 36 classes are triaged `skip` and 7 `replace`. All translations await human review;
   - the first implementation written against ported tests, `datetime.Time`;
-  - group 2, core foundations, started with its unit tests: Flood, Lock, Queue, Password and State translated and implemented (Password checked against PHP's `password_hash()`), 11 of 12 Cache classes and the cache contexts manager; State runs on the cache collector. 23 classes are green.
+  - group 2, core foundations, started with its unit tests: Flood, Lock, Queue, Password and State translated and implemented (Password checked against PHP's `password_hash()`), 11 of 12 Cache classes, the cache contexts manager and nine cache contexts (on the first `sdk.Request`); State runs on the cache collector. 33 classes are green (including `CryptTest`).
 - **Next:**
   - human review of the Component translations;
-  - the rest of group 2's unit tests, starting with the nine cache context classes, which need the request type (`sdk.Request`);
+  - the rest of group 2's unit tests, continuing with the remaining Stage 1 group 2 classes;
   - group 2's kernel tests, which need `testkit.Kernel` on PostgreSQL;
   - the format corpus test.
 - **Not built yet:**

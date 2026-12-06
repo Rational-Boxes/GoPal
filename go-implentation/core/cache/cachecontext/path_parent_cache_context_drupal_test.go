@@ -7,7 +7,10 @@ package cachecontext_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache/cachecontext"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // PathParentCacheContextTest_testGetContext ports:
@@ -21,5 +24,8 @@ import (
 //	  $this->assertSame($cache_context->getContext(), $context);
 //	}
 func PathParentCacheContextTest_testGetContext(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	ctx := withRequest(&sdk.Request{HTTP: newRequest(t, "GET", a.Str(0))})
+	got, err := cachecontext.PathParent{}.Context(ctx)
+	assert.NoError(t, err)
+	assert.Equal(t, a.Str(1), got)
 }

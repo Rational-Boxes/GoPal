@@ -7,7 +7,10 @@ package cachecontext_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache/cachecontext"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // ProtocolVersionCacheContextTest_testGetContext ports:
@@ -22,5 +25,9 @@ import (
 //	  $this->assertSame($cache_context->getContext(), $context);
 //	}
 func ProtocolVersionCacheContextTest_testGetContext(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	request := newRequest(t, "GET", "/")
+	request.Proto = a.Str(0) // $request->server->set('SERVER_PROTOCOL', $protocol)
+	got, err := cachecontext.ProtocolVersion{}.Context(withRequest(&sdk.Request{HTTP: request}))
+	assert.NoError(t, err)
+	assert.Equal(t, a.Str(1), got)
 }

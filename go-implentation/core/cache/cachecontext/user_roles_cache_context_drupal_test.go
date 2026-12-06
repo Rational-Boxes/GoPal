@@ -7,8 +7,20 @@ package cachecontext_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache/cachecontext"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// account is the prophesized AccountInterface.
+type account struct {
+	id    int64
+	roles []string
+}
+
+func (a account) ID() int64             { return a.id }
+func (a account) Roles() []string       { return a.roles }
+func (a account) IsAuthenticated() bool { return a.id > 0 }
 
 // UserRolesCacheContextTest_testCalculatedRole ports:
 //
@@ -23,5 +35,14 @@ import (
 //	  $this->assertSame('false', $cache_context->getContext('role-not-held'));
 //	}
 func UserRolesCacheContextTest_testCalculatedRole(t *testing.T) {
-	testkit.TODO(t)
+	// Ensure the ID is not 1. This cache context gives user 1 a special superuser value.
+	currentUser := account{id: 2, roles: []string{"role1", "role2"}}
+	ctx := withRequest(&sdk.Request{User: currentUser})
+	cacheContext := cachecontext.UserRoles{}
+	got, err := cacheContext.Context(ctx, param("role1"))
+	assert.NoError(t, err)
+	assert.Equal(t, "true", got)
+	got, err = cacheContext.Context(ctx, param("role-not-held"))
+	assert.NoError(t, err)
+	assert.Equal(t, "false", got)
 }
