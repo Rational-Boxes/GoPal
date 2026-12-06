@@ -55,6 +55,9 @@ func number(v any) (float64, bool) {
 	return 0, false
 }
 
+// objectEqualer is implemented by Go types standing for PHP objects: Equal is == between them.
+type objectEqualer interface{ Equal(other any) bool }
+
 // LooseEqual is PHP 8's == operator for scalars (nil, bool, int, int64, float64, string)
 // and *Array.
 func LooseEqual(x, y any) bool {
@@ -80,6 +83,14 @@ func LooseEqual(x, y any) bool {
 	}
 	if _, ok := y.(*Array); ok {
 		return LooseEqual(y, x)
+	}
+	// Objects: PHP's == compares the class and the properties; a Go type models that with its
+	// own Equal method.
+	if xo, ok := x.(objectEqualer); ok {
+		return xo.Equal(y)
+	}
+	if yo, ok := y.(objectEqualer); ok {
+		return yo.Equal(x)
 	}
 	// bool or null on either side: compare as booleans, except null == string means "".
 	switch xv := x.(type) {

@@ -96,6 +96,10 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity.TestConfigEnt
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity.TestEntityDisplayBaseTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity.TestEntityDisplayModeBaseUnitTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity/query.TestQueryFactoryTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestAttributeHelperTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestAttributeTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestTwigExtensionTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestTwigSandboxTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConditionTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConnectionTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestDatabaseEventsTest: passing
@@ -167,3 +171,4 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestPlura
 github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestStringTranslationTraitTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestTranslatableMarkupTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestTranslationManagerTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/template/loader.TestThemeRegistryLoaderTest: ported_failing

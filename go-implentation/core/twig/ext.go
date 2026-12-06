@@ -8,6 +8,7 @@
 package twig
 
 import (
+	gocontext "context"
 	"errors"
 	"sort"
 
@@ -22,6 +23,8 @@ import (
 // Call describes one call of an application filter, function or test.
 type Call struct {
 	Env *Environment
+	// Ctx is the Go context given to RenderContext (context.Background for Render).
+	Ctx gocontext.Context
 	// Context is the template context (Twig's needs_context). Callables must not modify it.
 	Context *php.Array
 	// Name is the filter, function or test name; Template and Line locate the call.
@@ -133,7 +136,11 @@ func (env *Environment) callableNames(kind string, core []string) []string {
 
 // callExt runs an application callable.
 func (r *renderer) callExt(f *frame, c *callable, line int, args []any) any {
-	call := &Call{Env: r.env, Context: f.ctx, Name: c.name, Template: f.tpl.src.Name, Line: line}
+	ctx := r.ctx
+	if ctx == nil {
+		ctx = gocontext.Background()
+	}
+	call := &Call{Env: r.env, Ctx: ctx, Context: f.ctx, Name: c.name, Template: f.tpl.src.Name, Line: line}
 	v, err := c.fn(call, args)
 	if err != nil {
 		var te *Error

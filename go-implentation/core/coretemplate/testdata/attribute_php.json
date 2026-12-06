@@ -1,0 +1,145 @@
+{
+ "print": [
+  {
+   "name": "empty title renders",
+   "attributes": {
+    "title": ""
+   },
+   "php": " title=\"\""
+  },
+  {
+   "name": "null title does not render",
+   "attributes": {
+    "title": null
+   },
+   "php": ""
+  },
+  {
+   "name": "class with ampersand",
+   "attributes": {
+    "class": [
+     "a&b",
+     "c\"d"
+    ]
+   },
+   "php": " class=\"a&amp;b c&quot;d\""
+  },
+  {
+   "name": "boolean with odd name",
+   "attributes": {
+    "data-<x>": true
+   },
+   "php": " data-&lt;x&gt;"
+  },
+  {
+   "name": "string with odd name",
+   "attributes": {
+    "data-<y>": "v"
+   },
+   "php": " data-&lt;y&gt;=\"v\""
+  },
+  {
+   "name": "zero class does not render",
+   "attributes": {
+    "class": [
+     "0"
+    ]
+   },
+   "php": ""
+  },
+  {
+   "name": "integer value",
+   "attributes": {
+    "tabindex": 0
+   },
+   "php": " tabindex=\"0\""
+  },
+  {
+   "name": "numeric name",
+   "attributes": {
+    "5": "x"
+   },
+   "php": " 5=\"x\""
+  }
+ ],
+ "twig": [
+  {
+   "name": "offset before method",
+   "template": "{{ attributes.id }}|{{ attributes['id'] }}",
+   "attributes": {
+    "id": "x&y"
+   },
+   "php": "x&amp;amp;y|x&amp;amp;y"
+  },
+  {
+   "name": "attribute is hasAttribute",
+   "template": "{{ attributes.attribute('id') ? 'yes' : 'no' }}|{{ attributes.attribute('nope') ? 'yes' : 'no' }}",
+   "attributes": {
+    "id": "a"
+   },
+   "php": "yes|no"
+  },
+  {
+   "name": "capitalised Class is getClass",
+   "template": "{{ attributes.Class }}",
+   "attributes": {
+    "class": [
+     "k"
+    ]
+   },
+   "php": "k"
+  },
+  {
+   "name": "storage offset named like a method",
+   "template": "{{ attributes.storage }}",
+   "attributes": {
+    "storage": "s"
+   },
+   "php": "s"
+  },
+  {
+   "name": "print whole attributes",
+   "template": "<a{{ attributes }}>",
+   "attributes": {
+    "class": [
+     "one",
+     "two"
+    ],
+    "href": "/x?a=1&b=2",
+    "hidden": true,
+    "disabled": false
+   },
+   "php": "<a class=&quot;one two&quot; href=&quot;/x?a=1&amp;amp;b=2&quot; hidden>"
+  },
+  {
+   "name": "loop over attributes",
+   "template": "{% for k, v in attributes %}[{{ k }}={{ v }}]{% endfor %}",
+   "attributes": {
+    "class": [
+     "c1"
+    ],
+    "id": "i"
+   },
+   "php": "[class=c1][id=i]"
+  },
+  {
+   "name": "set and remove in template",
+   "template": "{{ attributes.setAttribute('role', 'nav').removeAttribute('id').addClass('z') }}",
+   "attributes": {
+    "id": "i"
+   },
+   "php": " role=&quot;nav&quot; class=&quot;z&quot;"
+  },
+  {
+   "name": "hasClass",
+   "template": "{{ attributes.hasClass('a') ? 1 : 0 }}{{ attributes.hasClass('b') ? 1 : 0 }}",
+   "attributes": {
+    "class": [
+     "a"
+    ]
+   },
+   "php": "10"
+  }
+ ],
+ "_comment": "Attribute scenarios with PHP's output, recorded on the reference site (Drupal 11.4.14, PHP 8.4.28) with the probe in the comment of attribute_compat_test.go. print: (string) new Attribute(attributes). twig: a plain Twig Environment (no Drupal extension) rendering template with attributes = new Attribute(attributes)."
+}

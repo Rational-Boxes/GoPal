@@ -8,6 +8,7 @@
 package twig
 
 import (
+	gocontext "context"
 	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/twig/php"
@@ -19,6 +20,8 @@ type renderer struct {
 	frames []*frame
 	// locked is set on the renderer of a template's construction, which runs with env.mu held.
 	locked bool
+	// ctx is RenderContext's Go context (nil while constructing a template).
+	ctx gocontext.Context
 }
 
 // load loads a template for this renderer (see Environment.load).
@@ -103,6 +106,12 @@ func throwErr(err error) {
 
 // RenderTemplate renders a template by name (TemplateWrapper::render) or one of its blocks.
 func (env *Environment) Render(name string, context *php.Array, block string, hasBlock bool) (out string, err error) {
+	return env.RenderContext(gocontext.Background(), name, context, block, hasBlock)
+}
+
+// RenderContext is Render with a Go context, which application callables receive as Call.Ctx (request-scoped
+// values, cancellation). Its deadline or cancellation does not stop a render by itself.
+func (env *Environment) RenderContext(ctx gocontext.Context, name string, context *php.Array, block string, hasBlock bool) (out string, err error) {
 	defer func() {
 		if rec := recover(); rec != nil {
 			switch e := rec.(type) {
@@ -120,7 +129,7 @@ func (env *Environment) Render(name string, context *php.Array, block string, ha
 		}
 	}()
 	t := env.load(name)
-	r := &renderer{env: env}
+	r := &renderer{env: env, ctx: ctx}
 	var b strings.Builder
 	if hasBlock {
 		// TemplateWrapper::renderBlock merges the globals into the context

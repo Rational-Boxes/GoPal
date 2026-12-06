@@ -8,6 +8,7 @@
 package twig_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -286,4 +287,21 @@ func TestConcurrentRendering(t *testing.T) {
 		}(i)
 	}
 	wg.Wait()
+}
+
+type ctxKey struct{}
+
+// Application callables receive RenderContext's Go context, in included templates too.
+func TestRenderContext(t *testing.T) {
+	e := env(t, map[string]string{"c.twig": `{{ who() }} {% include "i.twig" %}`, "i.twig": `{{ who() }}`})
+	e.AddFunction("who", func(c *twig.Call, args []any) (any, error) {
+		v, _ := c.Ctx.Value(ctxKey{}).(string)
+		return "[" + v + "]", nil
+	}, twig.CallableOptions{})
+	out, err := e.RenderContext(context.WithValue(context.Background(), ctxKey{}, "req"), "c.twig", php.NewArray(), "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect(t, out, `[req] [req]`)
+	expect(t, render(t, e, "c.twig", nil), `[] []`)
 }

@@ -14,10 +14,18 @@ import (
 )
 
 func (r *renderer) evalGetAttr(f *frame, n *GetAttrExpr) any {
-	// optimised array access: ($v = node) && is_array($v) ? $v[key] ?? null : null
+	// optimised array access: ($v = node) && is_array($v) || $v instanceof ArrayAccess ? $v[key] ?? null : null
 	if n.optimizable && (!r.env.StrictVariables || n.ignoreStrictCheck) && !n.definedTest && n.Type == arrayCall {
 		v := r.eval(f, n.Node)
 		key := r.eval(f, n.Attr)
+		// Gopal fork: "|| $v instanceof ArrayAccess", for application objects (AttributeObject).
+		if aa, isAA := v.(attributeObject); isAA {
+			if m, ok := key.(php.Markup); ok {
+				key = m.S
+			}
+			x, _ := aa.Attribute(toStr(key), nil, arrayCall, false)
+			return x
+		}
 		arr, ok := v.(*php.Array)
 		if !truthy(v) || !ok {
 			return nil
@@ -98,6 +106,13 @@ func (r *renderer) getAttribute(f *frame, object, item any, args []any, typ stri
 		_, isObj := object.(php.Object)
 		if _, ok := object.(php.Markup); ok {
 			isObj = true
+		}
+		// Gopal fork: an application object is \ArrayAccess when it answers an "array" access (Twig checks
+		// isset($object[$item]) for array and ArrayAccess values alike).
+		if aa, ok := object.(attributeObject); ok && typ == arrayCall {
+			if v, found := aa.Attribute(toStr(arrayItem), args, arrayCall, isDefinedTest); found {
+				return v
+			}
 		}
 		if typ == arrayCall || !isObj {
 			if isDefinedTest {
