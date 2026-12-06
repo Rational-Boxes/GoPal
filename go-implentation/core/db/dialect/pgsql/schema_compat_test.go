@@ -12,6 +12,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db/dialect/pgsql"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/pgtest"
 )
@@ -26,49 +27,7 @@ var schemaErrorKinds = map[string]error{
 }
 
 // phpJSON is json_encode(): lists as arrays, other arrays as objects in order.
-func phpJSON(v any) string {
-	var b strings.Builder
-	var write func(any)
-	write = func(v any) {
-		switch x := v.(type) {
-		case *phparray.Array:
-			if x.IsList() {
-				b.WriteByte('[')
-				for i, e := range x.Values() {
-					if i > 0 {
-						b.WriteByte(',')
-					}
-					write(e)
-				}
-				b.WriteByte(']')
-				return
-			}
-			b.WriteByte('{')
-			for i, k := range x.Keys() {
-				if i > 0 {
-					b.WriteByte(',')
-				}
-				write(phparray.ScalarString(k))
-				b.WriteByte(':')
-				write(x.Value(k))
-			}
-			b.WriteByte('}')
-		case []any:
-			write(phparray.List(x...))
-		case []string:
-			l := phparray.New()
-			for _, s := range x {
-				l.Append(s)
-			}
-			write(l)
-		default:
-			out, _ := json.Marshal(x)
-			b.Write(out)
-		}
-	}
-	write(v)
-	return b.String()
-}
+func phpJSON(v any) string { return testkit.PHPJSON(v) }
 
 // snapshotSQL describes a table as the PHP probe did.
 var snapshotSQL = [][2]string{

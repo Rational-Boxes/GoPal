@@ -15,6 +15,9 @@ Every test fails on Drupal 11.4.14 / PHP 8.4.28. A fixed version should make it 
 | 3. PDO pgsql `--` comment and `\r` | `php-src/ext/pdo_pgsql/tests/emulated_prepares_comment_cr.phpt` | `SQLSTATE[42601]: Syntax error … LINE 2: , :x AS b` (the `"\r"` case only) |
 | 4. `changeField()` to serial with a rename | `core/modules/pgsql/tests/src/Kernel/pgsql/ChangeFieldToSerialWithRenameTest.php` (kernel, pgsql) | `SQLSTATE[42703] … column "new_id" … does not exist: CREATE SEQUENCE … OWNED BY …"new_id"`; the no-rename case passes |
 | 5. `changeField()` to text with a length | `core/modules/pgsql/tests/src/Kernel/pgsql/ChangeFieldTextWithLengthTest.php` (kernel, pgsql) | `SQLSTATE[42601] … type modifier is not allowed for type "text"`; the createTable/addField control passes |
+| 6. Multi-row insert with explicit serial values | `core/modules/pgsql/tests/src/Kernel/pgsql/InsertMultipleSerialValuesTest.php` (kernel, pgsql) | `Failed asserting that 51 is greater than 100.` and `duplicate key … Key (id)=(10) already exists.`; the separate-inserts control passes |
+| 7. Upsert with fields but no values | `core/tests/Drupal/KernelTests/Core/Database/UpsertFieldsWithoutValuesTest.php` (kernel) | `SQLSTATE[42601] … syntax error at or near ")"` (`VALUES ()`); the insert control passes |
+| 8. FALSE in pgsql write queries | `core/modules/pgsql/tests/src/Kernel/pgsql/WriteQueryBooleanValuesTest.php` (kernel, pgsql) | `SQLSTATE[22P02] … invalid input syntax for type bigint: ""` in the insert, update, update-condition, delete and upsert cases; the select control passes |
 
 ## Running them on the reference site
 

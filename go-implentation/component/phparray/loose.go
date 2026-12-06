@@ -1,6 +1,7 @@
 package phparray
 
 import (
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -140,4 +141,85 @@ func phpNumberString(v any) string {
 		return strconv.FormatFloat(x, 'G', 17, 64)
 	}
 	return ""
+}
+
+// IsNumeric is is_numeric(): an int or float, or a PHP 8 numeric string.
+func IsNumeric(v any) bool {
+	switch x := v.(type) {
+	case int64, int, float64:
+		return true
+	case string:
+		_, ok := numeric(x)
+		return ok
+	}
+	return false
+}
+
+var leadingNumericRe = regexp.MustCompile(`^[ \t\n\r\v\f]*[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?`)
+
+// ToInt is PHP's (int) cast. Floats out of range wrap modulo 2^64 (NaN and infinities are
+// 0); a string's leading number is used, saturating when it does not fit.
+func ToInt(v any) int64 {
+	switch x := v.(type) {
+	case nil:
+		return 0
+	case bool:
+		if x {
+			return 1
+		}
+		return 0
+	case int64:
+		return x
+	case int:
+		return int64(x)
+	case float64:
+		return floatToInt(x)
+	case string:
+		m := leadingNumericRe.FindString(x)
+		if m == "" {
+			return 0
+		}
+		m = strings.TrimLeft(m, " \t\n\r\v\f")
+		if !strings.ContainsAny(m, ".eE") {
+			// Out of range, ParseInt returns the saturated value, as PHP does.
+			n, _ := strconv.ParseInt(m, 10, 64)
+			return n
+		}
+		f, _ := strconv.ParseFloat(m, 64)
+		switch {
+		case math.IsNaN(f):
+			return 0
+		case f >= 9223372036854775807:
+			return math.MaxInt64
+		case f <= -9223372036854775808:
+			return math.MinInt64
+		}
+		return int64(f)
+	case *Array:
+		if x.Len() > 0 {
+			return 1
+		}
+		return 0
+	}
+	return 1
+}
+
+// floatToInt is zend_dval_to_lval(): truncation, modular outside the int64 range.
+func floatToInt(f float64) int64 {
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return 0
+	}
+	if f >= -9223372036854775808 && f < 9223372036854775808 {
+		return int64(f)
+	}
+	const two64 = 18446744073709551616.0
+	m := math.Mod(f, two64)
+	if m < 0 {
+		if m < -9223372036854775808 {
+			m += two64
+		}
+	} else if m >= 9223372036854775808 {
+		m -= two64
+	}
+	return int64(m)
 }

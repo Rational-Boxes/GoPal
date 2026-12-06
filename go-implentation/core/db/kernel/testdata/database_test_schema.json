@@ -1,0 +1,405 @@
+{
+    "test": {
+        "description": "Basic test table for the database unit tests.",
+        "fields": {
+            "id": {
+                "type": "serial",
+                "unsigned": true,
+                "not null": true
+            },
+            "name": {
+                "description": "A person's name",
+                "type": "varchar_ascii",
+                "length": 255,
+                "not null": true,
+                "default": "",
+                "binary": true
+            },
+            "age": {
+                "description": "The person's age",
+                "type": "int",
+                "unsigned": true,
+                "not null": true,
+                "default": 0
+            },
+            "job": {
+                "description": "The person's job",
+                "type": "varchar",
+                "length": 255,
+                "not null": true,
+                "default": "Undefined"
+            }
+        },
+        "primary key": [
+            "id"
+        ],
+        "unique keys": {
+            "name": [
+                "name"
+            ]
+        },
+        "indexes": {
+            "ages": [
+                "age"
+            ]
+        }
+    },
+    "test_classtype": {
+        "description": "A duplicate version of the test table, used for obsolete fetch_style PDO::FETCH_CLASSTYPE tests.",
+        "fields": {
+            "classname": {
+                "description": "A custom class name",
+                "type": "varchar",
+                "length": 255,
+                "not null": true,
+                "default": ""
+            },
+            "name": {
+                "description": "A person's name",
+                "type": "varchar",
+                "length": 255,
+                "not null": true,
+                "default": ""
+            },
+            "age": {
+                "description": "The person's age",
+                "type": "int",
+                "unsigned": true,
+                "not null": true,
+                "default": 0
+            },
+            "job": {
+                "description": "The person's job",
+                "type": "varchar_ascii",
+                "length": 255,
+                "not null": true,
+                "default": ""
+            }
+        },
+        "primary key": [
+            "job"
+        ],
+        "indexes": {
+            "ages": [
+                "age"
+            ]
+        }
+    },
+    "test_people": {
+        "description": "A duplicate version of the test table, used for additional tests.",
+        "fields": {
+            "name": {
+                "description": "A person's name",
+                "type": "varchar",
+                "length": 255,
+                "not null": true,
+                "default": ""
+            },
+            "age": {
+                "description": "The person's age",
+                "type": "int",
+                "unsigned": true,
+                "not null": true,
+                "default": 0
+            },
+            "job": {
+                "description": "The person's job",
+                "type": "varchar_ascii",
+                "length": 255,
+                "not null": true,
+                "default": ""
+            }
+        },
+        "primary key": [
+            "job"
+        ],
+        "indexes": {
+            "ages": [
+                "age"
+            ]
+        }
+    },
+    "test_people_copy": {
+        "description": "A duplicate version of the test_people table, used for additional tests.",
+        "fields": {
+            "name": {
+                "description": "A person's name",
+                "type": "varchar",
+                "length": 255,
+                "not null": true,
+                "default": ""
+            },
+            "age": {
+                "description": "The person's age",
+                "type": "int",
+                "unsigned": true,
+                "not null": true,
+                "default": 0
+            },
+            "job": {
+                "description": "The person's job",
+                "type": "varchar_ascii",
+                "length": 255,
+                "not null": true,
+                "default": ""
+            }
+        },
+        "primary key": [
+            "job"
+        ],
+        "indexes": {
+            "ages": [
+                "age"
+            ]
+        }
+    },
+    "test_one_blob": {
+        "description": "A simple table including a BLOB field for testing BLOB behavior.",
+        "fields": {
+            "id": {
+                "description": "Simple unique ID.",
+                "type": "serial",
+                "not null": true
+            },
+            "blob1": {
+                "description": "A BLOB field.",
+                "type": "blob"
+            }
+        },
+        "primary key": [
+            "id"
+        ]
+    },
+    "test_two_blobs": {
+        "description": "A simple test table with two BLOB fields.",
+        "fields": {
+            "id": {
+                "description": "Simple unique ID.",
+                "type": "serial",
+                "not null": true
+            },
+            "blob1": {
+                "description": "A dummy BLOB field.",
+                "type": "blob"
+            },
+            "blob2": {
+                "description": "A second BLOB field.",
+                "type": "blob"
+            }
+        },
+        "primary key": [
+            "id"
+        ]
+    },
+    "test_task": {
+        "description": "A task list for people in the test table.",
+        "fields": {
+            "tid": {
+                "description": "Task ID, primary key.",
+                "type": "serial",
+                "not null": true
+            },
+            "pid": {
+                "description": "The {test_people}.pid, foreign key for the test table.",
+                "type": "int",
+                "unsigned": true,
+                "not null": true,
+                "default": 0
+            },
+            "task": {
+                "description": "The task to be completed.",
+                "type": "varchar",
+                "length": 255,
+                "not null": true,
+                "default": ""
+            },
+            "priority": {
+                "description": "The priority of the task.",
+                "type": "int",
+                "unsigned": true,
+                "not null": true,
+                "default": 0
+            }
+        },
+        "primary key": [
+            "tid"
+        ]
+    },
+    "test_null": {
+        "description": "Basic test table for NULL value handling.",
+        "fields": {
+            "id": {
+                "type": "serial",
+                "unsigned": true,
+                "not null": true
+            },
+            "name": {
+                "description": "A person's name.",
+                "type": "varchar_ascii",
+                "length": 255,
+                "not null": false,
+                "default": ""
+            },
+            "age": {
+                "description": "The person's age.",
+                "type": "int",
+                "unsigned": true,
+                "not null": false,
+                "default": 0
+            }
+        },
+        "primary key": [
+            "id"
+        ],
+        "unique keys": {
+            "name": [
+                "name"
+            ]
+        },
+        "indexes": {
+            "ages": [
+                "age"
+            ]
+        }
+    },
+    "test_serialized": {
+        "description": "Basic test table for NULL value handling.",
+        "fields": {
+            "id": {
+                "type": "serial",
+                "unsigned": true,
+                "not null": true
+            },
+            "name": {
+                "description": "A person's name.",
+                "type": "varchar_ascii",
+                "length": 255,
+                "not null": false,
+                "default": ""
+            },
+            "info": {
+                "description": "The person's data in serialized form.",
+                "type": "blob",
+                "serialize": true
+            }
+        },
+        "primary key": [
+            "id"
+        ],
+        "unique keys": {
+            "name": [
+                "name"
+            ]
+        }
+    },
+    "test_composite_primary": {
+        "description": "Basic test table with a composite primary key",
+        "fields": {
+            "name": {
+                "description": "A person's name",
+                "type": "varchar",
+                "length": 50,
+                "not null": true,
+                "default": "",
+                "binary": true
+            },
+            "age": {
+                "description": "The person's age",
+                "type": "int",
+                "unsigned": true,
+                "not null": true,
+                "default": 0
+            },
+            "job": {
+                "description": "The person's job",
+                "type": "varchar",
+                "length": 255,
+                "not null": true,
+                "default": "Undefined"
+            }
+        },
+        "primary key": [
+            "name",
+            "age"
+        ]
+    },
+    "select": {
+        "description": "A test table with an ANSI reserved keyword as its name and one of its column names.",
+        "fields": {
+            "id": {
+                "description": "Simple unique ID.",
+                "type": "serial",
+                "not null": true
+            },
+            "update": {
+                "description": "A column with reserved name.",
+                "type": "text"
+            }
+        },
+        "primary key": [
+            "id"
+        ]
+    },
+    "virtual": {
+        "description": "A simple table with reserved name in MySQL 8.",
+        "fields": {
+            "id": {
+                "description": "Simple unique ID.",
+                "type": "int",
+                "not null": true
+            },
+            "function": {
+                "description": "A column with reserved name in MySQL 8.",
+                "type": "text"
+            }
+        },
+        "primary key": [
+            "id"
+        ]
+    },
+    "TEST_UPPERCASE": {
+        "description": "Basic test table for the database unit tests.",
+        "fields": {
+            "id": {
+                "type": "serial",
+                "unsigned": true,
+                "not null": true
+            },
+            "name": {
+                "description": "A person's name",
+                "type": "varchar_ascii",
+                "length": 255,
+                "not null": true,
+                "default": "",
+                "binary": true
+            },
+            "age": {
+                "description": "The person's age",
+                "type": "int",
+                "unsigned": true,
+                "not null": true,
+                "default": 0
+            },
+            "job": {
+                "description": "The person's job",
+                "type": "varchar",
+                "length": 255,
+                "not null": true,
+                "default": "Undefined"
+            }
+        },
+        "primary key": [
+            "id"
+        ],
+        "unique keys": {
+            "name": [
+                "name"
+            ]
+        },
+        "indexes": {
+            "ages": [
+                "age"
+            ]
+        }
+    }
+}

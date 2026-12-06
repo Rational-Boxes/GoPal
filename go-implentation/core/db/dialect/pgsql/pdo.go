@@ -1,6 +1,7 @@
 package pgsql
 
 import (
+	"encoding/hex"
 	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
@@ -191,11 +192,14 @@ func quoteLiteral(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
 }
 
-// literal is a bound value as SQL: NULL, or the value's string cast quoted (PDO binds
-// every value as PDO::PARAM_STR).
+// literal is a bound value as SQL: NULL, a db.LOB as the escaped bytea pdo_pgsql sends
+// for PDO::PARAM_LOB ('\x' and hex), or else the value's string cast quoted (PDO::PARAM_STR).
 func literal(v any) string {
 	if v == nil {
 		return "NULL"
+	}
+	if lob, ok := v.(db.LOB); ok {
+		return `'\x` + hex.EncodeToString([]byte(lob)) + "'"
 	}
 	return quoteLiteral(phparray.ScalarString(v))
 }

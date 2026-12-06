@@ -1,0 +1,62 @@
+// Ported from Drupal 11.4.14 core/tests/Drupal/KernelTests/Core/Database/RegressionTest.php.
+// Bodies are translated by hand from the PHP shown above each function; gopal-testport
+// only appends stubs here and never edits existing code.
+
+package kernel_test
+
+import (
+	"testing"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+)
+
+// RegressionTest_testRegression_310447 ports:
+//
+//	public function testRegression_310447(): void {
+//	  // That's a 255 character UTF-8 string.
+//	  $job = str_repeat("é", 255);
+//	  $this->connection
+//	    ->insert('test')
+//	    ->fields([
+//	      'name' => $this->randomMachineName(),
+//	      'age' => 20,
+//	      'job' => $job,
+//	    ])->execute();
+//
+//	  $from_database = $this->connection->query('SELECT [job] FROM {test} WHERE [job] = :job', [':job' => $job])->fetchField();
+//	  $this->assertSame($job, $from_database, 'The database handles UTF-8 characters cleanly.');
+//	}
+func RegressionTest_testRegression_310447(t *testing.T) {
+	testkit.TODO(t)
+}
+
+// RegressionTest_testDBTableExists ports:
+//
+//	public function testDBTableExists(): void {
+//	  $this->assertTrue($this->connection->schema()->tableExists('test'), 'Returns true for existent table.');
+//	  $this->assertFalse($this->connection->schema()->tableExists('no_such_table'), 'Returns false for nonexistent table.');
+//	}
+func RegressionTest_testDBTableExists(t *testing.T) {
+	testkit.TODO(t)
+}
+
+// RegressionTest_testDBFieldExists ports:
+//
+//	public function testDBFieldExists(): void {
+//	  $schema = $this->connection->schema();
+//	  $this->assertTrue($schema->fieldExists('test', 'name'), 'Returns true for existent column.');
+//	  $this->assertFalse($schema->fieldExists('test', 'no_such_column'), 'Returns false for nonexistent column.');
+//	}
+func RegressionTest_testDBFieldExists(t *testing.T) {
+	testkit.TODO(t)
+}
+
+// RegressionTest_testDBIndexExists ports:
+//
+//	public function testDBIndexExists(): void {
+//	  $this->assertTrue($this->connection->schema()->indexExists('test', 'ages'), 'Returns true for existent index.');
+//	  $this->assertFalse($this->connection->schema()->indexExists('test', 'no_such_index'), 'Returns false for nonexistent index.');
+//	}
+func RegressionTest_testDBIndexExists(t *testing.T) {
+	testkit.TODO(t)
+}

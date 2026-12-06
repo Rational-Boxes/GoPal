@@ -59,6 +59,12 @@ func handleStatementException(err error, sql string) error {
 	return err
 }
 
+// HandleExecutionException is exceptionHandler()->handleExecutionException($e, $stmt,
+// $args) for a driver's queries.
+func (c *Connection) HandleExecutionException(err error, query string, args *phparray.Array) error {
+	return handleExecutionException(err, query, args)
+}
+
 // handleExecutionException is ExceptionHandler::handleExecutionException().
 func handleExecutionException(err error, query string, args *phparray.Array) error {
 	var ce *ClientError

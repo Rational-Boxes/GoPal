@@ -131,10 +131,87 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
 - **Test:** `drupal-bug-tests/core/modules/pgsql/tests/src/Kernel/pgsql/ChangeFieldTextWithLengthTest.php` (kernel). The `changeField` case fails; the `createTable`/`addField` control passes.
 - **Gopal:** the pgsql Schema port reproduces this for now (pinned in `core/db/dialect/pgsql/testdata/schema_php.json`).
 
+## 6. pgsql `Insert` sets the sequence below an explicit serial value in a multi-row insert
+
+- **Status:** confirmed
+- **Project:** Drupal core, pgsql driver
+- **Where:** `core/modules/pgsql/src/Driver/Database/pgsql/Insert.php`, `execute()` (`Upsert::execute()` has the same loop):
+
+  ```php
+  foreach ($this->insertValues as $insert_values) {
+    ...
+    $this->connection->query("SELECT setval('" . $table_information->sequences[$index] . "', GREATEST(MAX(" . $serial_field . "), :serial_value)) FROM {" . $this->table . "}", [':serial_value' => (int) $serial_value]);
+  }
+  ...
+  $stmt->execute(NULL, $this->queryOptions);
+  ```
+
+- **Problem:** the comment says the sequence is set to "the bigger value of either the passed value or the max value of the column". `setval()` runs once per row, and every call runs before the statement inserts anything. So `MAX()` never includes the rows of this query, and each call overwrites the previous one. When a later row has a lower serial value than an earlier row, the sequence ends at the later value. `nextval()` then hands out ids that this insert has already used. The first insert to reach one fails with a duplicate key.
+- **Reproduce:**
+
+  ```php
+  $connection->insert('test')->fields(['id', 'name'])
+    ->values([10, 'A'])
+    ->values([9, 'B'])
+    ->execute();
+  // nextval() gives 10:
+  $connection->insert('test')->fields(['name' => 'C'])->execute();
+  // IntegrityConstraintViolationException: … duplicate key … Key (id)=(10) already exists.
+  ```
+
+  The same values inserted by two single-row queries work, since each `setval()` then sees the earlier row in `MAX()`.
+- **Suggested fix:** compute the largest explicit value over all rows and call `setval()` once, or call it once after the statement with `GREATEST(MAX(field), :largest)`.
+- **Test:** `drupal-bug-tests/core/modules/pgsql/tests/src/Kernel/pgsql/InsertMultipleSerialValuesTest.php` (kernel). The multi-row cases fail (`Failed asserting that 51 is greater than 100.`, and the duplicate key above); the separate-inserts control passes.
+- **Gopal:** the pgsql Insert port reproduces this for now (pinned in `go-implentation/core/db/kernel/testdata/write_php.json`, scenario `serials`).
+
+## 7. `Upsert` with fields but no values runs `VALUES ()`
+
+- **Status:** confirmed
+- **Project:** Drupal core, Database API
+- **Where:** `core/lib/Drupal/Core/Database/Query/Upsert.php`, `preExecute()`:
+
+  ```php
+  // If no values have been added, silently ignore this query. This can happen
+  // if values are added conditionally, so we don't want to throw an
+  // exception.
+  return isset($this->insertValues[0]) || $this->insertFields;
+  ```
+
+- **Problem:** the comment matches `Insert::preExecute()`, which returns FALSE when fields are named but no values were added. `Upsert` returns TRUE in exactly that case, because `$this->insertFields` is non-empty. The driver then builds `INSERT INTO … ("job") VALUES () ON CONFLICT …`, a syntax error on PostgreSQL. MySQL and SQLite also reject an empty `VALUES` list when columns are named. Values added conditionally, as the comment describes, thus fail when none get added.
+- **Reproduce:** `$connection->upsert('test_people')->key('job')->fields(['job'])->execute();` fails with `SQLSTATE[42601]: Syntax error … syntax error at or near ")"`. The same `insert()` returns NULL.
+- **Suggested fix:** use `Insert`'s test: return FALSE when `!isset($this->insertValues[0]) && count($this->insertFields) > 0`.
+- **Test:** `drupal-bug-tests/core/tests/Drupal/KernelTests/Core/Database/UpsertFieldsWithoutValuesTest.php` (kernel, any driver). The upsert case fails; the insert control passes.
+- **Gopal:** reproduced for now (pinned in `write_php.json`, scenario `upsert`).
+
+## 8. pgsql write queries send FALSE as `''` (the `query()` boolean workaround is bypassed)
+
+- **Status:** confirmed
+- **Project:** Drupal core, pgsql driver
+- **Where:** `core/modules/pgsql/src/Driver/Database/pgsql/Connection.php`, `query()`, casts booleans to integers:
+
+  ```php
+  // The PDO PostgreSQL driver has a bug which doesn't type cast booleans
+  // correctly when parameters are bound using associative arrays.
+  // @see http://bugs.php.net/bug.php?id=48383
+  foreach ($args as &$value) {
+    if (is_bool($value)) {
+      $value = (int) $value;
+    }
+  }
+  ```
+
+  pgsql's `Insert`, `Update` and `Upsert` bind their values with `bindParam()` and call `$stmt->execute(NULL)`. The generic `Delete` and `Truncate` call `$stmt->execute($values)`. None of them goes through `query()`.
+- **Problem:** in Insert, Update, Upsert, Merge and Delete, FALSE (as a value or as a condition value) reaches PostgreSQL as `''`. For an integer column the query fails: `SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: ""`. TRUE is sent as `'1'` and works. A select with the same condition succeeds, because Select runs through `query()`. So `->condition('status', FALSE)` works in a select and fails in an update or delete on the same table.
+- **Reproduce:** `$connection->update('test')->fields(['age' => FALSE])->condition('name', 'John')->execute();`, or `$connection->delete('test')->condition('age', FALSE)->execute();`.
+- **Suggested fix:** apply the same cast to the values the write queries bind, for example in a shared helper used by `Insert`, `Update` and `Upsert`, and by `Delete` through `query()` or the same helper.
+- **Test:** `drupal-bug-tests/core/modules/pgsql/tests/src/Kernel/pgsql/WriteQueryBooleanValuesTest.php` (kernel). The insert, update, update-condition, delete and upsert cases fail; the select control passes.
+- **Gopal:** reproduced for now (pinned in `write_php.json`, scenarios `insert_values`, `update`, `upsert`, `merge`, `delete_truncate`).
+
 ---
 
 ## Worth checking (behaviour that may be intended)
 
+- **A multi-row insert on pgsql returns the first row's id.** pgsql's `Insert::execute()` returns `$stmt->fetchField()` of `… RETURNING id`, which is the first row. The generic `Insert::execute()` runs one statement per row and returns the last `lastInsertId()`. MySQL's `LAST_INSERT_ID()` also gives the first row's id of a multi-row insert, so this may be intended. The return value is documented only as "the last insert ID". Gopal returns the first, as pgsql does.
 - **`PluralTranslatableMarkup` translates again when the translation is `"0"`.** `render()` tests `if (!$this->translatedString)`, and the string `"0"` is falsy, so a plural translation of `"0"` is looked up again on every render. The output is the same; only the lookups are repeated. Gopal keeps the behaviour (`core/stringtranslation`).
 - **`ModuleHandler::alter()` with exactly one implemented hook** skips the ordering rules and `hook_module_implements_alter()`. Probably an intended shortcut, but the result can differ from the multi-hook path. Pinned in `core/extension/testdata/module_handler_alter.json`.
 - **`TransactionManagerBase` compares transaction ids loosely.** `commit()` loops `while (($i = array_key_last($this->stack())) != $id)`, and `rollback()` tests `$id != array_key_last(...)`. The ids are `bin2hex(random_bytes(12))`, and PHP 8 compares two numeric strings as numbers: two different ids of the form `0e` followed by 22 decimal digits are both 0 and compare equal (`var_dump("0e1111111111111111111111" != "0e2222222222222222222222")` gives `false` on 8.4.28). The chance is about 1.3·10⁻⁷ per id, and two such ids must meet, so this is theoretical; `!==` would remove it. Gopal compares ids exactly.

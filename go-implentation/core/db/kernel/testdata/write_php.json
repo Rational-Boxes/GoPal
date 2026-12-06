@@ -1,0 +1,2103 @@
+{
+ "scenarios": {
+  "insert_values": [
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Yoko",
+     "age": "29"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": [
+     "name",
+     "age"
+    ],
+    "values": [
+     [
+      "Larry",
+      30
+     ],
+     {
+      "age": 31,
+      "name": "Curly"
+     }
+    ]
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": [
+     "name"
+    ]
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Joe",
+     "age": true
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Bad",
+     "age": false
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Neg",
+     "age": -1
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Yoko"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test_people",
+    "fields": {
+     "name": "Ann",
+     "job": "Pilot",
+     "age": 40
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test_people",
+    "defaults": [
+     "age"
+    ],
+    "fields": {
+     "name": "Bo",
+     "job": "Cook"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "defaults": [
+     "job"
+    ],
+    "fields": {
+     "job": "x",
+     "name": "Overlap"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test"
+   },
+   {
+    "op": "insert",
+    "table": "missing",
+    "fields": {
+     "a": 1
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Q'uote\\back",
+     "job": "a\u0000b"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Str",
+     "age": "12abc"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Arr",
+     "age": 1.5
+    }
+   },
+   {
+    "op": "rows",
+    "table": "test"
+   },
+   {
+    "op": "rows",
+    "table": "test_people"
+   }
+  ],
+  "insert_sql": [
+   {
+    "op": "insert",
+    "sql": true,
+    "table": "test",
+    "fields": [
+     "name",
+     "age"
+    ],
+    "values": [
+     [
+      "A",
+      1
+     ],
+     [
+      "B",
+      2
+     ]
+    ]
+   },
+   {
+    "op": "insert",
+    "sql": true,
+    "table": "test",
+    "defaults": [
+     "job"
+    ],
+    "fields": {
+     "name": "A"
+    }
+   },
+   {
+    "op": "insert",
+    "sql": true,
+    "table": "test",
+    "defaults": [
+     "job",
+     "age"
+    ]
+   },
+   {
+    "op": "insert",
+    "sql": true,
+    "table": "test_people",
+    "fields": {
+     "name": "A"
+    }
+   },
+   {
+    "op": "insert",
+    "sql": true,
+    "table": "missing",
+    "fields": {
+     "name": "A"
+    }
+   },
+   {
+    "op": "insert",
+    "sql": true,
+    "comment": "hi */ there",
+    "table": "test",
+    "fields": {
+     "name": "A"
+    }
+   },
+   {
+    "op": "insert",
+    "sql": true,
+    "table": "test",
+    "from": {
+     "table": "test_people",
+     "alias": "tp",
+     "fields": [
+      "name",
+      "age"
+     ]
+    }
+   },
+   {
+    "op": "insert",
+    "sql": true,
+    "table": "test",
+    "from": {
+     "table": "test_people",
+     "alias": "tp"
+    }
+   },
+   {
+    "op": "update",
+    "sql": true,
+    "table": "test",
+    "fields": {
+     "name": "A",
+     "age": 2
+    },
+    "conditions": [
+     [
+      "id",
+      [
+       1,
+       2
+      ],
+      "IN"
+     ]
+    ],
+    "expressions": [
+     [
+      "job",
+      "[job] || :s",
+      {
+       ":s": "x"
+      }
+     ]
+    ]
+   },
+   {
+    "op": "upsert",
+    "sql": true,
+    "table": "test",
+    "key": [
+     "name"
+    ],
+    "fields": [
+     "name",
+     "age"
+    ],
+    "values": [
+     [
+      "A",
+      1
+     ]
+    ]
+   },
+   {
+    "op": "upsert",
+    "sql": true,
+    "table": "test_people",
+    "key": [
+     "job"
+    ],
+    "fields": [
+     "job"
+    ],
+    "values": [
+     [
+      "A"
+     ],
+     [
+      "B"
+     ]
+    ]
+   },
+   {
+    "op": "upsert",
+    "sql": true,
+    "table": "test",
+    "key": [
+     "name"
+    ],
+    "defaults": [
+     "job"
+    ],
+    "fields": [
+     "name",
+     "age"
+    ],
+    "values": [
+     [
+      "A",
+      1
+     ]
+    ]
+   },
+   {
+    "op": "delete",
+    "sql": true,
+    "table": "test",
+    "conditions": [
+     [
+      "age",
+      3,
+      ">"
+     ]
+    ]
+   },
+   {
+    "op": "delete",
+    "sql": true,
+    "table": "test"
+   },
+   {
+    "op": "truncate",
+    "sql": true,
+    "table": "test"
+   }
+  ],
+  "serials": [
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "id": 10,
+     "name": "Ten"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Next"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "id": 0,
+     "name": "Zero"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "id": 5,
+     "name": "Five"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "After"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": [
+     "name"
+    ],
+    "values": [
+     [
+      "M1"
+     ],
+     [
+      "M2"
+     ],
+     [
+      "M3"
+     ]
+    ]
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": [
+     "id",
+     "name"
+    ],
+    "values": [
+     [
+      100,
+      "H1"
+     ],
+     [
+      50,
+      "H2"
+     ]
+    ]
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Last"
+    }
+   },
+   {
+    "op": "rows",
+    "table": "test"
+   }
+  ],
+  "insert_from": [
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "John",
+     "age": 25,
+     "job": "Singer"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Paul",
+     "age": 26,
+     "job": "Writer"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test_people",
+    "fields": {
+     "name": "Meredith",
+     "age": 30,
+     "job": "Speaker"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test_people_copy",
+    "from": {
+     "table": "test_people",
+     "alias": "tp"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "from": {
+     "table": "test_people",
+     "alias": "tp",
+     "fields": [
+      "name",
+      "age",
+      "job"
+     ],
+     "conditions": [
+      [
+       "tp.name",
+       "Nobody",
+       "="
+      ]
+     ]
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": [
+     "name",
+     "job"
+    ],
+    "from": {
+     "table": "test_people",
+     "alias": "tp",
+     "fields": [
+      "name",
+      "job"
+     ]
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test_task",
+    "fields": [
+     "pid",
+     "task"
+    ],
+    "from": {
+     "table": "test",
+     "alias": "t",
+     "fields": [
+      "id",
+      "name"
+     ]
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Ringo"
+    }
+   },
+   {
+    "op": "rows",
+    "table": "test"
+   },
+   {
+    "op": "rows",
+    "table": "test_people_copy"
+   },
+   {
+    "op": "rows",
+    "table": "test_task"
+   }
+  ],
+  "blobs": [
+   {
+    "op": "insert",
+    "table": "test_one_blob",
+    "fields": {
+     "blob1": "a\u0000b'c\\d"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test_two_blobs",
+    "fields": {
+     "blob1": "",
+     "blob2": null
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test_one_blob",
+    "fields": {
+     "blob1": 12
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test_one_blob",
+    "fields": {
+     "blob1": true
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test_one_blob",
+    "fields": {
+     "blob1": false
+    }
+   },
+   {
+    "op": "update",
+    "table": "test_one_blob",
+    "fields": {
+     "blob1": "x\u0000y"
+    },
+    "conditions": [
+     [
+      "id",
+      1,
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "update",
+    "table": "test_two_blobs",
+    "fields": {
+     "blob1": "e",
+     "blob2": "f"
+    }
+   },
+   {
+    "op": "upsert",
+    "table": "test_one_blob",
+    "key": [
+     "id"
+    ],
+    "fields": [
+     "id",
+     "blob1"
+    ],
+    "values": [
+     [
+      2,
+      "u\u0000v"
+     ],
+     [
+      9,
+      "new"
+     ]
+    ]
+   },
+   {
+    "op": "rows",
+    "table": "test_one_blob"
+   },
+   {
+    "op": "rows",
+    "table": "test_two_blobs"
+   }
+  ],
+  "update": [
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": [
+     "name",
+     "age",
+     "job"
+    ],
+    "values": [
+     [
+      "John",
+      25,
+      "Singer"
+     ],
+     [
+      "George",
+      27,
+      "Singer"
+     ],
+     [
+      "Ringo",
+      28,
+      "Drummer"
+     ]
+    ]
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "fields": {
+     "job": "Musician"
+    },
+    "conditions": [
+     [
+      "job",
+      "Singer",
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "fields": {
+     "age": false
+    },
+    "conditions": [
+     [
+      "name",
+      "John",
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "fields": {
+     "age": 5
+    },
+    "conditions": [
+     [
+      "age",
+      false,
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "fields": {
+     "age": true
+    },
+    "conditions": [
+     [
+      "name",
+      "John",
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "fields": {
+     "name": "George"
+    },
+    "conditions": [
+     [
+      "name",
+      "John",
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "fields": {
+     "age": 1
+    },
+    "conditions": [
+     [
+      "name",
+      "Nobody",
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "expressions": [
+     [
+      "age",
+      "[age] + :n",
+      {
+       ":n": 10
+      }
+     ]
+    ],
+    "fields": {
+     "age": 99,
+     "job": "Old"
+    }
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "expressions": [
+     [
+      "age",
+      {
+       "table": "test",
+       "alias": "t2",
+       "expression": "MAX([age]) + :inc",
+       "args": {
+        ":inc": 1
+       }
+      }
+     ]
+    ],
+    "conditions": [
+     [
+      "name",
+      "Ringo",
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "fields": {},
+    "conditions": [
+     [
+      "name",
+      "Ringo",
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "update",
+    "table": "missing",
+    "fields": {
+     "a": 1
+    }
+   },
+   {
+    "op": "rows",
+    "table": "test"
+   }
+  ],
+  "upsert": [
+   {
+    "op": "insert",
+    "table": "test_people",
+    "fields": {
+     "name": "Meredith",
+     "age": 30,
+     "job": "Speaker"
+    }
+   },
+   {
+    "op": "upsert",
+    "table": "test_people",
+    "key": [
+     "job"
+    ],
+    "fields": [
+     "job",
+     "age",
+     "name"
+    ],
+    "values": [
+     {
+      "job": "Presenter",
+      "age": 31,
+      "name": "Tiffany"
+     },
+     {
+      "job": "Speaker",
+      "age": 32,
+      "name": "Meredith"
+     }
+    ]
+   },
+   {
+    "op": "upsert",
+    "table": "test_people",
+    "key": [
+     "job"
+    ],
+    "fields": [
+     "job"
+    ],
+    "values": [
+     [
+      "Speaker"
+     ],
+     [
+      "Cook"
+     ]
+    ]
+   },
+   {
+    "op": "upsert",
+    "table": "test_people",
+    "key": [
+     "job"
+    ],
+    "fields": [
+     "job",
+     "age"
+    ],
+    "values": [
+     [
+      "Speaker",
+      false
+     ]
+    ]
+   },
+   {
+    "op": "upsert",
+    "table": "test_people",
+    "key": [
+     "job"
+    ],
+    "fields": [
+     "job",
+     "name"
+    ],
+    "values": [
+     [
+      "Speaker",
+      "Tiffany"
+     ]
+    ]
+   },
+   {
+    "op": "upsert",
+    "table": "test_people",
+    "fields": [
+     "job"
+    ],
+    "values": [
+     [
+      "X"
+     ]
+    ]
+   },
+   {
+    "op": "upsert",
+    "table": "test_people",
+    "key": [
+     "job"
+    ],
+    "fields": [
+     "job"
+    ]
+   },
+   {
+    "op": "upsert",
+    "table": "test_people",
+    "key": [
+     "job"
+    ]
+   },
+   {
+    "op": "upsert",
+    "table": "test",
+    "key": [
+     "name"
+    ],
+    "fields": [
+     "name",
+     "age"
+    ],
+    "values": [
+     [
+      "Al",
+      1
+     ],
+     [
+      "Al",
+      2
+     ]
+    ]
+   },
+   {
+    "op": "upsert",
+    "table": "test",
+    "key": [
+     "id"
+    ],
+    "fields": [
+     "id",
+     "name"
+    ],
+    "values": [
+     [
+      7,
+      "Seven"
+     ]
+    ]
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "AfterUpsert"
+    }
+   },
+   {
+    "op": "rows",
+    "table": "test_people"
+   },
+   {
+    "op": "rows",
+    "table": "test"
+   }
+  ],
+  "merge": [
+   {
+    "op": "insert",
+    "table": "test_people",
+    "fields": {
+     "name": "Meredith",
+     "age": 30,
+     "job": "Speaker"
+    }
+   },
+   {
+    "op": "merge",
+    "table": "test_people",
+    "keys": {
+     "job": "Presenter"
+    },
+    "fields": {
+     "age": 31,
+     "name": "Tiffany"
+    }
+   },
+   {
+    "op": "merge",
+    "table": "test_people",
+    "keys": {
+     "job": "Speaker"
+    },
+    "fields": {
+     "age": 32
+    }
+   },
+   {
+    "op": "merge",
+    "table": "test_people",
+    "keys": {
+     "job": "Speaker"
+    }
+   },
+   {
+    "op": "merge",
+    "table": "test_people",
+    "keys": {
+     "job": "Speaker"
+    },
+    "insertFields": {
+     "age": 1
+    },
+    "expressions": [
+     [
+      "age",
+      "[age] + :a",
+      {
+       ":a": 4
+      }
+     ]
+    ]
+   },
+   {
+    "op": "merge",
+    "table": "test_people",
+    "fields": {
+     "age": 1
+    }
+   },
+   {
+    "op": "merge",
+    "table": "test_people",
+    "keys": {
+     "job": "Unique"
+    },
+    "fields": {
+     "name": "Tiffany"
+    }
+   },
+   {
+    "op": "merge",
+    "table": "test_people",
+    "keys": {
+     "job": "Flag"
+    },
+    "fields": {
+     "age": false
+    }
+   },
+   {
+    "op": "merge",
+    "table": "test",
+    "keys": {
+     "name": "Seq"
+    },
+    "fields": {
+     "age": 3
+    }
+   },
+   {
+    "op": "rows",
+    "table": "test_people"
+   },
+   {
+    "op": "rows",
+    "table": "test"
+   }
+  ],
+  "delete_truncate": [
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": [
+     "name",
+     "age"
+    ],
+    "values": [
+     [
+      "A",
+      1
+     ],
+     [
+      "B",
+      2
+     ],
+     [
+      "C",
+      3
+     ]
+    ]
+   },
+   {
+    "op": "delete",
+    "table": "test",
+    "conditions": [
+     [
+      "age",
+      1,
+      ">"
+     ]
+    ]
+   },
+   {
+    "op": "delete",
+    "table": "test",
+    "conditions": [
+     [
+      "age",
+      false,
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "delete",
+    "table": "missing"
+   },
+   {
+    "op": "truncate",
+    "table": "test"
+   },
+   {
+    "op": "truncate",
+    "table": "missing"
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "AfterTruncate"
+    }
+   },
+   {
+    "op": "rows",
+    "table": "test"
+   }
+  ],
+  "in_transaction": [
+   {
+    "op": "start",
+    "name": ""
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "In"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "In"
+    }
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Bad",
+     "age": false
+    }
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "fields": {
+     "name": "In"
+    },
+    "conditions": [
+     [
+      "name",
+      "Nobody",
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Two"
+    }
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "fields": {
+     "name": "Two"
+    },
+    "conditions": [
+     [
+      "name",
+      "In",
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "upsert",
+    "table": "test",
+    "key": [
+     "name"
+    ],
+    "fields": [
+     "name",
+     "age"
+    ],
+    "values": [
+     [
+      "Two",
+      1
+     ],
+     [
+      "Two",
+      2
+     ]
+    ]
+   },
+   {
+    "op": "delete",
+    "table": "test",
+    "conditions": [
+     [
+      "age",
+      false,
+      "="
+     ]
+    ]
+   },
+   {
+    "op": "truncate",
+    "sql": true,
+    "table": "test"
+   },
+   {
+    "op": "merge",
+    "table": "test",
+    "keys": {
+     "name": "M"
+    },
+    "fields": {
+     "age": false
+    }
+   },
+   {
+    "op": "depth"
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Three"
+    }
+   },
+   {
+    "op": "truncate",
+    "table": "test"
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Four"
+    }
+   },
+   {
+    "op": "depth"
+   },
+   {
+    "op": "commit"
+   },
+   {
+    "op": "depth"
+   },
+   {
+    "op": "rows",
+    "table": "test"
+   }
+  ],
+  "transaction_rollback": [
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Before"
+    }
+   },
+   {
+    "op": "start",
+    "name": ""
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "Inside"
+    }
+   },
+   {
+    "op": "update",
+    "table": "test",
+    "fields": {
+     "age": 5
+    }
+   },
+   {
+    "op": "upsert",
+    "table": "test",
+    "key": [
+     "name"
+    ],
+    "fields": [
+     "name",
+     "age"
+    ],
+    "values": [
+     [
+      "Before",
+      9
+     ]
+    ]
+   },
+   {
+    "op": "merge",
+    "table": "test",
+    "keys": {
+     "name": "Merged"
+    }
+   },
+   {
+    "op": "rollback"
+   },
+   {
+    "op": "depth"
+   },
+   {
+    "op": "insert",
+    "table": "test",
+    "fields": {
+     "name": "After"
+    }
+   },
+   {
+    "op": "rows",
+    "table": "test"
+   }
+  ]
+ },
+ "results": {
+  "insert_values": [
+   {
+    "v": "1"
+   },
+   {
+    "v": "2"
+   },
+   {
+    "v": null
+   },
+   {
+    "v": "4"
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: \"\"\nLINE 1: ...NTO \"gopalwq_test\" (\"name\", \"age\") VALUES ('Bad', '') RETURN...\n                                                             ^: INSERT INTO \"gopalwq_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) RETURNING id; Array\n(\n)\n"
+   },
+   {
+    "e": "IntegrityConstraintViolationException",
+    "m": "SQLSTATE[23514]: Check violation: 7 ERROR:  new row for relation \"gopalwq_test\" violates check constraint \"gopalwq_test_age_check\"\nDETAIL:  Failing row contains (5, Neg, -1, Undefined).: INSERT INTO \"gopalwq_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) RETURNING id; Array\n(\n)\n"
+   },
+   {
+    "e": "IntegrityConstraintViolationException",
+    "m": "SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value violates unique constraint \"gopalwq_test__name__key\"\nDETAIL:  Key (name)=(Yoko) already exists.: INSERT INTO \"gopalwq_test\" (\"name\") VALUES (:db_insert_placeholder_0) RETURNING id; Array\n(\n)\n"
+   },
+   {
+    "v": null
+   },
+   {
+    "v": null
+   },
+   {
+    "e": "FieldsOverlapException",
+    "m": "You may not specify the same field to have a value and a schema-default value."
+   },
+   {
+    "e": "NoFieldsException",
+    "m": "There are no fields available to insert with."
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"public.gopalwq_missing\" does not exist\nLINE 6: AND pg_attribute.attrelid = '\"public\".\"gopalwq_missing\"'::re...\n                                    ^: SELECT pg_attribute.attname AS column_name, format_type(pg_attribute.atttypid, pg_attribute.atttypmod) AS data_type, pg_get_expr(pg_attrdef.adbin, pg_attribute.attrelid) AS column_default\nFROM pg_attribute\nLEFT JOIN pg_attrdef ON pg_attrdef.adrelid = pg_attribute.attrelid AND pg_attrdef.adnum = pg_attribute.attnum\nWHERE pg_attribute.attnum > 0\nAND NOT pg_attribute.attisdropped\nAND pg_attribute.attrelid = :key::regclass\nAND (format_type(pg_attribute.atttypid, pg_attribute.atttypmod) = 'bytea'\nOR pg_get_expr(pg_attrdef.adbin, pg_attribute.attrelid)::text LIKE 'nextval%'); Array\n(\n    [:key] => \"public\".\"gopalwq_missing\"\n)\n"
+   },
+   {
+    "v": "7"
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: \"12abc\"\nLINE 1: ...NTO \"gopalwq_test\" (\"name\", \"age\") VALUES ('Str', '12abc') R...\n                                                             ^: INSERT INTO \"gopalwq_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) RETURNING id; Array\n(\n)\n"
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: \"1.5\"\nLINE 1: ...NTO \"gopalwq_test\" (\"name\", \"age\") VALUES ('Arr', '1.5') RET...\n                                                             ^: INSERT INTO \"gopalwq_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) RETURNING id; Array\n(\n)\n"
+   },
+   {
+    "v": [
+     {
+      "id": "1",
+      "name": "Yoko",
+      "age": "29",
+      "job": "Undefined"
+     },
+     {
+      "id": "2",
+      "name": "Larry",
+      "age": "30",
+      "job": "Undefined"
+     },
+     {
+      "id": "3",
+      "name": "Curly",
+      "age": "31",
+      "job": "Undefined"
+     },
+     {
+      "id": "4",
+      "name": "Joe",
+      "age": "1",
+      "job": "Undefined"
+     },
+     {
+      "id": "7",
+      "name": "Q'uote\\back",
+      "age": "0",
+      "job": "a"
+     }
+    ]
+   },
+   {
+    "v": [
+     {
+      "name": "Ann",
+      "age": "40",
+      "job": "Pilot"
+     },
+     {
+      "name": "Bo",
+      "age": "0",
+      "job": "Cook"
+     }
+    ]
+   }
+  ],
+  "insert_sql": [
+   {
+    "v": "INSERT INTO {test} (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1), (:db_insert_placeholder_2, :db_insert_placeholder_3) RETURNING id"
+   },
+   {
+    "v": "INSERT INTO {test} (\"job\", \"name\") VALUES (default, :db_insert_placeholder_0) RETURNING id"
+   },
+   {
+    "v": "INSERT INTO {test} (\"job\", \"age\") VALUES (default, default) RETURNING id"
+   },
+   {
+    "v": "INSERT INTO {test_people} (\"name\") VALUES (:db_insert_placeholder_0)"
+   },
+   {
+    "v": "INSERT INTO {missing} (\"name\") VALUES (:db_insert_placeholder_0)"
+   },
+   {
+    "v": "/* hi  * / there */ INSERT INTO {test} (\"name\") VALUES (:db_insert_placeholder_0) RETURNING id"
+   },
+   {
+    "v": "INSERT INTO {test} SELECT \"tp\".\"name\" AS \"name\", \"tp\".\"age\" AS \"age\"\nFROM\n{test_people} \"tp\" RETURNING id"
+   },
+   {
+    "v": "INSERT INTO {test} SELECT \"tp\".*\nFROM\n{test_people} \"tp\" RETURNING id"
+   },
+   {
+    "v": [
+     "UPDATE {test} SET \"job\"=[job] || :s, \"name\"=:db_update_placeholder_0, \"age\"=:db_update_placeholder_1\nWHERE \"id\" IN (:db_condition_placeholder_0, :db_condition_placeholder_1)",
+     {
+      ":db_condition_placeholder_0": 1,
+      ":db_condition_placeholder_1": 2,
+      ":db_update_placeholder_0": "A",
+      ":db_update_placeholder_1": 2
+     }
+    ]
+   },
+   {
+    "v": "INSERT INTO {test} (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) ON CONFLICT (\"name\") DO UPDATE SET \"age\" = EXCLUDED.\"age\""
+   },
+   {
+    "v": "INSERT INTO {test_people} (\"job\") VALUES (:db_insert_placeholder_0), (:db_insert_placeholder_1) ON CONFLICT (\"job\") DO NOTHING"
+   },
+   {
+    "v": "INSERT INTO {test} (\"job\", \"name\", \"age\") VALUES (default, :db_insert_placeholder_0, :db_insert_placeholder_1) ON CONFLICT (\"name\") DO UPDATE SET \"job\" = EXCLUDED.\"job\", \"age\" = EXCLUDED.\"age\""
+   },
+   {
+    "v": "DELETE FROM {test} \nWHERE \"age\" > :db_condition_placeholder_0"
+   },
+   {
+    "v": "DELETE FROM {test} "
+   },
+   {
+    "v": "TRUNCATE {test} "
+   }
+  ],
+  "serials": [
+   {
+    "v": "10"
+   },
+   {
+    "v": "11"
+   },
+   {
+    "v": "0"
+   },
+   {
+    "v": "5"
+   },
+   {
+    "v": "12"
+   },
+   {
+    "v": "13"
+   },
+   {
+    "v": "100"
+   },
+   {
+    "v": "51"
+   },
+   {
+    "v": [
+     {
+      "id": "0",
+      "name": "Zero",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "5",
+      "name": "Five",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "10",
+      "name": "Ten",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "11",
+      "name": "Next",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "12",
+      "name": "After",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "13",
+      "name": "M1",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "14",
+      "name": "M2",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "15",
+      "name": "M3",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "50",
+      "name": "H2",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "51",
+      "name": "Last",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "100",
+      "name": "H1",
+      "age": "0",
+      "job": "Undefined"
+     }
+    ]
+   }
+  ],
+  "insert_from": [
+   {
+    "v": "1"
+   },
+   {
+    "v": "2"
+   },
+   {
+    "v": null
+   },
+   {
+    "v": null
+   },
+   {
+    "v": false
+   },
+   {
+    "v": "3"
+   },
+   {
+    "v": "1"
+   },
+   {
+    "v": "4"
+   },
+   {
+    "v": [
+     {
+      "id": "1",
+      "name": "John",
+      "age": "25",
+      "job": "Singer"
+     },
+     {
+      "id": "2",
+      "name": "Paul",
+      "age": "26",
+      "job": "Writer"
+     },
+     {
+      "id": "3",
+      "name": "Meredith",
+      "age": "0",
+      "job": "Speaker"
+     },
+     {
+      "id": "4",
+      "name": "Ringo",
+      "age": "0",
+      "job": "Undefined"
+     }
+    ]
+   },
+   {
+    "v": [
+     {
+      "name": "Meredith",
+      "age": "30",
+      "job": "Speaker"
+     }
+    ]
+   },
+   {
+    "v": [
+     {
+      "tid": "1",
+      "pid": "1",
+      "task": "John",
+      "priority": "0"
+     },
+     {
+      "tid": "2",
+      "pid": "2",
+      "task": "Paul",
+      "priority": "0"
+     },
+     {
+      "tid": "3",
+      "pid": "3",
+      "task": "Meredith",
+      "priority": "0"
+     }
+    ]
+   }
+  ],
+  "blobs": [
+   {
+    "v": "1"
+   },
+   {
+    "v": "1"
+   },
+   {
+    "v": "2"
+   },
+   {
+    "v": "3"
+   },
+   {
+    "v": "4"
+   },
+   {
+    "v": 1
+   },
+   {
+    "v": 1
+   },
+   {
+    "v": 2
+   },
+   {
+    "v": [
+     {
+      "id": "1",
+      "blob1": "x\u0000y"
+     },
+     {
+      "id": "2",
+      "blob1": "u\u0000v"
+     },
+     {
+      "id": "3",
+      "blob1": "1"
+     },
+     {
+      "id": "4",
+      "blob1": ""
+     },
+     {
+      "id": "9",
+      "blob1": "new"
+     }
+    ]
+   },
+   {
+    "v": [
+     {
+      "id": "1",
+      "blob1": "e",
+      "blob2": "f"
+     }
+    ]
+   }
+  ],
+  "update": [
+   {
+    "v": "1"
+   },
+   {
+    "v": 2
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: \"\"\nLINE 1: UPDATE \"gopalwq_test\" SET \"age\"=''\n                                        ^: UPDATE \"gopalwq_test\" SET \"age\"=:db_update_placeholder_0\nWHERE \"name\" = :db_condition_placeholder_0; Array\n(\n)\n"
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: \"\"\nLINE 2: WHERE \"age\" = ''\n                      ^: UPDATE \"gopalwq_test\" SET \"age\"=:db_update_placeholder_0\nWHERE \"age\" = :db_condition_placeholder_0; Array\n(\n)\n"
+   },
+   {
+    "v": 1
+   },
+   {
+    "e": "IntegrityConstraintViolationException",
+    "m": "SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value violates unique constraint \"gopalwq_test__name__key\"\nDETAIL:  Key (name)=(George) already exists.: UPDATE \"gopalwq_test\" SET \"name\"=:db_update_placeholder_0\nWHERE \"name\" = :db_condition_placeholder_0; Array\n(\n)\n"
+   },
+   {
+    "v": 0
+   },
+   {
+    "v": 3
+   },
+   {
+    "v": 1
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \"WHERE\"\nLINE 2: WHERE \"name\" = 'Ringo'\n        ^: UPDATE \"gopalwq_test\" SET \nWHERE \"name\" = :db_condition_placeholder_0; Array\n(\n)\n"
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"public.gopalwq_missing\" does not exist\nLINE 6: AND pg_attribute.attrelid = '\"public\".\"gopalwq_missing\"'::re...\n                                    ^: SELECT pg_attribute.attname AS column_name, format_type(pg_attribute.atttypid, pg_attribute.atttypmod) AS data_type, pg_get_expr(pg_attrdef.adbin, pg_attribute.attrelid) AS column_default\nFROM pg_attribute\nLEFT JOIN pg_attrdef ON pg_attrdef.adrelid = pg_attribute.attrelid AND pg_attrdef.adnum = pg_attribute.attnum\nWHERE pg_attribute.attnum > 0\nAND NOT pg_attribute.attisdropped\nAND pg_attribute.attrelid = :key::regclass\nAND (format_type(pg_attribute.atttypid, pg_attribute.atttypmod) = 'bytea'\nOR pg_get_expr(pg_attrdef.adbin, pg_attribute.attrelid)::text LIKE 'nextval%'); Array\n(\n    [:key] => \"public\".\"gopalwq_missing\"\n)\n"
+   },
+   {
+    "v": [
+     {
+      "id": "1",
+      "name": "John",
+      "age": "11",
+      "job": "Old"
+     },
+     {
+      "id": "2",
+      "name": "George",
+      "age": "37",
+      "job": "Old"
+     },
+     {
+      "id": "3",
+      "name": "Ringo",
+      "age": "39",
+      "job": "Old"
+     }
+    ]
+   }
+  ],
+  "upsert": [
+   {
+    "v": null
+   },
+   {
+    "v": 2
+   },
+   {
+    "v": 1
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: \"\"\nLINE 1: ...wq_test_people\" (\"job\", \"age\") VALUES ('Speaker', '') ON CON...\n                                                             ^: INSERT INTO \"gopalwq_test_people\" (\"job\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) ON CONFLICT (\"job\") DO UPDATE SET \"age\" = EXCLUDED.\"age\"; Array\n(\n)\n"
+   },
+   {
+    "v": 1
+   },
+   {
+    "e": "NoUniqueFieldException",
+    "m": "There is no unique field specified."
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \")\"\nLINE 1: INSERT INTO \"gopalwq_test_people\" (\"job\") VALUES () ON CONFL...\n                                                          ^: INSERT INTO \"gopalwq_test_people\" (\"job\") VALUES () ON CONFLICT (\"job\") DO NOTHING; Array\n(\n)\n"
+   },
+   {
+    "e": "NoFieldsException",
+    "m": "There are no fields available to insert with."
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[21000]: Cardinality violation: 7 ERROR:  ON CONFLICT DO UPDATE command cannot affect row a second time\nHINT:  Ensure that no rows proposed for insertion within the same command have duplicate constrained values.: INSERT INTO \"gopalwq_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1), (:db_insert_placeholder_2, :db_insert_placeholder_3) ON CONFLICT (\"name\") DO UPDATE SET \"age\" = EXCLUDED.\"age\"; Array\n(\n)\n"
+   },
+   {
+    "v": 1
+   },
+   {
+    "v": "8"
+   },
+   {
+    "v": [
+     {
+      "name": "",
+      "age": "0",
+      "job": "Cook"
+     },
+     {
+      "name": "Tiffany",
+      "age": "31",
+      "job": "Presenter"
+     },
+     {
+      "name": "Tiffany",
+      "age": "32",
+      "job": "Speaker"
+     }
+    ]
+   },
+   {
+    "v": [
+     {
+      "id": "7",
+      "name": "Seven",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "8",
+      "name": "AfterUpsert",
+      "age": "0",
+      "job": "Undefined"
+     }
+    ]
+   }
+  ],
+  "merge": [
+   {
+    "v": null
+   },
+   {
+    "v": 1
+   },
+   {
+    "v": 2
+   },
+   {
+    "v": null
+   },
+   {
+    "v": 2
+   },
+   {
+    "e": "InvalidMergeQueryException",
+    "m": "Invalid merge query: no conditions"
+   },
+   {
+    "v": 1
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: \"\"\nLINE 1: ...NTO \"gopalwq_test_people\" (\"job\", \"age\") VALUES ('Flag', '')\n                                                                    ^: INSERT INTO \"gopalwq_test_people\" (\"job\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1); Array\n(\n)\n"
+   },
+   {
+    "v": 1
+   },
+   {
+    "v": [
+     {
+      "name": "Meredith",
+      "age": "36",
+      "job": "Speaker"
+     },
+     {
+      "name": "Tiffany",
+      "age": "31",
+      "job": "Presenter"
+     },
+     {
+      "name": "Tiffany",
+      "age": "0",
+      "job": "Unique"
+     }
+    ]
+   },
+   {
+    "v": [
+     {
+      "id": "1",
+      "name": "Seq",
+      "age": "3",
+      "job": "Undefined"
+     }
+    ]
+   }
+  ],
+  "delete_truncate": [
+   {
+    "v": "1"
+   },
+   {
+    "v": 2
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: \"\"\nLINE 2: WHERE \"age\" = ''\n                      ^: DELETE FROM \"gopalwq_test\" \nWHERE \"age\" = :db_condition_placeholder_0; Array\n(\n    [:db_condition_placeholder_0] => \n)\n"
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"gopalwq_missing\" does not exist\nLINE 1: DELETE FROM \"gopalwq_missing\"\n                    ^: DELETE FROM \"gopalwq_missing\"; Array\n(\n)\n"
+   },
+   {
+    "v": 0
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation \"gopalwq_missing\" does not exist: TRUNCATE \"gopalwq_missing\"; Array\n(\n)\n"
+   },
+   {
+    "v": "4"
+   },
+   {
+    "v": [
+     {
+      "id": "4",
+      "name": "AfterTruncate",
+      "age": "0",
+      "job": "Undefined"
+     }
+    ]
+   }
+  ],
+  "in_transaction": [
+   {
+    "v": null
+   },
+   {
+    "v": "1"
+   },
+   {
+    "e": "IntegrityConstraintViolationException",
+    "m": "SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value violates unique constraint \"gopalwq_test__name__key\"\nDETAIL:  Key (name)=(In) already exists.: INSERT INTO \"gopalwq_test\" (\"name\") VALUES (:db_insert_placeholder_0) RETURNING id; Array\n(\n)\n"
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: \"\"\nLINE 1: ...NTO \"gopalwq_test\" (\"name\", \"age\") VALUES ('Bad', '') RETURN...\n                                                             ^: INSERT INTO \"gopalwq_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) RETURNING id; Array\n(\n)\n"
+   },
+   {
+    "v": 0
+   },
+   {
+    "v": "3"
+   },
+   {
+    "e": "IntegrityConstraintViolationException",
+    "m": "SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value violates unique constraint \"gopalwq_test__name__key\"\nDETAIL:  Key (name)=(Two) already exists.: UPDATE \"gopalwq_test\" SET \"name\"=:db_update_placeholder_0\nWHERE \"name\" = :db_condition_placeholder_0; Array\n(\n)\n"
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[21000]: Cardinality violation: 7 ERROR:  ON CONFLICT DO UPDATE command cannot affect row a second time\nHINT:  Ensure that no rows proposed for insertion within the same command have duplicate constrained values.: INSERT INTO \"gopalwq_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1), (:db_insert_placeholder_2, :db_insert_placeholder_3) ON CONFLICT (\"name\") DO UPDATE SET \"age\" = EXCLUDED.\"age\"; Array\n(\n)\n"
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: \"\"\nLINE 2: WHERE \"age\" = ''\n                      ^: DELETE FROM \"gopalwq_test\" \nWHERE \"age\" = :db_condition_placeholder_0; Array\n(\n    [:db_condition_placeholder_0] => \n)\n"
+   },
+   {
+    "v": "DELETE FROM {test}"
+   },
+   {
+    "e": "DatabaseExceptionWrapper",
+    "m": "SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: \"\"\nLINE 1: ... INTO \"gopalwq_test\" (\"name\", \"age\") VALUES ('M', '') RETURN...\n                                                             ^: INSERT INTO \"gopalwq_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) RETURNING id; Array\n(\n)\n"
+   },
+   {
+    "v": 1
+   },
+   {
+    "v": "6"
+   },
+   {
+    "v": 3
+   },
+   {
+    "v": "7"
+   },
+   {
+    "v": 1
+   },
+   {
+    "v": null
+   },
+   {
+    "v": 0
+   },
+   {
+    "v": [
+     {
+      "id": "7",
+      "name": "Four",
+      "age": "0",
+      "job": "Undefined"
+     }
+    ]
+   }
+  ],
+  "transaction_rollback": [
+   {
+    "v": "1"
+   },
+   {
+    "v": null
+   },
+   {
+    "v": "2"
+   },
+   {
+    "v": 2
+   },
+   {
+    "v": 1
+   },
+   {
+    "v": 1
+   },
+   {
+    "v": null
+   },
+   {
+    "v": 0
+   },
+   {
+    "v": "5"
+   },
+   {
+    "v": [
+     {
+      "id": "1",
+      "name": "Before",
+      "age": "0",
+      "job": "Undefined"
+     },
+     {
+      "id": "5",
+      "name": "After",
+      "age": "0",
+      "job": "Undefined"
+     }
+    ]
+   }
+  ]
+ }
+}
