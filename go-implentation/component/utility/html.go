@@ -2,6 +2,7 @@ package utility
 
 import (
 	"errors"
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -115,17 +116,220 @@ func (h *HTMLIDs) UniqueID(id string) string {
 func (h *HTMLIDs) Reset() { h.seen = nil }
 
 // Normalize is Html::normalize(): parses and re-serializes an HTML fragment.
-func Normalize(htmlText string) string { return "" }
+func Normalize(htmlText string) string { return Serialize(Load(htmlText)) }
 
 // Load is Html::load(): parses an HTML fragment into a document whose body holds it.
-func Load(htmlText string) *html.Node { return nil }
+// Drupal parses with masterminds/html5; Gopal uses golang.org/x/net/html, which follows the
+// HTML5 parsing algorithm more closely, so badly formed markup can be repaired differently.
+func Load(htmlText string) *html.Node {
+	doc, err := html.Parse(strings.NewReader("<body>" + htmlText))
+	if err != nil {
+		// The parser only fails on reader errors, which a strings.Reader never returns.
+		return &html.Node{Type: html.DocumentNode}
+	}
+	return doc
+}
 
-// Serialize is Html::serialize(): the inner HTML of the document's body.
-func Serialize(doc *html.Node) string { return "" }
+// Serialize is Html::serialize(): the body's children, written with masterminds/html5's
+// OutputRules as Drupal's HtmlSerializerRules changes them. Html::escapeCdataElement() is not
+// needed: x/net/html never produces CDATA sections.
+func Serialize(doc *html.Node) string {
+	body := findElement(doc, "body")
+	if body == nil {
+		return ""
+	}
+	w := &htmlSerializer{mode: modeHTML}
+	for c := body.FirstChild; c != nil; c = c.NextSibling {
+		w.node(c)
+	}
+	return strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(w.b.String())
+}
+
+func findElement(n *html.Node, tag string) *html.Node {
+	if n == nil {
+		return nil
+	}
+	if n.Type == html.ElementNode && n.Data == tag {
+		return n
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if found := findElement(c, tag); found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
+// The output modes of OutputRules.
+const (
+	modeHTML = iota
+	modeSVG
+	modeMathML
+)
+
+// serializerVoid and serializerRaw are masterminds/html5's VOID_TAG and TEXT_RAW elements.
+var (
+	serializerVoid = setOf("area base br col command embed hr img input keygen link meta param source track wbr basefont bgsound frame isindex")
+	serializerRaw  = setOf("iframe script style noframes noembed")
+)
+
+func setOf(words string) map[string]bool {
+	m := map[string]bool{}
+	for _, w := range strings.Fields(words) {
+		m[w] = true
+	}
+	return m
+}
+
+type htmlSerializer struct {
+	b    strings.Builder
+	mode int
+}
+
+func (w *htmlSerializer) node(n *html.Node) {
+	switch n.Type {
+	case html.ElementNode:
+		w.element(n)
+	case html.TextNode:
+		if p := n.Parent; p != nil && p.Type == html.ElementNode && serializerRaw[p.Data] {
+			w.b.WriteString(n.Data)
+		} else {
+			w.b.WriteString(serializerEscape(n.Data, false))
+		}
+	case html.CommentNode:
+		w.b.WriteString("<!--" + n.Data + "-->")
+	}
+}
+
+// element is OutputRules::element().
+func (w *htmlSerializer) element(n *html.Node) {
+	name := n.Data
+	switch name {
+	case "svg":
+		w.mode = modeSVG
+	case "math":
+		w.mode = modeMathML
+	}
+	hasChildren := n.FirstChild != nil
+	// openTag()
+	w.b.WriteString("<" + name)
+	for _, a := range n.Attr {
+		attrName := a.Key
+		if a.Namespace != "" {
+			attrName = a.Namespace + ":" + a.Key
+		}
+		w.b.WriteString(" " + attrName)
+		val := serializerEscape(a.Val, true)
+		// OutputRules::$nonBooleanAttributes keep ="" on empty attributes of elements in the
+		// XHTML namespace; Html::load() parses with disable_html_ns, so none matches.
+		if val != "" {
+			w.b.WriteString(`="` + val + `"`)
+		}
+	}
+	if w.mode == modeHTML || hasChildren {
+		w.b.WriteString(">")
+	} else {
+		w.b.WriteString(" />")
+	}
+	handledAsVoid := w.mode != modeHTML && !hasChildren
+	if serializerRaw[name] {
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			switch c.Type {
+			case html.TextNode, html.CommentNode:
+				// DOMCharacterData: comments are written as their bare data too.
+				w.b.WriteString(c.Data)
+			case html.ElementNode:
+				w.element(c)
+			}
+		}
+	} else {
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			w.node(c)
+		}
+		if name == "svg" || name == "math" {
+			w.mode = modeHTML
+		}
+	}
+	if !handledAsVoid && !serializerVoid[name] {
+		// closeTag()
+		if w.mode == modeHTML || hasChildren {
+			w.b.WriteString("</" + name + ">")
+		}
+	}
+}
+
+// serializerEscape is HtmlSerializerRules::escape(): OutputRules::escape(), and < and > in
+// attribute values too.
+func serializerEscape(text string, attribute bool) string {
+	if attribute {
+		return strings.NewReplacer(`"`, "&quot;", "&", "&amp;", "\u00a0", "&nbsp;", "<", "&lt;", ">", "&gt;").Replace(text)
+	}
+	return strings.NewReplacer("<", "&lt;", ">", "&gt;", "&", "&amp;", "\u00a0", "&nbsp;").Replace(text)
+}
 
 // TransformRootRelativeURLsToAbsolute is Html::transformRootRelativeUrlsToAbsolute().
 // schemeAndHost must be a scheme and host only (for example "https://example.com");
 // anything else returns ErrAssertion, where PHP raises \AssertionError.
 func TransformRootRelativeURLsToAbsolute(htmlText, schemeAndHost string) (string, error) {
-	return "", nil
+	u, ok := ParseURLPHP(schemeAndHost)
+	if !ok || u.HasUser || u.HasPass || u.HasPath || u.HasQuery || u.HasFragment {
+		return "", fmt.Errorf("%w: $scheme_and_host contains scheme, host and port at most.", ErrAssertion)
+	}
+	if !u.HasScheme {
+		return "", fmt.Errorf("%w: $scheme_and_host is absolute and hence has a scheme.", ErrAssertion)
+	}
+	if !u.HasHost {
+		return "", fmt.Errorf("%w: $base_url is absolute and hence has a host.", ErrAssertion)
+	}
+	doc := Load(htmlText)
+	var elements []*html.Node
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode {
+			elements = append(elements, n)
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+	attr := func(n *html.Node, name string) *html.Attribute {
+		for i := range n.Attr {
+			if n.Attr[i].Namespace == "" && n.Attr[i].Key == name {
+				return &n.Attr[i]
+			}
+		}
+		return nil
+	}
+	// //*[starts-with(@attr, '/') and not(starts-with(@attr, '//'))], attribute by attribute.
+	for _, name := range uriAttributes {
+		for _, n := range elements {
+			if a := attr(n, name); a != nil && strings.HasPrefix(a.Val, "/") && !strings.HasPrefix(a.Val, "//") {
+				a.Val = schemeAndHost + a.Val
+			}
+		}
+	}
+	for _, n := range elements {
+		a := attr(n, "srcset")
+		if a == nil {
+			continue
+		}
+		var candidates []string
+		for _, c := range strings.Split(a.Val, ",") {
+			// array_filter(array_map('trim', …)) drops "" and "0".
+			if c = strings.Trim(c, " \t\n\r\x00\x0B"); c != "" && c != "0" {
+				candidates = append(candidates, c)
+			}
+		}
+		for i, c := range candidates {
+			if c[0] == '/' && (len(c) < 2 || c[1] != '/') {
+				candidates[i] = schemeAndHost + c
+			}
+		}
+		a.Val = strings.Join(candidates, ", ")
+	}
+	return Serialize(doc), nil
 }
+
+// uriAttributes is Html::$uriAttributes.
+var uriAttributes = []string{"href", "poster", "src", "cite", "data", "action", "formaction", "srcset", "about"}

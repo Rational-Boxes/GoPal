@@ -7,8 +7,31 @@ package render_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// containsPHPObject reports whether a provider value holds a PHP expression (an object).
+func containsPHPObject(v any) bool {
+	switch x := v.(type) {
+	case testkit.PHP:
+		return true
+	case testkit.List:
+		for _, e := range x {
+			if containsPHPObject(e) {
+				return true
+			}
+		}
+	case testkit.Map:
+		for _, p := range x {
+			if containsPHPObject(p.Value) {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 // RendererCallbackTest_setUp ports:
 //
@@ -19,7 +42,9 @@ import (
 //	    ->willReturnArgument(0);
 //	}
 func RendererCallbackTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	RendererTestBase_setUp(t)
+	// getCallableFromDefinition() returning its argument is the Go renderer's behaviour:
+	// it resolves only the string callbacks that Renderer.Callbacks names.
 }
 
 // RendererCallbackTest_testCallback ports:
@@ -31,5 +56,13 @@ func RendererCallbackTest_setUp(t *testing.T) {
 //	  $this->renderer->renderRoot($render_array);
 //	}
 func RendererCallbackTest_testCallback(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	if containsPHPObject(a.Get(0, nil)) {
+		testkit.Skip(t, "a PHP object callable ([new static('test'), 'renderCallback'] or an invokable object) has no Go counterpart: render arrays hold Go funcs, which are the trusted closure case, or names of registered callbacks")
+		return
+	}
+	renderArray := testkit.ToArray(a.Get(0, nil))
+	expectedDeprecation := a.Str(1)
+	_, err := renderer.RenderRoot(testCtx, renderArray)
+	assert.ErrorIs(t, err, render.ErrUntrustedCallback)
+	assert.ErrorContains(t, err, expectedDeprecation)
 }

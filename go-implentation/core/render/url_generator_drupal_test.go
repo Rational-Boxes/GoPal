@@ -5,10 +5,195 @@
 package render_test
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	crender "github.com/Rational-Boxes/GoPal/go-implentation/component/render"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/render"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/routing"
+	pathalias "github.com/Rational-Boxes/GoPal/go-implentation/modules/path_alias"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// urlGeneratorFixture is UrlGeneratorTest's (and MetadataBubblingUrlGeneratorTest's) state.
+// The generated runner calls setUp and the test without passing state, so setUp stores it in
+// ugt.
+type urlGeneratorFixture struct {
+	t                     *testing.T
+	ctx                   context.Context
+	provider              *routing.Router
+	aliasManager          *ugAliasManager
+	requestContext        *routing.RequestContext
+	processorManager      routing.OutboundPathProcessor
+	routeProcessorManager *ugRouteProcessorManager
+	generator             render.URLGenerator
+	renderer              *ugRenderer
+}
+
+var ugt *urlGeneratorFixture
+
+// ugAliasManager is the alias manager stub: getAliasByPath() is aliasManagerCallback().
+type ugAliasManager struct{}
+
+// AliasByPath is UrlGeneratorTest::aliasManagerCallback().
+func (ugAliasManager) AliasByPath(ctx context.Context, path, langcode string) string {
+	switch path {
+	case "/test/one":
+		return "/hello/world"
+	case "/test/two/5":
+		return "/goodbye/cruel/world"
+	case "/<front>":
+		return "/"
+	default:
+		return path
+	}
+}
+
+// ugRouteProcessorManager is the RouteProcessorManager mock: it counts processOutbound()
+// calls.
+type ugRouteProcessorManager struct{ calls int }
+
+func (m *ugRouteProcessorManager) ProcessOutbound(ctx context.Context, routeName string, route *routing.Route, parameters *phparray.Array, bubbleableMetadata *render.BubbleableMetadata) {
+	m.calls++
+}
+
+// expects is ->expects($this->exactly(n))->method('processOutbound'): PHPUnit counts the calls
+// made after the expectation is set.
+func (m *ugRouteProcessorManager) expects(t *testing.T, n int) {
+	m.calls = 0
+	t.Cleanup(func() { assert.Equal(t, n, m.calls, "RouteProcessorManager::processOutbound() calls") })
+}
+
+// ugPathProcessor is an OutboundPathProcessorInterface mock.
+type ugPathProcessor func(ctx context.Context, path string, options *phparray.Array, request *http.Request, bubbleableMetadata *render.BubbleableMetadata) string
+
+func (f ugPathProcessor) ProcessOutbound(ctx context.Context, path string, options *phparray.Array, request *http.Request, bubbleableMetadata *render.BubbleableMetadata) string {
+	return f(ctx, path, options, request, bubbleableMetadata)
+}
+
+// ugPathProcessorNeverCalled is a path processor that ->shouldNotBeCalled().
+func ugPathProcessorNeverCalled(t *testing.T) routing.OutboundPathProcessor {
+	return ugPathProcessor(func(ctx context.Context, path string, options *phparray.Array, request *http.Request, bubbleableMetadata *render.BubbleableMetadata) string {
+		t.Errorf("processOutbound(%q) should not be called", path)
+		return path
+	})
+}
+
+// ugRenderer is MetadataBubblingUrlGeneratorTest's RendererInterface mock: hasRenderContext()
+// is TRUE, and render() calls are counted.
+type ugRenderer struct {
+	t     *testing.T
+	calls int
+}
+
+func (r *ugRenderer) HasRenderContext(ctx context.Context) bool { return true }
+
+func (r *ugRenderer) Render(ctx context.Context, build *phparray.Array) (crender.Markup, error) {
+	r.calls++
+	assert.True(r.t, build.Has("#cache"), "the rendered build has #cache")
+	return nil, nil
+}
+
+// permanentMetadata is (new BubbleableMetadata())->setCacheMaxAge(Cache::PERMANENT), with
+// setCacheContexts(contexts) when contexts are given.
+func permanentMetadata(contexts ...string) *render.BubbleableMetadata {
+	m := render.NewBubbleableMetadata()
+	m.SetCacheMaxAge(cache.Permanent)
+	if contexts != nil {
+		m.SetCacheContexts(contexts)
+	}
+	return m
+}
+
+// urlGeneratorTestSetUp is UrlGeneratorTest::setUp().
+//
+//	protected function setUp(): void {
+//	  parent::setUp();
+//	  $cache_contexts_manager = ...; \Drupal::setContainer($container);
+//	  $routes = new RouteCollection();
+//	  $first_route = new Route('/test/one');
+//	  $second_route = new Route('/test/two/{Lassie}');
+//	  $third_route = new Route('/test/two/');
+//	  $fourth_route = new Route('/test/four', [], [], [], '', ['https']);
+//	  $none_route = new Route('', [], [], ['_no_path' => TRUE]);
+//	  $path_route = new Route('/test-path/{path}/bar', [], ['path' => '.+']);
+//	  $tail_route = new Route('/test-tail/{path}', [], ['path' => '.+']);
+//	  ... (the routes are the route provider stub's getRouteByName() return map)
+//	  $alias_manager = ... ->willReturnCallback([$this, 'aliasManagerCallback']);
+//	  $this->requestStack = new RequestStack();
+//	  $request = Request::create('/some/path');
+//	  $this->requestStack->push($request);
+//	  $this->context = new RequestContext();
+//	  $this->context->fromRequestStack($this->requestStack);
+//	  $processor = new AliasPathProcessor($this->aliasManager);
+//	  $processor_manager = new PathProcessorManager([], [$processor]);
+//	  $this->processorManager = $processor_manager;
+//	  $this->routeProcessorManager = ...->getMock();
+//	  $generator = new UrlGenerator($this->provider, $processor_manager, $this->routeProcessorManager, $this->requestStack, ['http', 'https']);
+//	  $generator->setContext($this->context);
+//	  $this->generator = $generator;
+//	}
+func urlGeneratorTestSetUp(t *testing.T) {
+	testkit.UnitTestCaseSetUp(t)
+	// adapt: the mocked cache_contexts_manager in the container is dropped: Go's cacheability
+	// does not validate contexts. The mocked route provider is a Router holding the routes.
+	f := &urlGeneratorFixture{t: t}
+	f.provider = routing.NewRouter()
+	f.provider.Add(&routing.Route{Name: "test_1", Path: "/test/one"})
+	f.provider.Add(&routing.Route{Name: "test_2", Path: "/test/two/{Lassie}"})
+	f.provider.Add(&routing.Route{Name: "test_3", Path: "/test/two/"})
+	f.provider.Add(&routing.Route{Name: "test_4", Path: "/test/four", Schemes: []string{"https"}})
+	f.provider.Add(&routing.Route{Name: "<none>", Path: "", Options: phparray.Of("_no_path", true)})
+	f.provider.Add(&routing.Route{Name: "test_path", Path: "/test-path/{path}/bar", Requirements: phparray.Of("path", ".+")})
+	f.provider.Add(&routing.Route{Name: "test_tail", Path: "/test-tail/{path}", Requirements: phparray.Of("path", ".+")})
+
+	f.aliasManager = &ugAliasManager{}
+
+	// adapt: the request stack is the request in ctx.
+	request := httptest.NewRequest(http.MethodGet, "http://localhost/some/path", nil)
+	f.ctx = sdk.NewContext(context.Background(), &sdk.Request{HTTP: request})
+	f.requestContext = routing.RequestContextFromRequest(request)
+
+	f.processorManager = &routing.PathProcessorManager{Outbound: []routing.OutboundPathProcessor{pathalias.NewAliasPathProcessor(f.aliasManager)}}
+	f.routeProcessorManager = &ugRouteProcessorManager{}
+
+	generator := routing.NewURLGenerator(f.provider, f.processorManager, f.routeProcessorManager)
+	generator.SetContext(f.requestContext)
+	f.generator = generator
+	ugt = f
+}
+
+// assertGenerateFromRoute is UrlGeneratorTest::assertGenerateFromRoute().
+//
+//	protected function assertGenerateFromRoute(string $route_name, array $route_parameters, array $options, string $expected_url, BubbleableMetadata $expected_bubbleable_metadata): void {
+//	  // First, test with $collect_cacheability_metadata set to the default value.
+//	  $url = $this->generator->generateFromRoute($route_name, $route_parameters, $options);
+//	  $this->assertSame($expected_url, $url);
+//
+//	  // Second, test with it set to TRUE.
+//	  $generated_url = $this->generator->generateFromRoute($route_name, $route_parameters, $options, TRUE);
+//	  $this->assertSame($expected_url, $generated_url->getGeneratedUrl());
+//	  $this->assertEquals($expected_bubbleable_metadata, BubbleableMetadata::createFromObject($generated_url));
+//	}
+func assertGenerateFromRoute(t *testing.T, routeName string, routeParameters, options *phparray.Array, expectedURL string, expectedBubbleableMetadata *render.BubbleableMetadata) {
+	t.Helper()
+	url, err := ugt.generator.GenerateFromRoute(ugt.ctx, routeName, routeParameters, options)
+	assert.NoError(t, err)
+	assert.Same(t, expectedURL, url)
+
+	generatedURL, err := ugt.generator.GenerateFromRouteCollect(ugt.ctx, routeName, routeParameters, options)
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.Same(t, expectedURL, generatedURL.GeneratedURL())
+	assertBubbleable(t, expectedBubbleableMetadata, render.BubbleableMetadataFromObject(generatedURL), false)
+}
 
 // UrlGeneratorTest_testAliasGeneration ports:
 //
@@ -29,7 +214,20 @@ import (
 //	  $this->assertEquals('test/one', $path);
 //	}
 func UrlGeneratorTest_testAliasGeneration(t *testing.T) {
-	testkit.TODO(t)
+	url, err := ugt.generator.Generate(ugt.ctx, "test_1", nil, false)
+	assert.NoError(t, err)
+	assert.Equal(t, "/hello/world", url)
+	// No cacheability to test; UrlGenerator::generate() doesn't support
+	// collecting cacheability metadata.
+
+	ugt.routeProcessorManager.expects(t, 3)
+
+	// Check that the two generate methods return the same result.
+	assertGenerateFromRoute(t, "test_1", phparray.New(), phparray.New(), url, permanentMetadata())
+
+	path, err := ugt.generator.PathFromRoute(ugt.ctx, "test_1", nil)
+	assert.NoError(t, err)
+	assert.Equal(t, "test/one", path)
 }
 
 // UrlGeneratorTest_testAliasGenerationUsingInterfaceConstants ports:
@@ -51,7 +249,21 @@ func UrlGeneratorTest_testAliasGeneration(t *testing.T) {
 //	  $this->assertEquals('test/one', $path);
 //	}
 func UrlGeneratorTest_testAliasGenerationUsingInterfaceConstants(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: UrlGenerator::ABSOLUTE_PATH is absolute = false.
+	url, err := ugt.generator.Generate(ugt.ctx, "test_1", nil, false)
+	assert.NoError(t, err)
+	assert.Equal(t, "/hello/world", url)
+	// No cacheability to test; UrlGenerator::generate() doesn't support
+	// collecting cacheability metadata.
+
+	ugt.routeProcessorManager.expects(t, 3)
+
+	// Check that the two generate methods return the same result.
+	assertGenerateFromRoute(t, "test_1", phparray.New(), phparray.New(), url, permanentMetadata())
+
+	path, err := ugt.generator.PathFromRoute(ugt.ctx, "test_1", nil)
+	assert.NoError(t, err)
+	assert.Equal(t, "test/one", path)
 }
 
 // UrlGeneratorTest_testUrlGenerationWithDisabledPathProcessing ports:
@@ -70,7 +282,16 @@ func UrlGeneratorTest_testAliasGenerationUsingInterfaceConstants(t *testing.T) {
 //	  $this->assertEquals('/test/one', $url);
 //	}
 func UrlGeneratorTest_testUrlGenerationWithDisabledPathProcessing(t *testing.T) {
-	testkit.TODO(t)
+	pathProcessor := ugPathProcessorNeverCalled(t)
+
+	generator := routing.NewURLGenerator(ugt.provider, pathProcessor, ugt.routeProcessorManager)
+	generator.SetContext(ugt.requestContext)
+	// The PHP test builds $generator but generates with $this->generator.
+	_ = generator
+
+	url, err := ugt.generator.GenerateFromRoute(ugt.ctx, "test_1", phparray.New(), phparray.Of("path_processing", false))
+	assert.NoError(t, err)
+	assert.Equal(t, "/test/one", url)
 }
 
 // UrlGeneratorTest_testUrlGenerationWithDisabledPathProcessingByRoute ports:
@@ -92,7 +313,18 @@ func UrlGeneratorTest_testUrlGenerationWithDisabledPathProcessing(t *testing.T) 
 //	  $this->assertEquals('/test/one', $url);
 //	}
 func UrlGeneratorTest_testUrlGenerationWithDisabledPathProcessingByRoute(t *testing.T) {
-	testkit.TODO(t)
+	pathProcessor := ugPathProcessorNeverCalled(t)
+
+	// adapt: the prophesized route provider is a Router holding the route.
+	provider := routing.NewRouter()
+	provider.Add(&routing.Route{Name: "test_1", Path: "/test/one", Options: phparray.Of("default_url_options", phparray.Of("path_processing", false))})
+
+	generator := routing.NewURLGenerator(provider, pathProcessor, ugt.routeProcessorManager)
+	generator.SetContext(ugt.requestContext)
+
+	url, err := generator.GenerateFromRoute(ugt.ctx, "test_1", phparray.New(), nil)
+	assert.NoError(t, err)
+	assert.Equal(t, "/test/one", url)
 }
 
 // UrlGeneratorTest_testUrlGenerationWithDisabledPathProcessingByRouteAndOptedInPathProcessing ports:
@@ -114,7 +346,27 @@ func UrlGeneratorTest_testUrlGenerationWithDisabledPathProcessingByRoute(t *test
 //	  $this->assertEquals('/hello/world', $url);
 //	}
 func UrlGeneratorTest_testUrlGenerationWithDisabledPathProcessingByRouteAndOptedInPathProcessing(t *testing.T) {
-	testkit.TODO(t)
+	called := false
+	pathProcessor := ugPathProcessor(func(ctx context.Context, path string, options *phparray.Array, request *http.Request, bubbleableMetadata *render.BubbleableMetadata) string {
+		if path != "/test/one" {
+			t.Errorf("processOutbound(%q): unexpected path", path)
+			return path
+		}
+		called = true
+		return "/hello/world"
+	})
+	t.Cleanup(func() { assert.True(t, called, "processOutbound('/test/one') should be called") })
+
+	// adapt: the prophesized route provider is a Router holding the route.
+	provider := routing.NewRouter()
+	provider.Add(&routing.Route{Name: "test_1", Path: "/test/one", Options: phparray.Of("default_url_options", phparray.Of("path_processing", false))})
+
+	generator := routing.NewURLGenerator(provider, pathProcessor, ugt.routeProcessorManager)
+	generator.SetContext(ugt.requestContext)
+
+	url, err := generator.GenerateFromRoute(ugt.ctx, "test_1", phparray.New(), phparray.Of("path_processing", true))
+	assert.NoError(t, err)
+	assert.Equal(t, "/hello/world", url)
 }
 
 // UrlGeneratorTest_testGetPathFromRouteWithSubdirectory ports:
@@ -127,7 +379,11 @@ func UrlGeneratorTest_testUrlGenerationWithDisabledPathProcessingByRouteAndOpted
 //	  $this->assertEquals('test/one', $path);
 //	}
 func UrlGeneratorTest_testGetPathFromRouteWithSubdirectory(t *testing.T) {
-	testkit.TODO(t)
+	ugt.routeProcessorManager.expects(t, 1)
+
+	path, err := ugt.generator.PathFromRoute(ugt.ctx, "test_1", nil)
+	assert.NoError(t, err)
+	assert.Equal(t, "test/one", path)
 }
 
 // UrlGeneratorTest_testAliasGenerationWithParameters ports:
@@ -160,7 +416,31 @@ func UrlGeneratorTest_testGetPathFromRouteWithSubdirectory(t *testing.T) {
 //	  $this->assertGenerateFromRoute('test_2', ['Lassie' => 5], $options, '/goodbye/cruel/world?page#bottom', (new BubbleableMetadata())->setCacheMaxAge(Cache::PERMANENT));
 //	}
 func UrlGeneratorTest_testAliasGenerationWithParameters(t *testing.T) {
-	testkit.TODO(t)
+	url, err := ugt.generator.Generate(ugt.ctx, "test_2", phparray.Of("Lassie", "5"), false)
+	assert.NoError(t, err)
+	assert.Equal(t, "/goodbye/cruel/world", url)
+	// No cacheability to test; UrlGenerator::generate() doesn't support
+	// collecting cacheability metadata.
+
+	// expects($this->any()): no count to check.
+
+	options := phparray.Of("fragment", "top")
+	// Extra parameters should appear in the query string.
+	assertGenerateFromRoute(t, "test_1", phparray.Of("zoo", int64(5)), options, "/hello/world?zoo=5#top", permanentMetadata())
+
+	options = phparray.Of("query", phparray.Of("page", "1"), "fragment", "bottom")
+	assertGenerateFromRoute(t, "test_2", phparray.Of("Lassie", int64(5)), options, "/goodbye/cruel/world?page=1#bottom", permanentMetadata())
+
+	// Changing the parameters, the route still matches but there is no alias.
+	assertGenerateFromRoute(t, "test_2", phparray.Of("Lassie", int64(7)), options, "/test/two/7?page=1#bottom", permanentMetadata())
+
+	path, err := ugt.generator.PathFromRoute(ugt.ctx, "test_2", phparray.Of("Lassie", "5"))
+	assert.NoError(t, err)
+	assert.Equal(t, "test/two/5", path)
+
+	// Specify a query parameter with NULL.
+	options = phparray.Of("query", phparray.Of("page", nil), "fragment", "bottom")
+	assertGenerateFromRoute(t, "test_2", phparray.Of("Lassie", int64(5)), options, "/goodbye/cruel/world?page#bottom", permanentMetadata())
 }
 
 // UrlGeneratorTest_testAliasGenerationWithOptions ports:
@@ -170,7 +450,7 @@ func UrlGeneratorTest_testAliasGenerationWithParameters(t *testing.T) {
 //	  $this->assertGenerateFromRoute($route_name, $route_parameters, $options, $expected, (new BubbleableMetadata())->setCacheMaxAge(Cache::PERMANENT));
 //	}
 func UrlGeneratorTest_testAliasGenerationWithOptions(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	assertGenerateFromRoute(t, a.Str(0), testkit.ToArray(a.Get(1, nil)), testkit.ToArray(a.Get(2, nil)), a.Str(3), permanentMetadata())
 }
 
 // UrlGeneratorTest_testGetPathFromRouteTrailing ports:
@@ -183,7 +463,11 @@ func UrlGeneratorTest_testAliasGenerationWithOptions(t *testing.T, a testkit.Arg
 //	  $this->assertEquals('test/two', $path);
 //	}
 func UrlGeneratorTest_testGetPathFromRouteTrailing(t *testing.T) {
-	testkit.TODO(t)
+	ugt.routeProcessorManager.expects(t, 1)
+
+	path, err := ugt.generator.PathFromRoute(ugt.ctx, "test_3", nil)
+	assert.NoError(t, err)
+	assert.Equal(t, "test/two", path)
 }
 
 // UrlGeneratorTest_testAbsoluteURLGeneration ports:
@@ -203,7 +487,17 @@ func UrlGeneratorTest_testGetPathFromRouteTrailing(t *testing.T) {
 //	  $this->assertGenerateFromRoute('test_1', ['zoo' => 5], $options, 'http://localhost/hello/world?zoo=5#top', (new BubbleableMetadata())->setCacheMaxAge(Cache::PERMANENT)->setCacheContexts(['url.site']));
 //	}
 func UrlGeneratorTest_testAbsoluteURLGeneration(t *testing.T) {
-	testkit.TODO(t)
+	url, err := ugt.generator.Generate(ugt.ctx, "test_1", nil, true)
+	assert.NoError(t, err)
+	assert.Equal(t, "http://localhost/hello/world", url)
+	// No cacheability to test; UrlGenerator::generate() doesn't support
+	// collecting cacheability metadata.
+
+	ugt.routeProcessorManager.expects(t, 2)
+
+	options := phparray.Of("absolute", true, "fragment", "top")
+	// Extra parameters should appear in the query string.
+	assertGenerateFromRoute(t, "test_1", phparray.Of("zoo", int64(5)), options, "http://localhost/hello/world?zoo=5#top", permanentMetadata("url.site"))
 }
 
 // UrlGeneratorTest_testAbsoluteURLGenerationUsingInterfaceConstants ports:
@@ -223,7 +517,18 @@ func UrlGeneratorTest_testAbsoluteURLGeneration(t *testing.T) {
 //	  $this->assertGenerateFromRoute('test_1', ['zoo' => 5], $options, 'http://localhost/hello/world?zoo=5#top', (new BubbleableMetadata())->setCacheMaxAge(Cache::PERMANENT)->setCacheContexts(['url.site']));
 //	}
 func UrlGeneratorTest_testAbsoluteURLGenerationUsingInterfaceConstants(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: UrlGenerator::ABSOLUTE_URL is absolute = true.
+	url, err := ugt.generator.Generate(ugt.ctx, "test_1", nil, true)
+	assert.NoError(t, err)
+	assert.Equal(t, "http://localhost/hello/world", url)
+	// No cacheability to test; UrlGenerator::generate() doesn't support
+	// collecting cacheability metadata.
+
+	ugt.routeProcessorManager.expects(t, 2)
+
+	options := phparray.Of("absolute", true, "fragment", "top")
+	// Extra parameters should appear in the query string.
+	assertGenerateFromRoute(t, "test_1", phparray.Of("zoo", int64(5)), options, "http://localhost/hello/world?zoo=5#top", permanentMetadata("url.site"))
 }
 
 // UrlGeneratorTest_testBaseURLGeneration ports:
@@ -247,7 +552,20 @@ func UrlGeneratorTest_testAbsoluteURLGenerationUsingInterfaceConstants(t *testin
 //	  $this->assertGenerateFromRoute('test_1', ['zoo' => 5], $options, 'http://www.example.com:8888/hello/world?zoo=5#top', (new BubbleableMetadata())->setCacheMaxAge(Cache::PERMANENT));
 //	}
 func UrlGeneratorTest_testBaseURLGeneration(t *testing.T) {
-	testkit.TODO(t)
+	options := phparray.Of("base_url", "http://www.example.com:8888")
+	assertGenerateFromRoute(t, "test_1", phparray.New(), options, "http://www.example.com:8888/hello/world", permanentMetadata())
+
+	options = phparray.Of("base_url", "http://www.example.com:8888", "https", true)
+	assertGenerateFromRoute(t, "test_1", phparray.New(), options, "https://www.example.com:8888/hello/world", permanentMetadata())
+
+	options = phparray.Of("base_url", "https://www.example.com:8888", "https", false)
+	assertGenerateFromRoute(t, "test_1", phparray.New(), options, "http://www.example.com:8888/hello/world", permanentMetadata())
+
+	ugt.routeProcessorManager.expects(t, 2)
+
+	options = phparray.Of("base_url", "http://www.example.com:8888", "fragment", "top")
+	// Extra parameters should appear in the query string.
+	assertGenerateFromRoute(t, "test_1", phparray.Of("zoo", int64(5)), options, "http://www.example.com:8888/hello/world?zoo=5#top", permanentMetadata())
 }
 
 // UrlGeneratorTest_testUrlGenerationWithHttpsRequirement ports:
@@ -266,7 +584,16 @@ func UrlGeneratorTest_testBaseURLGeneration(t *testing.T) {
 //	  $this->assertGenerateFromRoute('test_1', [], $options, 'https://localhost/hello/world', (new BubbleableMetadata())->setCacheMaxAge(Cache::PERMANENT)->setCacheContexts(['url.site']));
 //	}
 func UrlGeneratorTest_testUrlGenerationWithHttpsRequirement(t *testing.T) {
-	testkit.TODO(t)
+	url, err := ugt.generator.Generate(ugt.ctx, "test_4", nil, true)
+	assert.NoError(t, err)
+	assert.Equal(t, "https://localhost/test/four", url)
+	// No cacheability to test; UrlGenerator::generate() doesn't support
+	// collecting cacheability metadata.
+
+	ugt.routeProcessorManager.expects(t, 2)
+
+	options := phparray.Of("absolute", true, "https", true)
+	assertGenerateFromRoute(t, "test_1", phparray.New(), options, "https://localhost/hello/world", permanentMetadata("url.site"))
 }
 
 // UrlGeneratorTest_testNoPath ports:
@@ -277,7 +604,9 @@ func UrlGeneratorTest_testUrlGenerationWithHttpsRequirement(t *testing.T) {
 //	  $this->assertEquals($expected_url, $url);
 //	}
 func UrlGeneratorTest_testNoPath(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	url, err := ugt.generator.GenerateFromRoute(ugt.ctx, "<none>", phparray.New(), testkit.ToArray(a.Get(0, nil)))
+	assert.NoError(t, err)
+	assert.Equal(t, a.Str(1), url)
 }
 
 // UrlGeneratorTest_testGenerateWithPathProcessorChangingOptions ports:
@@ -305,7 +634,24 @@ func UrlGeneratorTest_testNoPath(t *testing.T, a testkit.Args) {
 //	  $this->assertGenerateFromRoute('test_2', ['Lassie' => 5], $options, '/goodbye/cruel/world?zoo=5#foo', (new BubbleableMetadata())->setCacheMaxAge(Cache::PERMANENT));
 //	}
 func UrlGeneratorTest_testGenerateWithPathProcessorChangingOptions(t *testing.T) {
-	testkit.TODO(t)
+	called := false
+	pathProcessor := ugPathProcessor(func(ctx context.Context, path string, options *phparray.Array, request *http.Request, bubbleableMetadata *render.BubbleableMetadata) string {
+		called = true
+		options.Set("query", phparray.Of("zoo", int64(5)))
+		options.Set("fragment", "foo")
+		return path
+	})
+	t.Cleanup(func() { assert.True(t, called, "processOutbound() should be called at least once") })
+
+	aliasProcessor := pathalias.NewAliasPathProcessor(ugt.aliasManager)
+	processorManager := &routing.PathProcessorManager{Outbound: []routing.OutboundPathProcessor{aliasProcessor, pathProcessor}}
+
+	generator := routing.NewURLGenerator(ugt.provider, processorManager, ugt.routeProcessorManager)
+	generator.SetContext(ugt.requestContext)
+	ugt.generator = generator
+
+	options := phparray.New()
+	assertGenerateFromRoute(t, "test_2", phparray.Of("Lassie", int64(5)), options, "/goodbye/cruel/world?zoo=5#foo", permanentMetadata())
 }
 
 // UrlGeneratorTest_testEncodingOfChainedRelativePathSegments ports:
@@ -319,7 +665,12 @@ func UrlGeneratorTest_testGenerateWithPathProcessorChangingOptions(t *testing.T)
 //	  $this->assertGenerateFromRoute('test_tail', ['path' => '././.'], [], '/test-tail/%2E/%2E/%2E', (new BubbleableMetadata())->setCacheMaxAge(Cache::PERMANENT));
 //	}
 func UrlGeneratorTest_testEncodingOfChainedRelativePathSegments(t *testing.T) {
-	testkit.TODO(t)
+	assertGenerateFromRoute(t, "test_path", phparray.Of("path", "../../.."), phparray.New(), "/test-path/%2E%2E/%2E%2E/%2E%2E/bar", permanentMetadata())
+	assertGenerateFromRoute(t, "test_path", phparray.Of("path", "././."), phparray.New(), "/test-path/%2E/%2E/%2E/bar", permanentMetadata())
+	assertGenerateFromRoute(t, "test_path", phparray.Of("path", "../././.."), phparray.New(), "/test-path/%2E%2E/%2E/%2E/%2E%2E/bar", permanentMetadata())
+
+	assertGenerateFromRoute(t, "test_tail", phparray.Of("path", "../../.."), phparray.New(), "/test-tail/%2E%2E/%2E%2E/%2E%2E", permanentMetadata())
+	assertGenerateFromRoute(t, "test_tail", phparray.Of("path", "././."), phparray.New(), "/test-tail/%2E/%2E/%2E", permanentMetadata())
 }
 
 // UrlGeneratorTest_testGenerateWithRouteNameInOptions ports:
@@ -353,5 +704,27 @@ func UrlGeneratorTest_testEncodingOfChainedRelativePathSegments(t *testing.T) {
 //	  $this->assertGenerateFromRoute('test_1', ['node' => 1], $options, '/hello/world?node=1', (new BubbleableMetadata())->setCacheMaxAge(Cache::PERMANENT));
 //	}
 func UrlGeneratorTest_testGenerateWithRouteNameInOptions(t *testing.T) {
-	testkit.TODO(t)
+	called := false
+	pathProcessor := ugPathProcessor(func(ctx context.Context, path string, options *phparray.Array, request *http.Request, bubbleableMetadata *render.BubbleableMetadata) string {
+		called = true
+		// Assert that 'route_name' exists in options and is the expected value.
+		assert.True(t, options.Has("route_name"), "options has route_name")
+		assert.Equal[any](t, "test_1", options.Value("route_name"))
+
+		// Assert that 'route_parameters' exists in options and
+		// is the expected value.
+		assert.True(t, options.Has("route_parameters"), "options has route_parameters")
+		assert.Equal[any](t, phparray.Of("node", int64(1)), options.Value("route_parameters"))
+		return path
+	})
+	t.Cleanup(func() { assert.True(t, called, "processOutbound() should be called at least once") })
+
+	ugt.processorManager = &routing.PathProcessorManager{Outbound: []routing.OutboundPathProcessor{ugt.processorManager, pathProcessor}}
+
+	generator := routing.NewURLGenerator(ugt.provider, ugt.processorManager, ugt.routeProcessorManager)
+	generator.SetContext(ugt.requestContext)
+	ugt.generator = generator
+
+	options := phparray.New()
+	assertGenerateFromRoute(t, "test_1", phparray.Of("node", int64(1)), options, "/hello/world?node=1", permanentMetadata())
 }

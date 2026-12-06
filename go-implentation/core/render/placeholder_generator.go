@@ -3,9 +3,12 @@ package render
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"reflect"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
@@ -36,7 +39,11 @@ func canCreatePlaceholder(element *phparray.Array) bool {
 // Cache context tokens are compared as they are (convertTokensToKeys() and optimizeTokens()
 // are not ported).
 func (r *Renderer) shouldAutomaticallyPlaceholder(element *phparray.Array) bool {
-	cond := r.AutoPlaceholderConditions
+	return r.AutoPlaceholderConditions.match(element)
+}
+
+// match is shouldAutomaticallyPlaceholder() for these conditions; nil conditions match nothing.
+func (cond *AutoPlaceholderConditions) match(element *phparray.Array) bool {
 	if cond == nil {
 		return false
 	}
@@ -76,9 +83,10 @@ func requestIsCacheable(ctx context.Context) bool {
 // element, with the element attached under placeholders. The token hashes the placeholder's
 // render array as JSON (PHP hashes serialize()), so tokens differ from Drupal's.
 func CreatePlaceholder(element *phparray.Array) (*phparray.Array, error) {
+	// array_intersect_key() keeps $element's order.
 	ph := phparray.New()
-	for _, k := range []string{"#lazy_builder", "#cache", "#placeholder_strategy_denylist"} {
-		if v, ok := element.Get(k); ok {
+	for k, v := range element.All() {
+		if k == "#lazy_builder" || k == "#cache" || k == "#placeholder_strategy_denylist" {
 			if a, isArray := v.(*phparray.Array); isArray {
 				v = a.Copy()
 			}
@@ -101,19 +109,55 @@ func CreatePlaceholder(element *phparray.Array) (*phparray.Array, error) {
 	if args == nil {
 		args = phparray.New()
 	}
-	encoded, err := json.Marshal(ph)
-	if err != nil {
+	var encoded strings.Builder
+	if err := encodeTokenJSON(&encoded, ph); err != nil {
 		return nil, err
 	}
 	markup := createPlaceholderTag("drupal-render-placeholder", [][2]string{
 		{"callback", stringOf(lb.Value(int64(0)))},
 		{"arguments", utility.BuildQuery(args, "")},
-		{"token", utility.HashBase64(string(encoded))},
+		{"token", utility.HashBase64(encoded.String())},
 	})
 	return phparray.Of(
 		"#markup", CreateMarkup(markup),
 		"#attached", phparray.Of("placeholders", phparray.Of(markup, ph)),
 	), nil
+}
+
+// encodeTokenJSON writes v as JSON for the placeholder token: a PHP array as an object of
+// its keys and values in order (a *phparray.Array has no JSON encoding of its own), anything
+// else as encoding/json writes it.
+func encodeTokenJSON(b *strings.Builder, v any) error {
+	a, ok := v.(*phparray.Array)
+	if !ok {
+		if reflect.ValueOf(v).Kind() == reflect.Func {
+			// PHP's serialize() throws on a Closure: a placeholdered #lazy_builder must be a
+			// callback name.
+			return fmt.Errorf("%w: Serialization of 'Closure' is not allowed: a placeholdered #lazy_builder must name a registered callback", ErrLogic)
+		}
+		out, err := json.Marshal(v)
+		if err != nil {
+			return err
+		}
+		b.Write(out)
+		return nil
+	}
+	b.WriteByte('{')
+	first := true
+	for k, x := range a.All() {
+		if !first {
+			b.WriteByte(',')
+		}
+		first = false
+		key, _ := json.Marshal(phparray.ScalarString(k))
+		b.Write(key)
+		b.WriteByte(':')
+		if err := encodeTokenJSON(b, x); err != nil {
+			return err
+		}
+	}
+	b.WriteByte('}')
+	return nil
 }
 
 // createPlaceholderTag is PlaceholderGenerator::createPlaceholderTag().

@@ -39,7 +39,7 @@ func (m *ElementInfoManager) buildInfo() *phparray.Array {
 		elementInfo := t.Info()
 		if t.Form {
 			elementInfo.Set("#input", true)
-			elementInfo.Set("#value_callback", t.Class+"::valueCallback")
+			elementInfo.Set("#value_callback", phparray.List(t.Class, "valueCallback"))
 		}
 		info.Set(name, elementInfo)
 	}
@@ -61,4 +61,13 @@ func (m *ElementInfoManager) Info(ctx context.Context, elementType string) *phpa
 	}
 	out.Set("#defaults_loaded", true)
 	return out
+}
+
+// InfoProperty is getInfoProperty(): one property of the type's defaults, or def when it is
+// missing or NULL.
+func (m *ElementInfoManager) InfoProperty(ctx context.Context, elementType, propertyName string, def any) any {
+	if v := m.Info(ctx, elementType).Value(propertyName); v != nil {
+		return v
+	}
+	return def
 }

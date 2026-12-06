@@ -648,6 +648,14 @@ func isElementAccessible(element *phparray.Array) bool {
 // ---- callbacks ----------------------------------------------------------------------------
 
 func (b *Builder) lookup(cb any) any {
+	// A [class, method] callable array is the same callable as "class::method".
+	if arr, ok := cb.(*phparray.Array); ok && arr.Len() == 2 {
+		class, cok := arr.Value(int64(0)).(string)
+		method, mok := arr.Value(int64(1)).(string)
+		if cok && mok {
+			cb = class + "::" + method
+		}
+	}
 	if name, ok := cb.(string); ok {
 		if fn, found := b.Callbacks[name]; found {
 			return fn

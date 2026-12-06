@@ -17,10 +17,12 @@ func MergeAttachments(a, b *phparray.Array) *phparray.Array {
 		b.Delete("drupalSettings")
 	}
 	if phparray.ToBool(a.Value("placeholders")) && phparray.ToBool(b.Value("placeholders")) {
+		// Placeholder render arrays are rendered (and marked #printed) later, so they are
+		// copied, as PHP's arrays are values; they cannot be cyclic.
 		placeholders = asArray(a.Value("placeholders")).Copy()
 		for k, v := range asArray(b.Value("placeholders")).All() {
 			if !placeholders.Has(k) {
-				placeholders.Set(k, v)
+				placeholders.Set(k, copyValue(v))
 			}
 		}
 		a.Delete("placeholders")
@@ -51,11 +53,18 @@ func MergeAttachments(a, b *phparray.Array) *phparray.Array {
 	return out
 }
 
+// copyOrEmpty is PHP's by-value array parameter: a top-level copy whose nested arrays are
+// shared, since mergeAttachments() only unsets top-level keys. A deep copy would also never end
+// on the cyclic render arrays that page_top and page_bottom may hold.
 func copyOrEmpty(a *phparray.Array) *phparray.Array {
+	out := phparray.New()
 	if a == nil {
-		return phparray.New()
+		return out
 	}
-	return a.Copy()
+	for k, v := range a.All() {
+		out.Set(k, v)
+	}
+	return out
 }
 
 // asArray is a value known to be an array, or an empty array for NULL.

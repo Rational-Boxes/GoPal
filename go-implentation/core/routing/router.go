@@ -34,6 +34,8 @@ type Route struct {
 	Methods []string
 	// Module is the module whose routing.yml defined the route.
 	Module string
+	// Schemes are the allowed URI schemes (routing.yml "schemes"); empty allows any.
+	Schemes []string
 
 	pattern   *regexp.Regexp
 	variables []string
@@ -150,6 +152,11 @@ func (r *Router) LoadModuleRoutes(root fs.FS, module, path string, keep func(*Ro
 		if m, ok := def.Value("methods").(*phparray.Array); ok {
 			for _, x := range m.Values() {
 				route.Methods = append(route.Methods, strings.ToUpper(phparray.ScalarString(x)))
+			}
+		}
+		if m, ok := def.Value("schemes").(*phparray.Array); ok {
+			for _, x := range m.Values() {
+				route.Schemes = append(route.Schemes, strings.ToLower(phparray.ScalarString(x)))
 			}
 		}
 		if keep != nil {

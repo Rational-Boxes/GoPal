@@ -3,7 +3,9 @@ package render
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	crender "github.com/Rational-Boxes/GoPal/go-implentation/component/render"
@@ -40,10 +42,12 @@ type ElementInfo interface {
 // Renderer is Drupal\Core\Render\Renderer: turns render arrays into markup, bubbling their
 // cacheability and attachments to the enclosing element.
 //
-// Not ported yet: the render cache (elements with #cache keys are rendered every time),
-// and debug output. Placeholders are replaced by renderRoot(); the placeholder strategies
-// (BigPipe) are not ported, so every placeholder is replaced in the response itself.
+// Placeholders are replaced by renderRoot(); the placeholder strategies (BigPipe) are not
+// ported, so every placeholder is replaced in the response itself.
 type Renderer struct {
+	// Debug is the renderer.config debug parameter: render cached elements are wrapped in
+	// HTML comments describing their cacheability.
+	Debug       bool
 	Theme       ThemeRenderer
 	ElementInfo ElementInfo
 	// Callbacks holds the callbacks render arrays name with a string.
@@ -53,6 +57,8 @@ type Renderer struct {
 	// AutoPlaceholderConditions is renderer.config auto_placeholder_conditions; nil disables
 	// automatic placeholdering.
 	AutoPlaceholderConditions *AutoPlaceholderConditions
+	// RenderCache caches elements with #cache keys; nil renders them every time.
+	RenderCache RenderCacheInterface
 }
 
 type renderContextKey struct{}
@@ -203,6 +209,10 @@ func (r *Renderer) doRender(ctx context.Context, elements *phparray.Array, _ *Re
 	if elements.Len() == 0 {
 		return empty, nil
 	}
+	var renderStart time.Time
+	if r.Debug {
+		renderStart = time.Now()
+	}
 	if !isset(elements, "#access") && isset(elements, "#access_callback") {
 		access, err := r.callAccess(ctx, elements.Value("#access_callback"), elements)
 		if err != nil {
@@ -252,6 +262,31 @@ func (r *Renderer) doRender(ctx context.Context, elements *phparray.Array, _ *Re
 	}
 	if c.Len() == 0 {
 		elements.Delete("#cache")
+	}
+	if r.RenderCache != nil && isset(c, "keys") && (!phparray.ToBool(elements.Value("#create_placeholder")) || !requestIsCacheable(ctx)) {
+		cached, err := r.RenderCache.Get(ctx, elements)
+		if err != nil {
+			return nil, err
+		}
+		if cached != nil {
+			replaceContents(elements, cached)
+			if m, ok := elements.Value("#markup").(string); ok {
+				elements.Set("#markup", CreateMarkup(m))
+			}
+			// Add debug output to the renderable array on cache hit.
+			if r.Debug {
+				addDebugOutput(elements, true, nil, 0)
+			}
+			rc.Update(elements)
+			rc.Bubble()
+			return markupOf(elements.Value("#markup")), nil
+		}
+	}
+	pre := phparray.New()
+	for _, k := range []string{"#cache", "#lazy_builder", "#lazy_builder_preview", "#placeholder_strategy_denylist", "#create_placeholder"} {
+		if v, ok := elements.Get(k); ok {
+			pre.Set(k, copyValue(v))
+		}
 	}
 
 	r.loadElementDefaults(ctx, elements)
@@ -415,6 +450,26 @@ func (r *Renderer) doRender(ctx context.Context, elements *phparray.Array, _ *Re
 		elements.Set("#markup", MarkupValue(prefix+stringOf(elements.Value("#children"))+suffix))
 	}
 	rc.Update(elements)
+	if r.RenderCache != nil {
+		preKeys, hasPre := cacheValue(pre, "keys")
+		keys, has := cacheValue(elements, "keys")
+		if hasPre && has {
+			if !phparray.Identical(preKeys, keys) {
+				return nil, fmt.Errorf("%w: Cache keys may not be changed after initial setup. Use the contexts property instead to bubble additional metadata.", ErrLogic)
+			}
+			if err := r.RenderCache.Set(ctx, elements, pre); err != nil {
+				return nil, err
+			}
+			// Add debug output to the renderable array on cache miss.
+			if r.Debug {
+				addDebugOutput(elements, false, pre, time.Since(renderStart).Seconds())
+			}
+			// The element may have become a placeholder: bubble what it is now.
+			rc.pop()
+			rc.push(NewBubbleableMetadata())
+			rc.Update(elements)
+		}
+	}
 	rc.Bubble()
 	elements.Set("#printed", true)
 	return markupOf(elements.Value("#markup")), nil
@@ -502,18 +557,73 @@ func addCacheableDependency(elements *phparray.Array, dep cache.Dependency) {
 	applyCacheable(meta, elements)
 }
 
+// AddCacheableDependency is addCacheableDependency(): dependency's cacheability merged into
+// elements' #cache. A value that is not a cache.Dependency makes elements uncacheable.
+func (r *Renderer) AddCacheableDependency(elements *phparray.Array, dependency any) {
+	meta := cache.CreateFromRenderArray(propsOf(elements)).Merge(cache.CreateFromObject(dependency))
+	applyCacheable(meta, elements)
+}
+
+// addDebugOutput is addDebugOutput(): elements' #markup wrapped in HTML comments describing
+// the render cache hit or miss, the element's cacheability and, on a miss, its pre-bubbling
+// cacheability and rendering time in seconds.
+func addDebugOutput(elements *phparray.Array, isCacheHit bool, preBubbling *phparray.Array, renderTime float64) {
+	markup := stringOf(elements.Value("#markup"))
+	if markup == "" {
+		return
+	}
+	hit := "No"
+	if isCacheHit {
+		hit = "Yes"
+	}
+	var b strings.Builder
+	b.WriteString("<!-- START RENDERER -->")
+	b.WriteString("\n<!-- CACHE-HIT: " + hit + " -->")
+	for _, item := range []struct {
+		name     string
+		elements *phparray.Array
+	}{{"CACHE", elements}, {"PRE-BUBBLING CACHE", preBubbling}} {
+		var c *phparray.Array
+		if item.elements != nil {
+			c, _ = item.elements.Value("#cache").(*phparray.Array)
+		}
+		if c == nil {
+			continue
+		}
+		for _, list := range []struct{ key, label string }{{"tags", "TAGS"}, {"contexts", "CONTEXTS"}, {"keys", "KEYS"}} {
+			if values := toStrings(c.Value(list.key)); len(values) > 0 {
+				b.WriteString("\n<!-- " + item.name + " " + list.label + ":")
+				for _, v := range values {
+					b.WriteString("\n   * " + v)
+				}
+				b.WriteString("\n-->")
+			}
+		}
+		if maxAge := c.Value("max-age"); phparray.ToBool(maxAge) {
+			b.WriteString("\n<!-- " + item.name + " MAX-AGE: " + stringOf(maxAge) + " -->")
+		}
+	}
+	if renderTime != 0 {
+		b.WriteString("\n<!-- RENDERING TIME: " + strconv.FormatFloat(renderTime, 'f', 9, 64) + " -->")
+	}
+	elements.Set("#markup", CreateMarkup(b.String()+"\n"+markup+"\n<!-- END RENDERER -->"))
+}
+
 func checkLazyBuilder(elements *phparray.Array) error {
 	lb, ok := elements.Value("#lazy_builder").(*phparray.Array)
-	if !ok || lb.Len() != 2 {
-		return fmt.Errorf("%w: The #lazy_builder property must have an array as a value, containing two values: the callback, and the arguments for the callback.", ErrLogic)
+	if !ok {
+		return fmt.Errorf("%w: The #lazy_builder property must have an array as a value.", ErrAssertion)
+	}
+	if lb.Len() != 2 {
+		return fmt.Errorf("%w: The #lazy_builder property must have an array as a value, containing two values: the callback, and the arguments for the callback.", ErrAssertion)
 	}
 	args, ok := lb.Value(int64(1)).(*phparray.Array)
 	if !ok {
-		return fmt.Errorf("%w: The #lazy_builder argument for callback must have an array as a value.", ErrLogic)
+		return fmt.Errorf("%w: The #lazy_builder argument for callback must have an array as a value.", ErrAssertion)
 	}
 	for _, v := range args.Values() {
 		if v != nil && !isScalar(v) {
-			return fmt.Errorf("%w: A #lazy_builder callback's context may only contain scalar values or NULL.", ErrLogic)
+			return fmt.Errorf("%w: A #lazy_builder callback's context may only contain scalar values or NULL.", ErrAssertion)
 		}
 	}
 	if kids, _ := Children(elements, false); len(kids) > 0 {
@@ -521,7 +631,7 @@ func checkLazyBuilder(elements *phparray.Array) error {
 		for i, k := range kids {
 			names[i] = fmt.Sprint(k)
 		}
-		return fmt.Errorf("%w: When a #lazy_builder callback is specified, no children can exist; all children must be generated by the #lazy_builder callback. You specified the following children: %s.", ErrLogic, strings.Join(names, ", "))
+		return fmt.Errorf("%w: When a #lazy_builder callback is specified, no children can exist; all children must be generated by the #lazy_builder callback. You specified the following children: %s.", ErrAssertion, strings.Join(names, ", "))
 	}
 	supported := map[any]bool{"#lazy_builder": true, "#cache": true, "#create_placeholder": true, "#lazy_builder_preview": true,
 		"#placeholder_strategy_denylist": true, "#preview": true, "#weight": true, "#printed": true}
@@ -532,7 +642,7 @@ func checkLazyBuilder(elements *phparray.Array) error {
 		}
 	}
 	if len(extra) > 0 {
-		return fmt.Errorf("%w: When a #lazy_builder callback is specified, no properties can exist; all properties must be generated by the #lazy_builder callback. You specified the following properties: %s.", ErrLogic, strings.Join(extra, ", "))
+		return fmt.Errorf("%w: When a #lazy_builder callback is specified, no properties can exist; all properties must be generated by the #lazy_builder callback. You specified the following properties: %s.", ErrAssertion, strings.Join(extra, ", "))
 	}
 	return nil
 }
@@ -542,6 +652,10 @@ func checkLazyBuilder(elements *phparray.Array) error {
 func (r *Renderer) resolve(kind string, cb any) (any, error) {
 	if name, ok := cb.(string); ok {
 		fn, found := r.Callbacks[name]
+		if !found {
+			// A fully qualified "\Class::method" names the same callable as "Class::method".
+			fn, found = r.Callbacks[strings.TrimPrefix(name, `\`)]
+		}
 		if !found {
 			return nil, fmt.Errorf("%w: Render %s callbacks must be methods of a class that implements \\Drupal\\Core\\Security\\TrustedCallbackInterface or be an anonymous function. The callback was %s. See https://www.drupal.org/node/2966725", ErrUntrustedCallback, kind, name)
 		}
@@ -604,9 +718,19 @@ func (r *Renderer) callLazyBuilder(ctx context.Context, cb any, args *phparray.A
 	}
 	out, err := f(ctx, list)
 	if err == nil && out == nil {
-		err = fmt.Errorf("%w: #lazy_builder callbacks must return a valid renderable array", ErrLogic)
+		// A Go lazy builder cannot return a non-array, so gettype() is always NULL here.
+		err = fmt.Errorf("%w: #lazy_builder callbacks must return a valid renderable array, got NULL from %s", ErrAssertion, callableToString(cb))
 	}
 	return out, err
+}
+
+// callableToString is Variable::callableToString(): a callback name as it is, a Go function
+// by its type.
+func callableToString(cb any) string {
+	if name, ok := cb.(string); ok {
+		return name
+	}
+	return fmt.Sprintf("%T", cb)
 }
 
 func (r *Renderer) callAccess(ctx context.Context, cb any, element *phparray.Array) (any, error) {
@@ -740,4 +864,14 @@ func stringsArray(s []string) *phparray.Array {
 		out.Append(x)
 	}
 	return out
+}
+
+// cacheValue is isset($elements['#cache'][key]) and its value.
+func cacheValue(elements *phparray.Array, key string) (any, bool) {
+	c, _ := elements.Value("#cache").(*phparray.Array)
+	if c == nil {
+		return nil, false
+	}
+	v, ok := c.Get(key)
+	return v, ok && v != nil
 }

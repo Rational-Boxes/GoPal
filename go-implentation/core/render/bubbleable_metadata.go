@@ -56,6 +56,30 @@ func (m *BubbleableMetadata) Merge(other *BubbleableMetadata) *BubbleableMetadat
 	return out
 }
 
+// MergeCacheable is merge() with a CacheableMetadata operand that is not a BubbleableMetadata:
+// only the cacheability is merged, and the result keeps this object's attachments (PHP's
+// `clone $this`). Go has no overloading, so merge(CacheableMetadata) is a second method.
+func (m *BubbleableMetadata) MergeCacheable(other *cache.CacheableMetadata) *BubbleableMetadata {
+	return &BubbleableMetadata{CacheableMetadata: m.CacheableMetadata.Merge(other), attachments: m.attachments.Copy()}
+}
+
+// HasAttachments is AttachmentsInterface: an object carrying #attached assets.
+type HasAttachments interface {
+	Attachments() *phparray.Array
+}
+
+var _ HasAttachments = (*BubbleableMetadata)(nil)
+
+// AddCacheableDependency is addCacheableDependency(): the other object's cacheability, and its
+// attachments when it implements AttachmentsInterface.
+func (m *BubbleableMetadata) AddCacheableDependency(other any) *BubbleableMetadata {
+	m.CacheableMetadata.AddCacheableDependency(other)
+	if a, ok := other.(HasAttachments); ok {
+		m.AddAttachments(a.Attachments())
+	}
+	return m
+}
+
 // ApplyTo is applyTo(): build's #cache contexts, tags and max-age, and its #attached, set.
 func (m *BubbleableMetadata) ApplyTo(build *phparray.Array) {
 	applyCacheable(m.CacheableMetadata, build)

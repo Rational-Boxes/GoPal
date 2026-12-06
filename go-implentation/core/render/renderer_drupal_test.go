@@ -25,11 +25,12 @@ import (
 type testAccessResult struct {
 	allowed  bool
 	contexts []string
+	tags     []string
 }
 
 func (a testAccessResult) IsAllowed() bool         { return a.allowed }
 func (a testAccessResult) CacheContexts() []string { return a.contexts }
-func (a testAccessResult) CacheTags() []string     { return nil }
+func (a testAccessResult) CacheTags() []string     { return a.tags }
 func (a testAccessResult) CacheMaxAge() int        { return cache.Permanent }
 
 var _ cache.Dependency = testAccessResult{}
@@ -681,7 +682,60 @@ func RendererTest_testRenderWithThemeArguments(t *testing.T) {
 //	  $this->assertSame(Cache::mergeTags($expected_tags, ['rendered']), $cache_item->tags);
 //	}
 func RendererTest_testRenderCache(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// providerRenderCache()'s PHP value is AccessResult::forbidden()->addCacheTags([…]).
+	var childAccess any
+	if p, ok := a.Get(0, nil).(testkit.PHP); ok {
+		if !strings.HasPrefix(p.Source, "AccessResult::forbidden()") {
+			t.Fatalf("unresolved PHP value %s", p.Source)
+		}
+		childAccess = testAccessResult{allowed: false, tags: []string{"render_cache_tag_child_access:1", "render_cache_tag_child_access:2"}}
+	}
+	expectedTags := testkit.ToArray(a.Get(1, nil))
+	RendererTestBase_setUpRequest(t, "GET")
+	RendererTestBase_setUpMemoryCache(t)
+
+	// Create an empty element.
+	testElement := phparray.Of(
+		"#cache", phparray.Of(
+			"keys", phparray.List("render_cache_test"),
+			"tags", phparray.List("render_cache_tag"),
+		),
+		"#markup", "",
+		"child", phparray.Of(
+			"#access", childAccess,
+			"#cache", phparray.Of(
+				"keys", phparray.List("render_cache_test_child"),
+				"tags", phparray.List("render_cache_tag_child:1", "render_cache_tag_child:2"),
+			),
+			"#markup", "",
+		),
+	)
+
+	// Render the element and confirm that it goes through the rendering
+	// process (which will set $element['#printed']).
+	element := testElement.Copy()
+	_, err := renderer.RenderRoot(testCtx, element)
+	assert.NoError(t, err)
+	assert.True(t, element.Has("#printed") && element.Value("#printed") != nil, "No cache hit")
+
+	// Render the element again and confirm that it is retrieved from the cache
+	// instead (so $element['#printed'] will not be set).
+	element = testElement.Copy()
+	_, err = renderer.RenderRoot(testCtx, element)
+	assert.NoError(t, err)
+	assert.False(t, element.Has("#printed") && element.Value("#printed") != nil, "Cache hit")
+
+	// Test that cache tags are correctly collected from the render element,
+	// including the ones from its subchild.
+	assert.Equal[any](t, expectedTags, element.Value("#cache").(*phparray.Array).Value("tags"), "Cache tags were collected from the element and its subchild.")
+
+	// The cache item also has a 'rendered' cache tag.
+	cacheItem, err := cacheFactory.get("render").Get(testCtx, []string{"render_cache_test"}, metadataFromRenderArray(element))
+	assert.NoError(t, err)
+	if cacheItem == nil {
+		t.Fatal("render_cache_test is not cached")
+	}
+	assert.Same(t, cache.MergeTags(stringList(expectedTags), []string{"rendered"}), cacheItem.Tags)
 }
 
 // RendererTest_testRenderCacheMaxAge ports:
@@ -710,7 +764,38 @@ func RendererTest_testRenderCache(t *testing.T, a testkit.Args) {
 //	  }
 //	}
 func RendererTest_testRenderCacheMaxAge(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	maxAge := a.Get(0, nil)
+	isRenderCached := a.Bool(1)
+	renderCacheItemExpire := a.Get(2, nil)
+	if p, ok := renderCacheItemExpire.(testkit.PHP); ok {
+		if p.Source != "(int) $_SERVER['REQUEST_TIME'] + 60" {
+			t.Fatalf("unresolved PHP value %s", p.Source)
+		}
+		renderCacheItemExpire = requestTime{}.RequestTime() + 60
+	}
+	RendererTestBase_setUpRequest(t, "GET")
+	RendererTestBase_setUpMemoryCache(t)
+
+	element := phparray.Of(
+		"#cache", phparray.Of(
+			"keys", phparray.List("render_cache_test"),
+			"max-age", maxAge,
+		),
+		"#markup", "",
+	)
+	_, err := renderer.RenderRoot(testCtx, element)
+	assert.NoError(t, err)
+
+	cacheItem, err := cacheFactory.get("render").Get(testCtx, []string{"render_cache_test"}, metadataFromRenderArray(element))
+	assert.NoError(t, err)
+	if !isRenderCached {
+		assert.Nil(t, cacheItem)
+	} else {
+		if cacheItem == nil {
+			t.Fatal("render_cache_test is not cached")
+		}
+		assert.Same(t, renderCacheItemExpire, cacheItem.Expire)
+	}
 }
 
 // RendererTest_testRenderCacheProperties ports:
@@ -757,7 +842,63 @@ func RendererTest_testRenderCacheMaxAge(t *testing.T, a testkit.Args) {
 //	  }
 //	}
 func RendererTest_testRenderCacheProperties(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	expectedResults := testkit.ToArray(a.Get(0, nil))
+	RendererTestBase_setUpRequest(t, "GET")
+	RendererTestBase_setUpMemoryCache(t)
+
+	// Collect expected property names.
+	cacheProperties := phparray.New()
+	for k, v := range expectedResults.All() {
+		if phparray.ToBool(v) {
+			cacheProperties.Append(k)
+		}
+	}
+	original := phparray.Of(
+		"#cache", phparray.Of("keys", phparray.List("render_cache_test")),
+		"#cache_properties", cacheProperties,
+		"child1", phparray.Of("#markup", render.CreateMarkup("1")),
+		"child2", phparray.Of("#markup", render.CreateMarkup("2")),
+		// Mark the value as safe.
+		"#custom_property", render.CreateMarkup("custom_value"),
+		"#custom_property_array", phparray.List("custom value"),
+	)
+	element := original.Copy()
+
+	_, err := renderer.RenderRoot(testCtx, element)
+	assert.NoError(t, err)
+
+	item, err := cacheFactory.get("render").Get(testCtx, []string{"render_cache_test"}, metadataFromRenderArray(element))
+	assert.NoError(t, err)
+	if item == nil {
+		t.Fatal("render_cache_test is not cached")
+	}
+	data := item.Data.(*phparray.Array)
+
+	// Check that parent markup is ignored when caching children's markup.
+	// adapt: Markup::create('') is the string '' in PHP; Go keeps an empty Markup, so the
+	// check compares the markup's string.
+	children, err := render.Children(data, false)
+	assert.NoError(t, err)
+	assert.Equal(t, str(data.Value("#markup")) == "", len(children) > 0)
+
+	// Check that the element properties are cached as specified.
+	for property, expected := range expectedResults.All() {
+		cached := phparray.ToBool(data.Value(property))
+		assert.Equal(t, cached, phparray.ToBool(expected))
+		// Check that only the #markup key is preserved for children.
+		if cached && !looselyEqual(data.Value(property), original.Value(property)) {
+			t.Errorf("cached %v is %s, want %s", property, dump(data.Value(property)), dump(original.Value(property)))
+		}
+	}
+	// #custom_property_array can not be a safe_cache_property.
+	for property, expected := range expectedResults.All() {
+		name, _ := property.(string)
+		if !phparray.ToBool(expected) || !strings.HasPrefix(name, "#") || name == "#custom_property_array" {
+			continue
+		}
+		_, isMarkup := data.Value(name).(crender.Markup)
+		assert.True(t, isMarkup, name+" is markup")
+	}
 }
 
 // RendererTest_testAddCacheableDependency ports:
@@ -768,7 +909,31 @@ func RendererTest_testRenderCacheProperties(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($build, $expected);
 //	}
 func RendererTest_testAddCacheableDependency(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	build := testkit.ToArray(a.Get(0, nil))
+	expected := testkit.ToArray(a.Get(2, nil))
+	var object any
+	switch o := a.Get(1, nil).(type) {
+	case testkit.New:
+		switch o.Class {
+		case `Drupal\Tests\Core\Render\TestCacheableDependency`:
+			object = testCacheableDependency{contexts: testkit.ToStrings(o.Args[0]), tags: testkit.ToStrings(o.Args[1]), maxAge: int(testkit.ToInt(o.Args[2]))}
+		case `Drupal\Core\Cache\CacheableMetadata`:
+			m := cache.NewCacheableMetadata()
+			for _, call := range o.Calls {
+				if call.Method != "setCacheMaxAge" {
+					t.Fatalf("unsupported call %s", call.Method)
+				}
+				m.SetCacheMaxAge(int(testkit.ToInt(call.Args[0])))
+			}
+			object = m
+		default:
+			t.Fatalf("unsupported class %s", o.Class)
+		}
+	default:
+		t.Fatalf("unsupported object %T", o)
+	}
+	renderer.AddCacheableDependency(build, object)
+	assert.Equal(t, build, expected)
 }
 
 // RendererTest_testHasRenderContext ports:
@@ -862,7 +1027,77 @@ func RendererTest_testHasRenderContext(t *testing.T) {
 //	  $this->assertEquals(Markup::create('foo'), $return);
 //	}
 func RendererTest_testExecuteInRenderContext(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: PHP's Fibers become goroutines that hand control back and forth, so only one
+	// runs at a time as with fibers; Fiber::suspend() is the suspend function the fiber's
+	// context carries.
+	var ret crender.Markup
+	err := renderer.ExecuteInRenderContext(context.Background(), render.NewRenderContext(), func(ctx context.Context) error {
+		fiberCallback := func(ctx context.Context) (crender.Markup, error) {
+			// Create a #pre_render callback that renders a render array in
+			// isolation. This has its own #pre_render callback that calls
+			// Fiber::suspend(). This ensures that suspending a Fiber within
+			// multiple nested calls to ::executeInRenderContext() doesn't
+			// allow render context to get out of sync. This simulates similar
+			// conditions to BigPipe placeholder rendering.
+			fiberSuspendPreRender := render.PreRenderFunc(func(ctx context.Context, elements *phparray.Array) (*phparray.Array, error) {
+				fiberSuspend := render.PreRenderFunc(func(ctx context.Context, elements *phparray.Array) (*phparray.Array, error) {
+					fiberSuspendFrom(ctx)()
+					return elements, nil
+				})
+				build := phparray.Of(
+					"foo", phparray.Of(
+						"#markup", "foo",
+						"#pre_render", phparray.List(fiberSuspend),
+					),
+				)
+				markup, err := renderer.RenderInIsolation(ctx, build)
+				if err != nil {
+					return nil, err
+				}
+				elements.Set("#markup", markup)
+				return elements, nil
+			})
+			build := phparray.Of(
+				"foo", phparray.Of(
+					"#pre_render", phparray.List(fiberSuspendPreRender),
+				),
+			)
+			return renderer.Render(ctx, build)
+		}
+
+		// Build an array of two fibers that executes the code defined above. This
+		// ensures that Fiber::suspend() is called from within two
+		// ::renderInIsolation() calls without either having been completed.
+		fibers := []*testFiber{}
+		for range 2 {
+			fibers = append(fibers, newTestFiber(ctx, fiberCallback))
+		}
+		var fiber *testFiber
+		for len(fibers) > 0 {
+			var remaining []*testFiber
+			for _, fiber = range fibers {
+				if fiber.terminated {
+					continue
+				}
+				remaining = append(remaining, fiber)
+				if fiber.started {
+					fiber.resume()
+				} else {
+					fiber.start()
+				}
+			}
+			fibers = remaining
+		}
+		ret = fiber.ret
+		return fiber.err
+	})
+	assert.NoError(t, err)
+	if ret == nil {
+		t.Fatal("no markup returned")
+	}
+	assert.Equal(t, render.CreateMarkup("foo").String(), ret.String())
+	_, isMarkup := ret.(crender.Markup)
+	assert.True(t, isMarkup)
 }
 
 // RendererTest_testDeprecatedAccess ports:
@@ -878,5 +1113,87 @@ func RendererTest_testExecuteInRenderContext(t *testing.T) {
 //	  $this->renderer->renderRoot($build);
 //	}
 func RendererTest_testDeprecatedAccess(t *testing.T) {
-	testkit.TODO(t)
+	build := phparray.Of(
+		"#markup", "foo",
+		"#access", "bar",
+	)
+
+	// adapt: Gopal has no E_USER_DEPRECATED notices; the deprecated #access value is
+	// ignored and the element rendered, as Drupal 11 does after the notice.
+	assert.Equal(t, "foo", renderRoot(t, build))
+}
+
+// testCacheableDependency is TestCacheableDependency.
+type testCacheableDependency struct {
+	contexts []string
+	tags     []string
+	maxAge   int
+}
+
+func (d testCacheableDependency) CacheContexts() []string { return d.contexts }
+func (d testCacheableDependency) CacheTags() []string     { return d.tags }
+func (d testCacheableDependency) CacheMaxAge() int        { return d.maxAge }
+
+// metadataFromRenderArray is CacheableMetadata::createFromRenderArray($element).
+func metadataFromRenderArray(element *phparray.Array) *cache.CacheableMetadata {
+	m := cache.NewCacheableMetadata()
+	c, _ := element.Value("#cache").(*phparray.Array)
+	if c == nil {
+		return m
+	}
+	m.SetCacheContexts(stringList(c.Value("contexts"))).SetCacheTags(stringList(c.Value("tags")))
+	if v, ok := c.Get("max-age"); ok && v != nil {
+		m.SetCacheMaxAge(int(phparray.ToInt(v)))
+	}
+	return m
+}
+
+type testFiberSuspendKey struct{}
+
+// fiberSuspendFrom is Fiber::suspend() for the fiber running with ctx.
+func fiberSuspendFrom(ctx context.Context) func() {
+	f, _ := ctx.Value(testFiberSuspendKey{}).(*testFiber)
+	if f == nil {
+		return func() {}
+	}
+	return f.suspend
+}
+
+// testFiber is a PHP \Fiber: a goroutine that runs only between start()/resume() and the
+// next suspend() or its end.
+type testFiber struct {
+	fn                  func(ctx context.Context) (crender.Markup, error)
+	ctx                 context.Context
+	toFiber, toCaller   chan struct{}
+	started, terminated bool
+	ret                 crender.Markup
+	err                 error
+}
+
+func newTestFiber(ctx context.Context, fn func(ctx context.Context) (crender.Markup, error)) *testFiber {
+	f := &testFiber{fn: fn, toFiber: make(chan struct{}), toCaller: make(chan struct{})}
+	f.ctx = context.WithValue(ctx, testFiberSuspendKey{}, f)
+	return f
+}
+
+func (f *testFiber) start() {
+	f.started = true
+	go func() {
+		<-f.toFiber
+		f.ret, f.err = f.fn(f.ctx)
+		f.terminated = true
+		f.toCaller <- struct{}{}
+	}()
+	f.toFiber <- struct{}{}
+	<-f.toCaller
+}
+
+func (f *testFiber) resume() {
+	f.toFiber <- struct{}{}
+	<-f.toCaller
+}
+
+func (f *testFiber) suspend() {
+	f.toCaller <- struct{}{}
+	<-f.toFiber
 }

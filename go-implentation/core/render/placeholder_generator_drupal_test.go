@@ -7,7 +7,12 @@ package render_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // PlaceholderGeneratorTest_testCreatePlaceholderGeneratesValidHtmlMarkup ports:
@@ -22,7 +27,17 @@ import (
 //	  $this->assertEquals($original_placeholder_markup, $processed_placeholder_markup);
 //	}
 func PlaceholderGeneratorTest_testCreatePlaceholderGeneratesValidHtmlMarkup(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	element := testkit.ToArray(a.Get(0, nil))
+	build, err := render.CreatePlaceholder(element)
+	assert.NoError(t, err)
+	if build == nil {
+		return
+	}
+
+	originalPlaceholderMarkup := str(build.Value("#markup"))
+	processedPlaceholderMarkup := utility.Serialize(utility.Load(str(build.Value("#markup"))))
+
+	assert.Equal(t, originalPlaceholderMarkup, processedPlaceholderMarkup)
 }
 
 // PlaceholderGeneratorTest_testRenderPlaceholdersDifferentSortedContextsTags ports:
@@ -62,5 +77,40 @@ func PlaceholderGeneratorTest_testCreatePlaceholderGeneratesValidHtmlMarkup(t *t
 //	  $this->assertSame((string) $placeholder_element1['#markup'], (string) $placeholder_element3['#markup']);
 //	}
 func PlaceholderGeneratorTest_testRenderPlaceholdersDifferentSortedContextsTags(t *testing.T) {
-	testkit.TODO(t)
+	contexts1 := phparray.List("user", "foo")
+	contexts2 := phparray.List("foo", "user")
+	tags1 := phparray.List("current-temperature", "foo")
+	tags2 := phparray.List("foo", "current-temperature")
+	testElement := phparray.Of(
+		"#cache", phparray.Of(
+			"max-age", int64(cache.Permanent),
+		),
+		"#lazy_builder", phparray.List(
+			`Drupal\Tests\Core\Render\PlaceholdersTest::callback`,
+			phparray.Of("foo", true),
+		),
+	)
+	create := func(contexts, tags *phparray.Array) string {
+		t.Helper()
+		c := testElement.Value("#cache").(*phparray.Array)
+		c.Set("contexts", contexts.Copy())
+		c.Set("tags", tags.Copy())
+		placeholder, err := render.CreatePlaceholder(testElement)
+		assert.NoError(t, err)
+		if placeholder == nil {
+			return ""
+		}
+		return str(placeholder.Value("#markup"))
+	}
+
+	placeholderElement1 := create(contexts1, tags1)
+	placeholderElement2 := create(contexts2, tags1)
+	placeholderElement3 := create(contexts1, tags2)
+
+	// Verify placeholder and specially hash are same with different contexts
+	// order.
+	assert.Same(t, placeholderElement1, placeholderElement2)
+
+	// Verify placeholder and specially hash are same with different tags order.
+	assert.Same(t, placeholderElement1, placeholderElement3)
 }
