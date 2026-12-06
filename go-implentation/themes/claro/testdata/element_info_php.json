@@ -1,0 +1,217 @@
+{
+    "form": {
+        "#method": "post",
+        "#theme_wrappers": [
+            "form"
+        ],
+        "#type": "form",
+        "#defaults_loaded": true
+    },
+    "textfield": {
+        "#input": true,
+        "#size": 60,
+        "#maxlength": 128,
+        "#autocomplete_route_name": false,
+        "#process": [
+            "Drupal\\Core\\Render\\Element\\Textfield::processAutocomplete",
+            "Drupal\\Core\\Render\\Element\\Textfield::processAjaxForm",
+            "Drupal\\Core\\Render\\Element\\Textfield::processPattern",
+            "Drupal\\Core\\Render\\Element\\Textfield::processGroup"
+        ],
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\Textfield::preRenderTextfield",
+            "Drupal\\Core\\Render\\Element\\Textfield::preRenderGroup"
+        ],
+        "#theme": "input__textfield",
+        "#theme_wrappers": [
+            "form_element"
+        ],
+        "#value_callback": "Drupal\\Core\\Render\\Element\\Textfield::valueCallback",
+        "#type": "textfield",
+        "#defaults_loaded": true
+    },
+    "password": {
+        "#input": true,
+        "#size": 60,
+        "#maxlength": 128,
+        "#process": [
+            "Drupal\\Core\\Render\\Element\\Password::processAjaxForm",
+            "Drupal\\Core\\Render\\Element\\Password::processPattern"
+        ],
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\Password::preRenderPassword"
+        ],
+        "#theme": "input__password",
+        "#theme_wrappers": [
+            "form_element"
+        ],
+        "#value_callback": "Drupal\\Core\\Render\\Element\\Password::valueCallback",
+        "#type": "password",
+        "#defaults_loaded": true
+    },
+    "hidden": {
+        "#input": true,
+        "#process": [
+            "Drupal\\Core\\Render\\Element\\Hidden::processAjaxForm"
+        ],
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\Hidden::preRenderHidden"
+        ],
+        "#theme": "input__hidden",
+        "#value_callback": "Drupal\\Core\\Render\\Element\\Hidden::valueCallback",
+        "#type": "hidden",
+        "#defaults_loaded": true
+    },
+    "token": {
+        "#input": true,
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\Token::preRenderHidden"
+        ],
+        "#theme": "input__hidden",
+        "#value_callback": "Drupal\\Core\\Render\\Element\\Token::valueCallback",
+        "#type": "token",
+        "#defaults_loaded": true
+    },
+    "actions": {
+        "#process": [
+            "Drupal\\Core\\Render\\Element\\Actions::preRenderActionsDropbutton",
+            "Drupal\\Core\\Render\\Element\\Actions::processActions",
+            "Drupal\\Core\\Render\\Element\\Actions::processContainer"
+        ],
+        "#weight": 100,
+        "#theme_wrappers": [
+            "container"
+        ],
+        "#type": "actions",
+        "#defaults_loaded": true
+    },
+    "submit": {
+        "#executes_submit_callback": true,
+        "#input": true,
+        "#name": "op",
+        "#is_button": true,
+        "#submit_button": true,
+        "#limit_validation_errors": false,
+        "#process": [
+            "Drupal\\Core\\Render\\Element\\Submit::processButton",
+            "Drupal\\Core\\Render\\Element\\Submit::processAjaxForm"
+        ],
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\Submit::preRenderButton"
+        ],
+        "#theme_wrappers": [
+            "input__submit"
+        ],
+        "#value_callback": "Drupal\\Core\\Render\\Element\\Submit::valueCallback",
+        "#type": "submit",
+        "#defaults_loaded": true
+    },
+    "button": {
+        "#input": true,
+        "#name": "op",
+        "#is_button": true,
+        "#submit_button": true,
+        "#executes_submit_callback": false,
+        "#limit_validation_errors": false,
+        "#process": [
+            "Drupal\\Core\\Render\\Element\\Button::processButton",
+            "Drupal\\Core\\Render\\Element\\Button::processAjaxForm"
+        ],
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\Button::preRenderButton"
+        ],
+        "#theme_wrappers": [
+            "input__submit"
+        ],
+        "#value_callback": "Drupal\\Core\\Render\\Element\\Button::valueCallback",
+        "#type": "button",
+        "#defaults_loaded": true
+    },
+    "container": {
+        "#optional": false,
+        "#process": [
+            "Drupal\\Core\\Render\\Element\\Container::processGroup",
+            "Drupal\\Core\\Render\\Element\\Container::processContainer"
+        ],
+        "#pre_render": [
+            "Drupal\\claro\\ClaroPreRender::container",
+            "Drupal\\Core\\Render\\Element\\Container::preRenderGroup",
+            "Drupal\\Core\\Render\\Element\\Container::preRenderContainer"
+        ],
+        "#theme_wrappers": [
+            "container"
+        ],
+        "#type": "container",
+        "#defaults_loaded": true
+    },
+    "value": {
+        "#input": true,
+        "#value_callback": "Drupal\\Core\\Render\\Element\\Value::valueCallback",
+        "#type": "value",
+        "#defaults_loaded": true
+    },
+    "item": {
+        "#input": true,
+        "#markup": "",
+        "#theme_wrappers": [
+            "form_element"
+        ],
+        "#value_callback": "Drupal\\Core\\Render\\Element\\Item::valueCallback",
+        "#type": "item",
+        "#defaults_loaded": true
+    },
+    "markup": {
+        "#defaults_loaded": true
+    },
+    "html": {
+        "#theme": "html",
+        "#type": "html",
+        "#defaults_loaded": true
+    },
+    "page": {
+        "#theme": "page",
+        "#title": "",
+        "#type": "page",
+        "#theme_wrappers": {
+            "off_canvas_page_wrapper": {
+                "#weight": -1000
+            }
+        },
+        "#defaults_loaded": true
+    },
+    "status_messages": {
+        "#display": null,
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\StatusMessages::generatePlaceholder",
+            "Drupal\\claro\\ClaroPreRender::messagePlaceholder"
+        ],
+        "#include_fallback": false,
+        "#type": "status_messages",
+        "#defaults_loaded": true
+    },
+    "link": {
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\Link::preRenderLink"
+        ],
+        "#type": "link",
+        "#defaults_loaded": true
+    },
+    "html_tag": {
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\HtmlTag::preRenderHtmlTag"
+        ],
+        "#attributes": [],
+        "#value": null,
+        "#type": "html_tag",
+        "#defaults_loaded": true
+    },
+    "inline_template": {
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\InlineTemplate::preRenderInlineTemplate"
+        ],
+        "#template": "",
+        "#context": [],
+        "#type": "inline_template",
+        "#defaults_loaded": true
+    }
+}

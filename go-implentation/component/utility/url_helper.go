@@ -18,7 +18,57 @@ var DefaultAllowedProtocols = []string{"http", "https"}
 
 // BuildQuery is UrlHelper::buildQuery(): http_build_query() with RFC 3986 encoding, keeping
 // '/' unencoded in values and leaving NULL values as bare keys.
-func BuildQuery(query *phparray.Array, parent string) string { return "" }
+func BuildQuery(query *phparray.Array, parent string) string {
+	var params []string
+	for k, value := range query.All() {
+		key := phparray.ScalarString(k)
+		if parent != "" {
+			key = parent + rawURLEncode("["+key+"]")
+		} else {
+			key = rawURLEncode(key)
+		}
+		switch v := value.(type) {
+		case *phparray.Array:
+			params = append(params, BuildQuery(v, key))
+		case nil:
+			params = append(params, key)
+		default:
+			params = append(params, key+"="+strings.ReplaceAll(rawURLEncode(queryValue(v)), "%2F", "/"))
+		}
+	}
+	return strings.Join(params, "&")
+}
+
+// rawURLEncode is rawurlencode(): every byte but [A-Za-z0-9_.~-] percent-encoded in upper case.
+func rawURLEncode(s string) string {
+	const hex = "0123456789ABCDEF"
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '.' || c == '~' || c == '-' {
+			b.WriteByte(c)
+			continue
+		}
+		b.WriteByte('%')
+		b.WriteByte(hex[c>>4])
+		b.WriteByte(hex[c&15])
+	}
+	return b.String()
+}
+
+// queryValue is (string) for a query value.
+func queryValue(v any) string {
+	switch x := v.(type) {
+	case bool:
+		if x {
+			return "1"
+		}
+		return ""
+	case interface{ String() string }:
+		return x.String()
+	}
+	return phparray.ScalarString(v)
+}
 
 // FilterQueryParameters is UrlHelper::filterQueryParameters(): removes the excluded keys
 // ("a[b]" addresses nested keys).

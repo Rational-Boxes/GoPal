@@ -2,8 +2,8 @@
 // hooks of ClaroHooks. The templates, CSS and JavaScript are Drupal's own files.
 //
 // Ported so far: what the login and front pages use (block, form element, input, local tasks,
-// status messages). Not ported yet: the other ClaroHooks preprocess and form alter hooks,
-// page_attachments_alter and element_info_alter.
+// status messages, the container part of element_info_alter). Not ported yet: the other
+// ClaroHooks preprocess and form alter hooks, and page_attachments_alter.
 package claro
 
 import (
@@ -217,4 +217,56 @@ func stringOf(v any) string {
 		return x.String()
 	}
 	return phparray.ScalarString(v)
+}
+
+// preRenderClass is Drupal\claro\ClaroPreRender.
+const preRenderClass = `Drupal\claro\ClaroPreRender`
+
+// ElementInfoAlter is ClaroHooks::elementInfoAlter() for the element types Gopal has.
+func ElementInfoAlter(types *phparray.Array) {
+	if container, ok := types.Value("container").(*phparray.Array); ok {
+		preRenders := phparray.List(preRenderClass + "::container")
+		if existing, ok := container.Value("#pre_render").(*phparray.Array); ok {
+			for _, v := range existing.Values() {
+				preRenders.Append(v)
+			}
+		}
+		container.Set("#pre_render", preRenders)
+	}
+	if messages, ok := types.Value("status_messages").(*phparray.Array); ok {
+		preRenders, ok := messages.Value("#pre_render").(*phparray.Array)
+		if !ok {
+			preRenders = phparray.New()
+			messages.Set("#pre_render", preRenders)
+		}
+		preRenders.Append(preRenderClass + "::messagePlaceholder")
+	}
+}
+
+// Callbacks are Claro's render callbacks by their PHP callable names.
+func Callbacks() map[string]any {
+	return map[string]any{
+		preRenderClass + "::container": render.PreRenderFunc(preRenderContainer),
+	}
+}
+
+// preRenderContainer is ClaroPreRender::container().
+func preRenderContainer(ctx context.Context, element *phparray.Array) (*phparray.Array, error) {
+	if !phparray.ToBool(element.Value("#accordion")) {
+		return element, nil
+	}
+	path(element, "#attributes", "class").Append("accordion")
+	advanced := path(element, "#groups", "advanced")
+	keys, err := render.Children(advanced, true)
+	if err != nil {
+		return nil, err
+	}
+	for _, key := range keys {
+		item := path(advanced, key)
+		path(item, "#attributes", "class").Append("accordion__item")
+		if item.Value("#type") == "details" {
+			item.Set("#accordion_item", true)
+		}
+	}
+	return element, nil
 }
