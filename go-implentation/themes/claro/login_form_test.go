@@ -68,9 +68,13 @@ func TestElementInfoMatchesPHP(t *testing.T) {
 
 var buildID = regexp.MustCompile(`form-[A-Za-z0-9_-]{43}`)
 
-// normalizeBuildID replaces the random form build ID (and its lowercased selector).
+// buildIDAttr is a form build ID in an attribute: the hidden element's value, or its
+// data-drupal-selector, which Html::getId() shortens when the ID has runs of "-" and "_".
+var buildIDAttr = regexp.MustCompile(`"form-[A-Za-z0-9_-]+"`)
+
+// normalizeBuildID replaces the random form build ID (and its selector).
 func normalizeBuildID(s string) string {
-	return regexp.MustCompile(`(?i)form-[a-z0-9_-]{43}`).ReplaceAllString(s, "form-BUILD_ID")
+	return buildIDAttr.ReplaceAllString(s, `"form-BUILD_ID"`)
 }
 
 // TestLoginFormMatchesPHP builds UserLoginForm for an anonymous GET of /user/login and

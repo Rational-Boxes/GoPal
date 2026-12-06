@@ -6,7 +6,9 @@ import (
 	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/breadcrumb"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/theme"
+	"github.com/Rational-Boxes/GoPal/go-implentation/modules/block"
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 )
 
@@ -101,4 +103,35 @@ func preprocessBlock(ctx context.Context, variables *phparray.Array, hook string
 		variables.Set("site_slogan", phparray.Of("#markup", slogan.Value("#markup")))
 	}
 	return nil
+}
+
+// BlockPlugins are the system module's block plugins: system_main_block,
+// system_messages_block and system_breadcrumb_block.
+func BlockPlugins(breadcrumbs *breadcrumb.PathBasedBuilder) map[string]*block.Plugin {
+	return map[string]*block.Plugin{
+		"system_main_block": {
+			Provider:    "system",
+			MainContent: true,
+			Build: func(ctx context.Context, b *block.Block, page *block.Page) (*phparray.Array, error) {
+				if page == nil || page.MainContent == nil {
+					return phparray.New(), nil
+				}
+				return page.MainContent, nil
+			},
+		},
+		"system_messages_block": {
+			Provider: "system",
+			Messages: true,
+			Build: func(ctx context.Context, b *block.Block, page *block.Page) (*phparray.Array, error) {
+				return phparray.Of("#type", "status_messages", "#include_fallback", true), nil
+			},
+		},
+		"system_breadcrumb_block": {
+			Provider:          "system",
+			CreatePlaceholder: true,
+			Build: func(ctx context.Context, b *block.Block, page *block.Page) (*phparray.Array, error) {
+				return breadcrumbs.Build(ctx)
+			},
+		},
+	}
 }

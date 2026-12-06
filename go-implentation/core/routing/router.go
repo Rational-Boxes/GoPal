@@ -77,7 +77,9 @@ func (r *Route) compile() {
 	}
 	pattern.WriteString(regexp.QuoteMeta(r.Path[last:]))
 	pattern.WriteString("$")
-	r.pattern = regexp.MustCompile(pattern.String())
+	// A requirement Go's regexp cannot compile (PCRE lookarounds) leaves the route usable for
+	// URL generation only: it matches no request.
+	r.pattern, _ = regexp.Compile(pattern.String())
 }
 
 // Router holds the routes: RouteProvider, the matcher and the URL generator.
@@ -99,6 +101,12 @@ func (r *Router) Add(route *Route) {
 	}
 	if route.Options == nil {
 		route.Options = phparray.New()
+	}
+	// AdminRouteSubscriber: HTML routes under /admin are admin routes.
+	if (route.Path == "/admin" || strings.HasPrefix(route.Path, "/admin/")) && !route.Options.Has("_admin_route") {
+		if f, ok := route.Requirement("_format"); !ok || slices.Contains(strings.Split(f, "|"), "html") {
+			route.Options.Set("_admin_route", true)
+		}
 	}
 	route.compile()
 	if old, ok := r.byName[route.Name]; ok {
@@ -193,6 +201,9 @@ func (r *Router) Match(method, path string) (*Match, error) {
 	}
 	var allowed []string
 	for _, route := range r.routes {
+		if route.pattern == nil {
+			continue
+		}
 		m := route.pattern.FindStringSubmatch(path)
 		if m == nil {
 			continue

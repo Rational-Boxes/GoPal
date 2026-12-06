@@ -41,8 +41,8 @@ type ElementInfo interface {
 // cacheability and attachments to the enclosing element.
 //
 // Not ported yet: the render cache (elements with #cache keys are rendered every time),
-// automatic placeholdering and debug output. #lazy_builder runs where the element is; an element
-// with #create_placeholder is rendered in place, which gives the same final markup.
+// and debug output. Placeholders are replaced by renderRoot(); the placeholder strategies
+// (BigPipe) are not ported, so every placeholder is replaced in the response itself.
 type Renderer struct {
 	Theme       ThemeRenderer
 	ElementInfo ElementInfo
@@ -50,6 +50,9 @@ type Renderer struct {
 	Callbacks map[string]any
 	// RequiredCacheContexts is the renderer.config required_cache_contexts parameter.
 	RequiredCacheContexts []string
+	// AutoPlaceholderConditions is renderer.config auto_placeholder_conditions; nil disables
+	// automatic placeholdering.
+	AutoPlaceholderConditions *AutoPlaceholderConditions
 }
 
 type renderContextKey struct{}
@@ -256,6 +259,22 @@ func (r *Renderer) doRender(ctx context.Context, elements *phparray.Array, _ *Re
 		if err := checkLazyBuilder(elements); err != nil {
 			return nil, err
 		}
+	}
+	if canCreatePlaceholder(elements) && r.shouldAutomaticallyPlaceholder(elements) {
+		elements.Set("#create_placeholder", true)
+	}
+	// On uncacheable requests (form submissions) placeholders are rendered in place.
+	if elements.Value("#create_placeholder") == true && requestIsCacheable(ctx) {
+		if !isset(elements, "#lazy_builder") {
+			return nil, fmt.Errorf("%w: When #create_placeholder is set, a #lazy_builder callback must be present as well.", ErrLogic)
+		}
+		placeholder, err := CreatePlaceholder(elements)
+		if err != nil {
+			return nil, err
+		}
+		replaceContents(elements, placeholder)
+	}
+	if isset(elements, "#lazy_builder") {
 		lb := elements.Value("#lazy_builder").(*phparray.Array)
 		args, _ := lb.Value(int64(1)).(*phparray.Array)
 		newElements, err := r.callLazyBuilder(ctx, lb.Value(int64(0)), args)

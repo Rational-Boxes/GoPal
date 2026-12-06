@@ -6,6 +6,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	crender "github.com/Rational-Boxes/GoPal/go-implentation/component/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/messenger"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/routing"
@@ -35,6 +36,9 @@ func pageTypes() map[string]render.ElementType {
 		"link": {Class: ns + "Link", Info: func() *phparray.Array {
 			return phparray.Of("#pre_render", callables("Link", "preRenderLink"))
 		}},
+		"html_tag": {Class: ns + "HtmlTag", Info: func() *phparray.Array {
+			return phparray.Of("#pre_render", callables("HtmlTag", "preRenderHtmlTag"), "#attributes", phparray.New(), "#value", nil)
+		}},
 	}
 }
 
@@ -45,6 +49,7 @@ func PageCallbacks(links *routing.LinkGenerator) map[string]any {
 			return preRenderLink(ctx, links, element)
 		}),
 		ns + "StatusMessages::generatePlaceholder": render.PreRenderFunc(generateMessagesPlaceholder),
+		ns + "HtmlTag::preRenderHtmlTag":           render.PreRenderFunc(preRenderHTMLTag),
 		ns + "StatusMessages::renderMessages":      render.LazyBuilderFunc(renderMessages),
 	}
 }
@@ -98,14 +103,15 @@ func preRenderLink(ctx context.Context, links *routing.LinkGenerator, element *p
 	return element, nil
 }
 
-// generateMessagesPlaceholder is StatusMessages::generatePlaceholder(). The renderer renders
-// #create_placeholder elements in place, so no placeholder tag is made; since the main content
-// is built before the page renders, the messages it adds are there.
+// generateMessagesPlaceholder is StatusMessages::generatePlaceholder().
 func generateMessagesPlaceholder(ctx context.Context, element *phparray.Array) (*phparray.Array, error) {
-	build := phparray.Of(
+	build, err := render.CreatePlaceholder(phparray.Of(
 		"#lazy_builder", phparray.List(ns+"StatusMessages::renderMessages", phparray.List(element.Value("#display"))),
 		"#create_placeholder", true,
-	)
+	))
+	if err != nil {
+		return nil, err
+	}
 	if phparray.ToBool(element.Value("#include_fallback")) {
 		return phparray.Of(
 			"fallback", phparray.Of("#markup", `<div data-drupal-messages-fallback class="hidden"></div>`),
@@ -138,4 +144,58 @@ func renderMessages(ctx context.Context, args []any) (*phparray.Array, error) {
 			"warning", crender.NewFormattableMarkup("Warning message", nil),
 		),
 	), nil
+}
+
+// voidElements are HtmlTag::$voidElements.
+var voidElements = map[string]bool{
+	"area": true, "base": true, "br": true, "col": true, "embed": true, "hr": true, "img": true, "input": true,
+	"keygen": true, "link": true, "meta": true, "param": true, "source": true, "track": true, "wbr": true,
+	"rect": true, "circle": true, "polygon": true, "ellipse": true, "stop": true, "use": true, "path": true,
+}
+
+// preRenderHTMLTag is HtmlTag::preRenderHtmlTag().
+func preRenderHTMLTag(ctx context.Context, element *phparray.Array) (*phparray.Array, error) {
+	attributes := ""
+	if attrs, ok := element.Value("#attributes").(*phparray.Array); ok {
+		attributes = coretemplate.NewAttribute(attrs).String()
+	}
+	tag := phparray.ScalarString(element.Value("#tag"))
+	escaped := utility.Escape(tag)
+	open := "<" + escaped + attributes
+	closing := "</" + escaped + ">\n"
+	if voidElements[tag] {
+		open += " />"
+		closing = "\n"
+	} else {
+		open += ">"
+		switch v := element.Value("#value").(type) {
+		case nil:
+			element.Set("#markup", "")
+		case crender.Markup:
+			element.Set("#markup", v)
+		default:
+			element.Set("#markup", render.CreateMarkup(utility.XssFilterAdmin(phparray.ScalarString(v), nil)))
+		}
+	}
+	prefix, suffix := open, closing
+	if isset(element, "#prefix") {
+		prefix = phparray.ScalarString(stringValue(element.Value("#prefix"))) + open
+	}
+	if isset(element, "#suffix") {
+		suffix = closing + phparray.ScalarString(stringValue(element.Value("#suffix")))
+	}
+	if phparray.ToBool(element.Value("#noscript")) {
+		prefix = "<noscript>" + prefix
+		suffix += "</noscript>"
+	}
+	element.Set("#prefix", render.CreateMarkup(prefix))
+	element.Set("#suffix", render.CreateMarkup(suffix))
+	return element, nil
+}
+
+func stringValue(v any) any {
+	if s, ok := v.(interface{ String() string }); ok {
+		return s.String()
+	}
+	return v
 }
