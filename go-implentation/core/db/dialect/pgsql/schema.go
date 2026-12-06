@@ -573,9 +573,9 @@ func (s *Schema) AddField(ctx context.Context, table, field string, spec, newKey
 	} else if ok {
 		return db.SchemaError(db.ErrSchemaObjectExists, "Cannot add field '%s.%s': field already exists.", table, field)
 	}
-	pk := arrayOf(newKeys.Value("primary key"))
-	if newKeys == nil {
-		pk = nil
+	var pk *phparray.Array
+	if newKeys != nil {
+		pk = arrayOf(newKeys.Value("primary key"))
 	}
 	isPrimaryKey := pk != nil && containsStrict(pk, field)
 	if isPrimaryKey {
@@ -878,7 +878,8 @@ func (s *Schema) ChangeField(ctx context.Context, table, field, fieldNew string,
 			return db.SchemaError(db.ErrSchemaObjectExists, "Cannot rename field '%s.%s' to '%s': target field already exists.", table, field, fieldNew)
 		}
 	}
-	if pk := arrayOf(newKeys.Value("primary key")); newKeys != nil && pk != nil && containsStrict(pk, fieldNew) {
+	if newKeys != nil && containsStrict(arrayOf(newKeys.Value("primary key")), fieldNew) {
+		pk := arrayOf(newKeys.Value("primary key"))
 		if err := db.EnsureNotNullPrimaryKey(pk.Values(), phparray.Of(fieldNew, spec)); err != nil {
 			return err
 		}

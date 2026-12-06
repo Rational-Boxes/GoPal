@@ -97,7 +97,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity.TestEntityDis
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity.TestEntityDisplayModeBaseUnitTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity/query.TestQueryFactoryTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConditionTest: passing
-github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConnectionTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConnectionTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestDatabaseEventsTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestDriverModuleMissingDependenciesTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestOrderByTest: passing

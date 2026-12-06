@@ -113,6 +113,24 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
 - **Test:** `drupal-bug-tests/core/modules/pgsql/tests/src/Kernel/pgsql/ChangeFieldToSerialWithRenameTest.php` (kernel). The rename case fails; the no-rename control passes.
 - **Gopal:** the pgsql Schema port reproduces this for now. It will follow the upstream fix, or the suggested fix if the project decides to diverge.
 
+## 5. pgsql `Schema::changeField()` emits `text(N)` for a text spec with a length
+
+- **Status:** confirmed
+- **Project:** Drupal core, pgsql driver
+- **Where:** `core/modules/pgsql/src/Driver/Database/pgsql/Schema.php`, `changeField()`:
+
+  ```php
+  if (in_array($spec['pgsql_type'], ['varchar', 'character', 'text']) && isset($spec['length'])) {
+    $field_def .= '(' . $spec['length'] . ')';
+  }
+  ```
+
+- **Problem:** PostgreSQL's `text` takes no length. `ALTER … TYPE text(100) USING "t"::text(100)` fails with `SQLSTATE[42601]: … type modifier is not allowed for type "text"`. `createFieldSql()` applies the length only to `varchar` and `character`, so `createTable()` and `addField()` accept the same spec. Only `changeField()` fails, for example when a `varchar` field with a length is converted to `text` without dropping `length` from the spec. MySQL ignores a length on `text`, so specs written against MySQL can include one.
+- **Reproduce:** create a table with `'t' => ['type' => 'varchar', 'length' => 50]`, then call `$schema->changeField('t_table', 't', 't', ['type' => 'text', 'length' => 100])`.
+- **Suggested fix:** remove `'text'` from the list, matching `createFieldSql()`.
+- **Test:** `drupal-bug-tests/core/modules/pgsql/tests/src/Kernel/pgsql/ChangeFieldTextWithLengthTest.php` (kernel). The `changeField` case fails; the `createTable`/`addField` control passes.
+- **Gopal:** the pgsql Schema port reproduces this for now (pinned in `core/db/dialect/pgsql/testdata/schema_php.json`).
+
 ---
 
 ## Worth checking (behaviour that may be intended)

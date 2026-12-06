@@ -123,7 +123,16 @@ func ConnectionTest_testGetDriverClass(t *testing.T, a testkit.Args) {
 //	  $this->assertInstanceOf($expected, $connection->schema());
 //	}
 func ConnectionTest_testSchema(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// schema() is abstract: StubConnection makes its Driver\Schema (a.Str(0)) itself, so the
+	// driver name and namespace do not choose the class.
+	assert.Equal(t, stubNamespace+`\Driver\Schema`, a.Str(0))
+	connection := newStubConnection(phparray.Of("namespace", a.Str(2)))
+	schema := connection.Schema()
+	got, ok := schema.(*stubDriverSchema)
+	if assert.True(t, ok, "schema() is ", schema) {
+		assert.True(t, got.conn == connection, "the schema's connection")
+		assert.True(t, connection.Schema() == schema, "schema() is made once")
+	}
 }
 
 // ConnectionTest_testMakeComments ports:

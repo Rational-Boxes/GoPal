@@ -70,7 +70,8 @@ type SchemaProvider interface {
 	NewSchema(c *Connection) Schema
 }
 
-// Schema is schema(): the driver's schema object, made once.
+// Schema is schema(): abstract in Drupal, each driver's Connection makes its own Schema
+// class once; here the driver's SchemaProvider. nil when the driver has none.
 func (c *Connection) Schema() Schema {
 	c.mu.Lock()
 	defer c.mu.Unlock()

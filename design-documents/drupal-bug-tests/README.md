@@ -14,6 +14,7 @@ Every test fails on Drupal 11.4.14 / PHP 8.4.28. A fixed version should make it 
 | 2. `lastInsertId()` message | `core/tests/Drupal/Tests/Core/Database/ConnectionLastInsertIdTest.php` (unit) | message `' for sequence '` / `' for sequence node_nid_seq'` |
 | 3. PDO pgsql `--` comment and `\r` | `php-src/ext/pdo_pgsql/tests/emulated_prepares_comment_cr.phpt` | `SQLSTATE[42601]: Syntax error … LINE 2: , :x AS b` (the `"\r"` case only) |
 | 4. `changeField()` to serial with a rename | `core/modules/pgsql/tests/src/Kernel/pgsql/ChangeFieldToSerialWithRenameTest.php` (kernel, pgsql) | `SQLSTATE[42703] … column "new_id" … does not exist: CREATE SEQUENCE … OWNED BY …"new_id"`; the no-rename case passes |
+| 5. `changeField()` to text with a length | `core/modules/pgsql/tests/src/Kernel/pgsql/ChangeFieldTextWithLengthTest.php` (kernel, pgsql) | `SQLSTATE[42601] … type modifier is not allowed for type "text"`; the createTable/addField control passes |
 
 ## Running them on the reference site
 
@@ -25,7 +26,7 @@ docker compose cp ../design-documents/drupal-bug-tests/core/tests/Drupal/Tests/C
   drupal:/opt/drupal/web/core/tests/Drupal/Tests/Core/Database/
 docker compose exec -T drupal sh -c 'cd /opt/drupal && vendor/bin/phpunit -c web/core \
   web/core/tests/Drupal/Tests/Core/Database/ConnectionLastInsertIdTest.php'
-docker compose exec -T drupal rm /opt/drupal/web/core/tests/Drupal/Tests/Core/Database/ConnectionLastInsertIdTest.php
+docker compose exec -T drupal rm -v /opt/drupal/web/core/tests/Drupal/Tests/Core/Database/ConnectionLastInsertIdTest.php
 ```
 
 The `.phpt` runs under php-src's `run-tests.php`, with `PDO_PGSQL_TEST_DSN` set, in a php-src checkout. It was checked here by running its `--FILE--` body against `drupal_test`, with a plain `new PDO('pgsql:host=db;dbname=drupal_test', …)`.

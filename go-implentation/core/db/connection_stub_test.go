@@ -102,3 +102,13 @@ func frame(m testkit.Map) db.Frame {
 	}
 	return f
 }
+
+// stubDriverSchema stands for Drupal\Tests\Core\Database\Stub\Driver\Schema, which
+// StubConnection::schema() makes.
+type stubDriverSchema struct {
+	db.Schema
+	conn *db.Connection
+}
+
+// NewSchema is StubConnection::schema()'s `new Schema()`.
+func (stubDriver) NewSchema(c *db.Connection) db.Schema { return &stubDriverSchema{conn: c} }
