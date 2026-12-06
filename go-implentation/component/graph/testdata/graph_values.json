@@ -1,0 +1,652 @@
+{
+ "source": "Drupal 11.4.14 Graph::searchAndSort() on PHP 8.4.28; edge values are 'from>to'; vertices in PHP's result order",
+ "graphs": {
+  "chain": {
+   "a": [
+    "b"
+   ],
+   "b": [
+    "c"
+   ],
+   "c": []
+  },
+  "diamond": {
+   "a": [
+    "b",
+    "c"
+   ],
+   "b": [
+    "d"
+   ],
+   "c": [
+    "d"
+   ],
+   "d": []
+  },
+  "cycle": {
+   "a": [
+    "b"
+   ],
+   "b": [
+    "c"
+   ],
+   "c": [
+    "a"
+   ]
+  },
+  "missing": {
+   "a": [
+    "x",
+    "b"
+   ],
+   "b": [
+    "y"
+   ]
+  },
+  "reach_twice": {
+   "a": [
+    "c",
+    "b"
+   ],
+   "b": [
+    "c"
+   ],
+   "c": [
+    "d"
+   ],
+   "d": []
+  },
+  "merge_components": {
+   "p": [
+    "q"
+   ],
+   "r": [
+    "s"
+   ],
+   "s": [
+    "q"
+   ],
+   "q": []
+  },
+  "modules": {
+   "node": [
+    "text",
+    "filter",
+    "user"
+   ],
+   "text": [
+    "field",
+    "filter"
+   ],
+   "filter": [
+    "user"
+   ],
+   "user": [
+    "system"
+   ],
+   "field": [],
+   "system": []
+  }
+ },
+ "results": {
+  "chain": [
+   {
+    "vertex": "a",
+    "paths": [
+     [
+      "b",
+      "a>b"
+     ],
+     [
+      "c",
+      "b>c"
+     ]
+    ],
+    "reverse_paths": [],
+    "weight": -2,
+    "component": "a"
+   },
+   {
+    "vertex": "b",
+    "paths": [
+     [
+      "c",
+      "b>c"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "a",
+      "a>b"
+     ]
+    ],
+    "weight": -1,
+    "component": "a"
+   },
+   {
+    "vertex": "c",
+    "paths": [],
+    "reverse_paths": [
+     [
+      "b",
+      "b>c"
+     ],
+     [
+      "a",
+      "b>c"
+     ]
+    ],
+    "weight": 0,
+    "component": "a"
+   }
+  ],
+  "diamond": [
+   {
+    "vertex": "a",
+    "paths": [
+     [
+      "b",
+      "a>b"
+     ],
+     [
+      "d",
+      "b>d"
+     ],
+     [
+      "c",
+      "a>c"
+     ]
+    ],
+    "reverse_paths": [],
+    "weight": -3,
+    "component": "a"
+   },
+   {
+    "vertex": "b",
+    "paths": [
+     [
+      "d",
+      "b>d"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "a",
+      "a>b"
+     ]
+    ],
+    "weight": -1,
+    "component": "a"
+   },
+   {
+    "vertex": "c",
+    "paths": [
+     [
+      "d",
+      "c>d"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "a",
+      "a>c"
+     ]
+    ],
+    "weight": -2,
+    "component": "a"
+   },
+   {
+    "vertex": "d",
+    "paths": [],
+    "reverse_paths": [
+     [
+      "b",
+      "b>d"
+     ],
+     [
+      "c",
+      "c>d"
+     ],
+     [
+      "a",
+      "b>d"
+     ]
+    ],
+    "weight": 0,
+    "component": "a"
+   }
+  ],
+  "cycle": [
+   {
+    "vertex": "a",
+    "paths": [
+     [
+      "b",
+      "a>b"
+     ],
+     [
+      "c",
+      "b>c"
+     ],
+     [
+      "a",
+      "c>a"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "c",
+      "c>a"
+     ],
+     [
+      "b",
+      "c>a"
+     ],
+     [
+      "a",
+      "c>a"
+     ]
+    ],
+    "weight": -2,
+    "component": "a"
+   },
+   {
+    "vertex": "b",
+    "paths": [
+     [
+      "c",
+      "b>c"
+     ],
+     [
+      "a",
+      "c>a"
+     ],
+     [
+      "b",
+      "a>b"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "c",
+      "a>b"
+     ],
+     [
+      "b",
+      "a>b"
+     ],
+     [
+      "a",
+      "a>b"
+     ]
+    ],
+    "weight": -1,
+    "component": "a"
+   },
+   {
+    "vertex": "c",
+    "paths": [
+     [
+      "a",
+      "c>a"
+     ],
+     [
+      "b",
+      "a>b"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "b",
+      "b>c"
+     ],
+     [
+      "a",
+      "b>c"
+     ]
+    ],
+    "weight": 0,
+    "component": "a"
+   }
+  ],
+  "missing": [
+   {
+    "vertex": "a",
+    "paths": [
+     [
+      "x",
+      "a>x"
+     ],
+     [
+      "b",
+      "a>b"
+     ],
+     [
+      "y",
+      "b>y"
+     ]
+    ],
+    "reverse_paths": [],
+    "weight": -1,
+    "component": "a"
+   },
+   {
+    "vertex": "b",
+    "paths": [
+     [
+      "y",
+      "b>y"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "a",
+      "a>b"
+     ]
+    ],
+    "weight": 0,
+    "component": "a"
+   }
+  ],
+  "reach_twice": [
+   {
+    "vertex": "a",
+    "paths": [
+     [
+      "c",
+      "a>c"
+     ],
+     [
+      "d",
+      "c>d"
+     ],
+     [
+      "b",
+      "a>b"
+     ]
+    ],
+    "reverse_paths": [],
+    "weight": -3,
+    "component": "a"
+   },
+   {
+    "vertex": "b",
+    "paths": [
+     [
+      "c",
+      "b>c"
+     ],
+     [
+      "d",
+      "c>d"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "a",
+      "a>b"
+     ]
+    ],
+    "weight": -2,
+    "component": "a"
+   },
+   {
+    "vertex": "c",
+    "paths": [
+     [
+      "d",
+      "c>d"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "b",
+      "b>c"
+     ],
+     [
+      "a",
+      "a>c"
+     ]
+    ],
+    "weight": -1,
+    "component": "a"
+   },
+   {
+    "vertex": "d",
+    "paths": [],
+    "reverse_paths": [
+     [
+      "c",
+      "c>d"
+     ],
+     [
+      "b",
+      "c>d"
+     ],
+     [
+      "a",
+      "c>d"
+     ]
+    ],
+    "weight": 0,
+    "component": "a"
+   }
+  ],
+  "merge_components": [
+   {
+    "vertex": "p",
+    "paths": [
+     [
+      "q",
+      "p>q"
+     ]
+    ],
+    "reverse_paths": [],
+    "weight": -1,
+    "component": "p"
+   },
+   {
+    "vertex": "r",
+    "paths": [
+     [
+      "s",
+      "r>s"
+     ],
+     [
+      "q",
+      "s>q"
+     ]
+    ],
+    "reverse_paths": [],
+    "weight": -3,
+    "component": "p"
+   },
+   {
+    "vertex": "s",
+    "paths": [
+     [
+      "q",
+      "s>q"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "r",
+      "r>s"
+     ]
+    ],
+    "weight": -2,
+    "component": "p"
+   },
+   {
+    "vertex": "q",
+    "paths": [],
+    "reverse_paths": [
+     [
+      "p",
+      "p>q"
+     ],
+     [
+      "s",
+      "s>q"
+     ],
+     [
+      "r",
+      "s>q"
+     ]
+    ],
+    "weight": 0,
+    "component": "p"
+   }
+  ],
+  "modules": [
+   {
+    "vertex": "node",
+    "paths": [
+     [
+      "text",
+      "node>text"
+     ],
+     [
+      "field",
+      "text>field"
+     ],
+     [
+      "filter",
+      "node>filter"
+     ],
+     [
+      "user",
+      "node>user"
+     ],
+     [
+      "system",
+      "user>system"
+     ]
+    ],
+    "reverse_paths": [],
+    "weight": -5,
+    "component": "node"
+   },
+   {
+    "vertex": "text",
+    "paths": [
+     [
+      "field",
+      "text>field"
+     ],
+     [
+      "filter",
+      "text>filter"
+     ],
+     [
+      "user",
+      "filter>user"
+     ],
+     [
+      "system",
+      "user>system"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "node",
+      "node>text"
+     ]
+    ],
+    "weight": -4,
+    "component": "node"
+   },
+   {
+    "vertex": "filter",
+    "paths": [
+     [
+      "user",
+      "filter>user"
+     ],
+     [
+      "system",
+      "user>system"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "text",
+      "text>filter"
+     ],
+     [
+      "node",
+      "node>filter"
+     ]
+    ],
+    "weight": -3,
+    "component": "node"
+   },
+   {
+    "vertex": "user",
+    "paths": [
+     [
+      "system",
+      "user>system"
+     ]
+    ],
+    "reverse_paths": [
+     [
+      "filter",
+      "filter>user"
+     ],
+     [
+      "text",
+      "filter>user"
+     ],
+     [
+      "node",
+      "node>user"
+     ]
+    ],
+    "weight": -2,
+    "component": "node"
+   },
+   {
+    "vertex": "field",
+    "paths": [],
+    "reverse_paths": [
+     [
+      "text",
+      "text>field"
+     ],
+     [
+      "node",
+      "text>field"
+     ]
+    ],
+    "weight": 0,
+    "component": "node"
+   },
+   {
+    "vertex": "system",
+    "paths": [],
+    "reverse_paths": [
+     [
+      "user",
+      "user>system"
+     ],
+     [
+      "filter",
+      "user>system"
+     ],
+     [
+      "text",
+      "user>system"
+     ],
+     [
+      "node",
+      "user>system"
+     ]
+    ],
+    "weight": -1,
+    "component": "node"
+   }
+  ]
+ }
+}

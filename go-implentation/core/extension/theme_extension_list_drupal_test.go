@@ -7,8 +7,102 @@ package extension_test
 import (
 	"testing"
 
+	"context"
+	"os"
+	"regexp"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/extension"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// themeListRoot is $this->root for this test: Drupal's three info files it reads, copied
+// to testdata/theme_root at the same paths.
+const themeListRoot = "testdata/theme_root"
+
+// stubConfig is getConfigFactoryStub(): immutable config objects with the given data.
+type stubConfig map[string]*phparray.Array
+
+func (s stubConfig) Get(_ context.Context, name string) (*config.Config, error) {
+	c := config.NewImmutableConfig(name, config.Deps{})
+	if data, ok := s[name]; ok {
+		c.InitWithData(data)
+	}
+	return c, nil
+}
+
+// themeModuleHandler is the prophecy module handler: alter() is recorded,
+// buildModuleDependencies() returns its argument.
+type themeModuleHandler struct{ alters int }
+
+func (m *themeModuleHandler) Alter(_ context.Context, kind string, data, ctx1, _ any) error {
+	if _, ok := data.(*phparray.Array); ok && kind == "system_info" {
+		if _, ok := ctx1.(*extension.Extension); ok {
+			m.alters++
+		}
+	}
+	return nil
+}
+
+func (m *themeModuleHandler) BuildModuleDependencies(x *extension.Extensions) *extension.Extensions {
+	return x
+}
+
+// recordingParser is the prophecy info parser: it only accepts the three expected paths and
+// parses them with a real InfoParser.
+type recordingParser struct {
+	t      *testing.T
+	real   *extension.InfoParser
+	called int
+}
+
+func (p *recordingParser) Parse(path string) (*phparray.Array, error) {
+	switch path {
+	case "core/modules/system/tests/themes/test_subtheme/test_subtheme.info.yml",
+		"core/modules/system/tests/themes/test_base_theme/test_base_theme.info.yml",
+		"core/themes/engines/twig/twig.info.yml":
+	default:
+		p.t.Errorf("unexpected parse(%q)", path)
+	}
+	p.called++
+	return p.real.Parse(path)
+}
+
+type fixedScan map[string][]*extension.Extension
+
+func (f fixedScan) Scan(kind string) ([]*extension.Extension, error) { return f[kind], nil }
+
+var objectField = regexp.MustCompile(`'(name|base theme)'\s*=>\s*'([^']*)'`)
+
+// themesFromProvider builds the provider's (object) ['name' => …, 'info' => […]] themes:
+// the first 'name' is the object's, the rest belong to its info.
+func themesFromProvider(t *testing.T, v any) *extension.Extensions {
+	t.Helper()
+	var list []*extension.Extension
+	for _, pair := range v.(testkit.Map) {
+		src := pair.Value.(testkit.PHP).Source
+		matches := objectField.FindAllStringSubmatch(src, -1)
+		if len(matches) < 1 || matches[0][1] != "name" {
+			t.Fatalf("unexpected provider object %s", src)
+		}
+		name := matches[0][2]
+		info := phparray.New()
+		for _, m := range matches[1:] {
+			info.Set(m[1], m[2])
+		}
+		e := extension.NewExtension(nil, "theme", "themes/"+name+"/"+name+".info.yml", "")
+		e.Info = info
+		list = append(list, e)
+	}
+	return extension.NewExtensions(list)
+}
+
+func newBareThemeList() *extension.ThemeList {
+	root := os.DirFS(themeListRoot)
+	return extension.NewThemeList(root, "theme", missCache{}, extension.NewInfoParser(root), &themeModuleHandler{}, mapState{}, stubConfig{}, nil, "test")
+}
 
 // ThemeExtensionListTest_testRebuildThemeDataWithThemeParents ports:
 //
@@ -92,7 +186,45 @@ import (
 //	  $this->assertEquals('twig', $info_subtheme->prefix);
 //	}
 func ThemeExtensionListTest_testRebuildThemeDataWithThemeParents(t *testing.T) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	root := os.DirFS(themeListRoot)
+	discovery := fixedScan{
+		"theme": {
+			extension.NewExtension(root, "theme", "core/modules/system/tests/themes/test_subtheme/test_subtheme.info.yml", "test_subtheme.info.yml"),
+			extension.NewExtension(root, "theme", "core/modules/system/tests/themes/test_base_theme/test_base_theme.info.yml", "test_base_theme.info.yml"),
+		},
+		"theme_engine": {
+			extension.NewExtension(root, "theme_engine", "core/themes/engines/twig/twig.info.yml", "twig.engine"),
+		},
+	}
+	parser := &recordingParser{t: t, real: extension.NewInfoParser(root)}
+	mh := &themeModuleHandler{}
+	st := mapState{}
+	cfg := stubConfig{"core.extension": testkit.Parse("module", testkit.Map{}, "theme", testkit.Map{}, "disabled", testkit.Map{{Key: "theme", Value: testkit.Map{}}}, "theme_engine", "")}
+	engines := extension.NewThemeEngineList(root, "theme_engine", missCache{}, parser, mh, st)
+	engines.Discovery = func() extension.Scanner { return discovery }
+	themes := extension.NewThemeList(root, "theme", missCache{}, parser, mh, st, cfg, engines, "testing")
+	themes.Discovery = func() extension.Scanner { return discovery }
+	if !assert.NoError(t, themes.Reset(ctx)) {
+		return
+	}
+	data, err := themes.GetList(ctx, false)
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.Same(t, 2, data.Len())
+	base, sub := data.Get("test_base_theme"), data.Get("test_subtheme")
+	if !assert.True(t, base != nil && sub != nil) {
+		return
+	}
+	assert.Same(t, "test_base_theme", base.Name())
+	assert.Same(t, "test_subtheme", sub.Name())
+	assert.Same(t, "core/themes/engines/twig/twig.engine", base.Value("owner"))
+	assert.Same(t, "twig", base.Value("prefix"))
+	assert.Same(t, "core/themes/engines/twig/twig.engine", sub.Value("owner"))
+	assert.Same(t, "twig", sub.Value("prefix"))
+	assert.True(t, parser.called > 0, "parse() should be called")
+	assert.True(t, mh.alters > 0, "alter('system_info', …) should be called")
 }
 
 // ThemeExtensionListTest_testGetBaseThemes ports:
@@ -113,7 +245,12 @@ func ThemeExtensionListTest_testRebuildThemeDataWithThemeParents(t *testing.T) {
 //	  $this->assertEquals($expected, $base_themes);
 //	}
 func ThemeExtensionListTest_testGetBaseThemes(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	l := newBareThemeList()
+	var deprecations []string
+	l.Deprecated = func(m string) { deprecations = append(deprecations, m) }
+	got := l.GetBaseThemes(themesFromProvider(t, a.Get(0, nil)), a.Str(1))
+	assert.Equal(t, []string{`\Drupal\Core\Extension\ThemeExtensionList::getBaseThemes() is deprecated in drupal:10.3.0 and is removed from drupal:12.0.0. There is no direct replacement. See https://www.drupal.org/node/3413187`}, deprecations)
+	assert.Equal(t, any(testkit.ToArray(a.Get(2, nil))), any(got))
 }
 
 // ThemeExtensionListTest_testDoGetBaseThemes ports:
@@ -133,5 +270,7 @@ func ThemeExtensionListTest_testGetBaseThemes(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $base_themes);
 //	}
 func ThemeExtensionListTest_testDoGetBaseThemes(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	l := newBareThemeList()
+	got := l.DoGetBaseThemes(themesFromProvider(t, a.Get(0, nil)), a.Str(1))
+	assert.Equal(t, any(testkit.ToArray(a.Get(2, nil))), any(got))
 }

@@ -10,17 +10,37 @@ type Vertex struct {
 	ReversePaths map[string]bool // every vertex this one is reachable from
 	Weight       int             // topological weight: successors are lighter
 	Component    string          // the connected component, named by one of its vertices
+
+	// PathList and ReversePathList are Paths and ReversePaths as PHP's arrays hold them: in
+	// PHP's order, each with the value of the edge that first reached it (AddEdge's value;
+	// nil for edges added with Add). Drupal keeps Dependency objects there.
+	PathList        []Path
+	ReversePathList []Path
+}
+
+// Path is one entry of a vertex's paths or reverse paths: the other vertex and an edge value.
+type Path struct {
+	To    string
+	Value any
 }
 
 // Graph is Drupal\Component\Graph\Graph. Vertices are kept in insertion order, which the
 // search follows as PHP follows array order.
 type Graph struct {
-	order []string
-	edges map[string][]string
+	order  []string
+	edges  map[string][]string
+	values map[[2]string]any
 }
 
 // New returns an empty graph.
-func New() *Graph { return &Graph{edges: map[string][]string{}} }
+func New() *Graph { return &Graph{edges: map[string][]string{}, values: map[[2]string]any{}} }
+
+// AddEdge adds an edge with a value ($graph[$from]['edges'][$to] = $value), creating the
+// vertex from; setting an edge again replaces its value and keeps its place.
+func (g *Graph) AddEdge(from, to string, value any) {
+	g.Add(from, to)
+	g.values[[2]string{from, to}] = value
+}
 
 // Add adds a vertex and its outgoing edges (an edge to a vertex not added is followed but
 // does not create that vertex, as in PHP).
@@ -74,10 +94,11 @@ func (s *search) dfs(start string, component *string) {
 		return
 	}
 	v.Paths = map[string]bool{}
+	v.PathList = []Path{}
 	v.Component = *component
 	s.components[*component] = append(s.components[*component], start)
 	for _, end := range v.Edges {
-		v.Paths[end] = true
+		v.setPath(end, s.g.values[[2]string{start, end}], true)
 		if ev, ok := s.out[end]; ok && ev.Paths != nil && ev.Component != *component {
 			// The two components are connected: merge the current one into end's.
 			merged := ev.Component
@@ -90,15 +111,41 @@ func (s *search) dfs(start string, component *string) {
 		}
 		if _, ok := s.out[end]; ok {
 			s.dfs(end, component)
-			for p := range s.out[end].Paths {
-				v.Paths[p] = true
+			for _, p := range s.out[end].PathList { // $paths += $end's paths
+				v.setPath(p.To, p.Value, false)
 			}
 		}
 	}
-	for end := range v.Paths {
-		if ev, ok := s.out[end]; ok {
+	for _, p := range v.PathList {
+		if ev, ok := s.out[p.To]; ok {
 			ev.ReversePaths[start] = true
+			ev.setReversePath(start, p.Value)
 		}
 	}
 	s.lastVisit = append(s.lastVisit, start)
+}
+
+// setPath is $paths[$to] = $value (replace true) or $paths += [$to => $value].
+func (v *Vertex) setPath(to string, value any, replace bool) {
+	v.Paths[to] = true
+	for i := range v.PathList {
+		if v.PathList[i].To == to {
+			if replace {
+				v.PathList[i].Value = value
+			}
+			return
+		}
+	}
+	v.PathList = append(v.PathList, Path{To: to, Value: value})
+}
+
+// setReversePath is $reverse_paths[$from] = $value.
+func (v *Vertex) setReversePath(from string, value any) {
+	for i := range v.ReversePathList {
+		if v.ReversePathList[i].To == from {
+			v.ReversePathList[i].Value = value
+			return
+		}
+	}
+	v.ReversePathList = append(v.ReversePathList, Path{To: from, Value: value})
 }

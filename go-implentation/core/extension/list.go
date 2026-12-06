@@ -129,6 +129,10 @@ type List struct {
 	SubClassExtension func(*Extension) *Extension
 	// DoScanExtensions is doScanExtensions(); nil scans Discovery() for the type.
 	DoScanExtensions func(ctx context.Context) ([]*Extension, error)
+	// AfterList is the rest of a subclass's doList() after parent::doList().
+	AfterList func(ctx context.Context, list *Extensions) (*Extensions, error)
+	// AlterInfo is the rest of a subclass's createExtensionInfo() after the parent's.
+	AlterInfo func(e *Extension, info *phparray.Array) (*phparray.Array, error)
 
 	extensions     *Extensions
 	extensionInfo  *phparray.Array
@@ -275,6 +279,9 @@ func (l *List) doList(ctx context.Context) (*Extensions, error) {
 				return nil, err
 			}
 		}
+	}
+	if l.AfterList != nil {
+		return l.AfterList(ctx, out)
 	}
 	return out, nil
 }
@@ -451,9 +458,16 @@ func (l *List) createExtensionInfo(e *Extension) (*phparray.Array, error) {
 	if l.Defaults != nil {
 		for _, k := range l.Defaults.Keys() {
 			if info.Value(k) == nil {
-				info.Set(k, l.Defaults.Value(k))
+				v := l.Defaults.Value(k)
+				if a, ok := v.(*phparray.Array); ok {
+					v = a.Copy() // PHP copies arrays on assignment
+				}
+				info.Set(k, v)
 			}
 		}
+	}
+	if l.AlterInfo != nil {
+		return l.AlterInfo(e, info)
 	}
 	return info, nil
 }

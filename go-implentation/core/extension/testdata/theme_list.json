@@ -1,0 +1,1952 @@
+{
+"source": "Drupal 11.4.14 ThemeExtensionList::getList() on PHP 8.4.28 over exactly these files (root and working directory), tests scanned, no install profile, real buildModuleDependencies(), null caches; Drupal's core and test themes plus crafted ones (themes/: engine inheritance, a base-theme loop, a missing base, a screenshot path and a module dependency)",
+"installed": [
+"claro",
+"olivero"
+],
+"files": {
+"core/modules/big_pipe/tests/themes/big_pipe_test_theme/big_pipe_test_theme.info.yml": "name: 'BigPipe test theme'\ntype: theme\nbase theme: false\ndescription: 'Theme for testing BigPipe edge cases.'\nversion: VERSION\n",
+"core/modules/block/tests/modules/block_test/themes/block_test_special_chars_theme/block_test_special_chars_theme.info.yml": "name: '<\"Cat\" & ''Mouse''>'\ntype: theme\nbase theme: false\ndescription: 'Theme for testing special characters in block admin.'\nregions:\n  content: Content\n  help: Help\n",
+"core/modules/block/tests/modules/block_test/themes/block_test_theme/block_test_theme.info.yml": "name: 'Block test theme'\ntype: theme\nbase theme: false\ndescription: 'Theme for testing the block system'\nversion: VERSION\nregions:\n  sidebar_first: 'Left sidebar'\n  sidebar_second: 'Right sidebar'\n  content: Content\n  header: Header\n  footer: Footer\n  highlighted: Highlighted\n  help: Help\nregions_hidden:\n  - sidebar_first\n  - sidebar_second\n",
+"core/modules/breakpoint/tests/themes/breakpoint_theme_test/breakpoint_theme_test.info.yml": "name: 'Breakpoint test theme'\ntype: theme\ndescription: 'Test theme for breakpoint.'\nversion: VERSION\nbase theme: olivero\n",
+"core/modules/config/tests/config_clash_test_theme/config_clash_test_theme.info.yml": "name: 'Test theme for configuration clash detection'\ntype: theme\ndescription: 'Test theme for configuration clash detection'\nversion: VERSION\nbase theme: stark\nregions:\n  content: Content\n  left: Left\n  right: Right\n",
+"core/modules/config_translation/tests/themes/config_translation_test_theme/config_translation_test_theme.info.yml": "name: 'Configuration Translation Test Theme'\ntype: theme\nbase theme: false\ndescription: 'Theme for testing the configuration translation mapper system'\nversion: VERSION\n",
+"core/modules/help/tests/themes/help_topics_test_theme/help_topics_test_theme.info.yml": "name: Test Help Topics\ntype: theme\nbase theme: false\ndescription: A theme to test help topics.\nversion: VERSION\n",
+"core/modules/history/tests/themes/history_test_theme/history_test_theme.info.yml": "name: 'History Test Theme'\ntype: theme\ndescription: 'Theme for history tests.'\nversion: VERSION\nbase theme: stark\n",
+"core/modules/layout_discovery/tests/themes/test_layout_theme/test_layout_theme.info.yml": "name: 'Test layout theme'\ntype: theme\ndescription: 'Theme for testing a theme-provided layout'\nversion: VERSION\nbase theme: stark\n",
+"core/modules/link/tests/themes/link_test_theme/link_test_theme.info.yml": "name: 'Link Test Theme'\ntype: theme\ndescription: 'Theme for testing link module'\nversion: VERSION\nbase theme: stark\n",
+"core/modules/system/tests/themes/HookCollector/oop_hook_theme/oop_hook_theme.info.yml": "name: 'OOP hook test theme'\ntype: theme\ndescription: 'Test theme for OOP hooks.'\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_module/oop_hook_theme_with_module.info.yml": "name: 'OOP hook test theme with module parameter'\ntype: theme\ndescription: 'Test theme for OOP hooks.'\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_order/oop_hook_theme_with_order.info.yml": "name: 'OOP hook test theme with order parameter'\ntype: theme\ndescription: 'Test theme for OOP hooks.'\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_remove/oop_hook_theme_with_remove.info.yml": "name: 'OOP hook test theme with remove attribute'\ntype: theme\ndescription: 'Test theme for OOP hooks.'\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_reorder/oop_hook_theme_with_reorder.info.yml": "name: 'OOP hook test theme with reorder attribute'\ntype: theme\ndescription: 'Test theme for OOP hooks.'\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/HookCollector/procedural_hook_theme/procedural_hook_theme.info.yml": "name: 'Procedural hook test'\ntype: theme\ndescription: 'Test theme for procedural hooks.'\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/HookCollector/procedural_hook_theme/procedural_hook_theme.theme": "",
+"core/modules/system/tests/themes/deprecated_theme_test/deprecated_theme_test.info.yml": "name: 'Deprecated theme test'\ntype: theme\ndescription: 'Deprecated test theme.'\nversion: VERSION\nlifecycle: deprecated\nlifecycle_link: 'https://example.com/deprecated'\nbase theme: false\n",
+"core/modules/system/tests/themes/evil/evil.info.yml": "name: <script>alert('Evil theme name');</script>\ntype: theme\ndescription: <script>alert('Evil theme desc');</script>\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/experimental_theme_dependency_test/experimental_theme_dependency_test.info.yml": "name: 'Experimental dependency test'\ntype: theme\ndescription: 'Experimental dependency test theme.'\nversion: VERSION\nbase theme: experimental_theme_test\n",
+"core/modules/system/tests/themes/experimental_theme_test/experimental_theme_test.info.yml": "name: 'Experimental test'\ntype: theme\ndescription: 'Experimental test theme.'\nversion: VERSION\nbase theme: false\nlifecycle: experimental\n",
+"core/modules/system/tests/themes/name_collision_test/name_collision_test.info.yml": "name: 'Theme Same Name as Module'\ntype: theme\ndescription: 'Test theme with the same name as a module.'\nbase theme: false\nversion: VERSION\n",
+"core/modules/system/tests/themes/obsolete_theme_test/obsolete_theme_test.info.yml": "name: 'Obsolete theme test'\ntype: theme\ndescription: 'Obsolete test theme.'\nversion: VERSION\nlifecycle: obsolete\nlifecycle_link: 'https://example.com/obsolete'\nbase theme: false\n",
+"core/modules/system/tests/themes/sdc_theme_test/sdc_theme_test.info.yml": "name: 'SDC test theme'\ntype: theme\ndescription: 'Test theme for sdc.'\nversion: VERSION\nbase theme: sdc_theme_test_base\n\nenforce_prop_schemas: false\n\nlibraries:\n  - sdc_theme_test/reset\n",
+"core/modules/system/tests/themes/sdc_theme_test_base/sdc_theme_test_base.info.yml": "name: 'SDC test theme'\ntype: theme\ndescription: 'Test theme for sdc.'\nversion: VERSION\nbase theme: starterkit_theme\n\nenforce_prop_schemas: false\n",
+"core/modules/system/tests/themes/sdc_theme_test_enforce_schema/sdc_theme_test_enforce_schema.info.yml": "name: 'SDC test theme'\ntype: theme\ndescription: 'Test theme for sdc that enforces schema definitions.'\nversion: VERSION\nbase theme: sdc_theme_test\n\nenforce_prop_schemas: true\n",
+"core/modules/system/tests/themes/sdc_theme_test_enforce_schema_invalid/sdc_theme_test_enforce_schema_invalid.info.yml": "name: 'SDC test theme'\ntype: theme\ndescription: 'Test theme for sdc that enforces schema and provides a schema-less component.'\nversion: VERSION\nbase theme: sdc_theme_test\n\nenforce_prop_schemas: true\n",
+"core/modules/system/tests/themes/test_base_theme/test_base_theme.info.yml": "name: 'Theme test base theme'\ntype: theme\ndescription: 'Test theme which acts as a base theme for other test subthemes.'\nversion: VERSION\nbase theme: false\nhidden: true\n\nlibraries:\n  - test_base_theme/base\n  - test_base_theme/messages\n  - test_base_theme/global-styling\nlibraries-override:\n  core/drupal.dialog:\n    js:\n      misc/dialog/dialog.js: false\n  core/loadjs:\n    js:\n      assets/vendor/loadjs/loadjs.min.js: js/loadjs.min.js\n  theme_test/theme_stylesheets_override_and_remove_test:\n    css:\n      base:\n        css/base-remove.css: false\n",
+"core/modules/system/tests/themes/test_child_theme/test_child_theme.info.yml": "name: 'Theme test child theme'\ntype: theme\nversion: VERSION\nbase theme: test_parent_theme\n",
+"core/modules/system/tests/themes/test_ckeditor_stylesheets_drupal_root/test_ckeditor_stylesheets_drupal_root.info.yml": "name: Test Drupal root CKEditor stylesheets\ntype: theme\ndescription: 'A theme that uses a Drupal root CKEditor stylesheet.'\npackage: Testing\nversion: VERSION\nbase theme: false\n\nckeditor5-stylesheets:\n  - /core/modules/system/tests/themes/test_ckeditor_stylesheets_drupal_root/css/yokotsoko.css\n",
+"core/modules/system/tests/themes/test_ckeditor_stylesheets_external/test_ckeditor_stylesheets_external.info.yml": "name: Test external CKEditor stylesheets\ntype: theme\ndescription: 'A theme that uses an external CKEditor stylesheet.'\nversion: VERSION\nbase theme: false\nckeditor_stylesheets:\n  - https://fonts.googleapis.com/css?family=Open+Sans\nckeditor5-stylesheets:\n  - https://fonts.googleapis.com/css?family=Open+Sans\n",
+"core/modules/system/tests/themes/test_ckeditor_stylesheets_protocol_relative/test_ckeditor_stylesheets_protocol_relative.info.yml": "name: Test protocol-relative CKEditor stylesheets\ntype: theme\ndescription: 'A theme that uses a protocol-relative CKEditor stylesheet.'\nversion: VERSION\nbase theme: false\nckeditor_stylesheets:\n  - //fonts.googleapis.com/css?family=Open+Sans\nckeditor5-stylesheets:\n  - //fonts.googleapis.com/css?family=Open+Sans\n",
+"core/modules/system/tests/themes/test_ckeditor_stylesheets_relative/test_ckeditor_stylesheets_relative.info.yml": "name: Test relative CKEditor stylesheets\ntype: theme\ndescription: 'A theme that uses a relative CKEditor stylesheet.'\nversion: VERSION\nbase theme: false\nckeditor_stylesheets:\n  - css/yokotsoko.css\nckeditor5-stylesheets:\n  - css/yokotsoko.css\n",
+"core/modules/system/tests/themes/test_ckeditor_stylesheets_without_5/test_ckeditor_stylesheets_without_5.info.yml": "name: No setting for CKEditor 5 stylesheets\ntype: theme\ndescription: 'A theme that uses ckeditor_stylesheets without ckeditor5-stylesheets.'\npackage: Testing\nversion: VERSION\nbase theme: false\n\nckeditor_stylesheets:\n  - /core/modules/system/tests/themes/test_ckeditor_stylesheets_without_5/css/yokotsoko.css\n",
+"core/modules/system/tests/themes/test_core_semver/test_core_semver.info.yml": "name: 'Theme test with semver core version'\ntype: theme\nbase theme: false\ndescription: 'Test theme which has semver core version.'\nversion: VERSION\ncore_version_requirement: ^8 || ^9 || ^10\n",
+"core/modules/system/tests/themes/test_deprecated_suggestion_theme/test_deprecated_suggestion_theme.info.yml": "name: 'Theme test for deprecated theme suggestions'\ntype: theme\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/test_deprecated_theme/test_deprecated_theme.info.yml": "name: 'Test deprecated theme'\ntype: theme\ndescription: 'Support module for testing deprecated themes.'\nversion: VERSION\nbase theme: false\nlifecycle: deprecated\nlifecycle_link: 'http://example.com/deprecated_theme'\n",
+"core/modules/system/tests/themes/test_installer_theme/test_installer_theme.info.yml": "name: 'Custom installer theme'\ntype: theme\ndescription: 'A custom installer theme to test that the installer can be themed.'\nbase theme: claro\nversion: VERSION\n",
+"core/modules/system/tests/themes/test_installer_theme/test_installer_theme.theme": "",
+"core/modules/system/tests/themes/test_invalid_base_theme/test_invalid_base_theme.info.yml": "name: 'Theme test with invalid base theme'\ntype: theme\ndescription: 'Test theme which has a non-existent base theme.'\nversion: VERSION\nbase theme: not_real_test_base_theme\n",
+"core/modules/system/tests/themes/test_invalid_base_theme_sub/test_invalid_base_theme_sub.info.yml": "name: 'Theme test with valid base theme but no grandparent base theme'\ntype: theme\ndescription: 'Test theme which has a non-existent base theme in the base chain.'\nversion: VERSION\nbase theme: test_invalid_base_theme\n",
+"core/modules/system/tests/themes/test_invalid_core_semver/test_invalid_core_semver.info.yml": "name: 'Theme test with invalid semver core version'\ntype: theme\nbase theme: false\ndescription: 'Test theme which has an invalid semver core version.'\nversion: VERSION\ncore_version_requirement: ^7\n",
+"core/modules/system/tests/themes/test_invalid_engine/test_invalid_engine.info.yml": "name: 'Theme test with invalid theme engine'\ntype: theme\ndescription: 'Test theme which has a non-existent theme engine.'\nversion: VERSION\nengine: not_real_engine\nbase theme: false\n",
+"core/modules/system/tests/themes/test_invalid_region/test_invalid_region.info.yml": "name: 'Theme test with missing content region'\ntype: theme\nbase theme: false\ndescription: 'Test theme which has a non-existent content region.'\nversion: VERSION\nregions:\n  - foo: Foo\n",
+"core/modules/system/tests/themes/test_messages/test_messages.info.yml": "name: 'Theme test messages'\ntype: theme\ndescription: 'Test theme which provides another div for messages.'\nversion: VERSION\nbase theme: starterkit_theme\n",
+"core/modules/system/tests/themes/test_parent_theme/test_parent_theme.info.yml": "name: 'Theme test parent theme'\ntype: theme\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/test_subsubtheme/test_subsubtheme.info.yml": "name: 'Theme test subsubtheme'\ntype: theme\ndescription: 'Test theme which uses test_subtheme as the base theme.'\nversion: VERSION\nbase theme: test_subtheme\nlibraries-override:\n  test_base_theme/global-styling:\n    css:\n      base:\n        css/sub-sub-last-override.css: false\n",
+"core/modules/system/tests/themes/test_subtheme/test_subtheme.info.yml": "name: 'Theme test subtheme'\ntype: theme\ndescription: 'Test theme which uses test_base_theme as the base theme.'\nversion: VERSION\nbase theme: test_base_theme\nlibraries:\n  - test_subtheme/global-styling\nlibraries-override:\n  theme_test/theme_stylesheets_override_and_remove_test:\n    css:\n      base:\n        css/sub-remove.css: false\n  test_base_theme/global-styling:\n    css:\n      base:\n        base-add.sub-remove.css: false\nlibraries-extend:\n  test_base_theme/base:\n    - test_subtheme/global-styling\n",
+"core/modules/system/tests/themes/test_subtheming_ckeditor_stylesheets_without_5/test_subtheming_ckeditor_stylesheets_without_5.info.yml": "name: No setting for CKEditor 5 stylesheets here or subtheme\ntype: theme\ndescription: 'A theme that uses ckeditor_stylesheets without ckeditor5-stylesheets, nor does its base theme.'\npackage: Testing\nversion: VERSION\nbase theme: test_ckeditor_stylesheets_without_5\n\nckeditor_stylesheets:\n  - /core/modules/system/tests/themes/test_ckeditor_stylesheets_without_5/css/another.css\n",
+"core/modules/system/tests/themes/test_theme/test_theme.info.yml": "# Normally, themes may list CSS files like this, and if they exist in the theme\n# folder, then they get added to the page. If they have the same file name as a\n# module CSS file, then the theme's version overrides the module's version, so\n# that the module's version is not added to the page. Additionally, a theme may\n# have an entry like this one, without having the corresponding CSS file in the\n# theme's folder, and in this case, it just stops the module's version from\n# being loaded, and does not replace it with an alternate version. We have this\n# here in order for a test to ensure that this correctly prevents the module\n# version from being loaded, and that errors aren't caused by the lack of this\n# file within the theme folder.\nname: '<strong>Test theme</strong>'\ntype: theme\ndescription: 'Theme for testing the theme system'\nversion: VERSION\nbase theme: false\nlogo: images/logo2.svg\nlibraries:\n  - test_theme/base\n  - test_theme/messages\n  - test_theme/global-styling\nlibraries-override:\n  # Replace an entire library.\n  core/drupal.collapse: test_theme/collapse\n  # Remove an entire library.\n  core/drupal.progress: false\n  # Replace particular library assets.\n  test_theme/base:\n    css:\n      component:\n        /core/modules/system/tests/themes/test_base_theme/css/components/button.css: css/my-button.css\n        /core/modules/system/tests/themes/test_base_theme/css/components/container-inline.css: /themes/my_theme/css/my-container-inline.css\n        /core/modules/system/tests/themes/test_base_theme/css/components/details.css: /themes/my_theme/css/my-details.css\n  # Remove particular library assets.\n  test_theme/dialog:\n    css:\n      component:\n        /core/modules/system/tests/themes/test_base_theme/css/components/dialog.css: false\n  system/base:\n    css:\n      component:\n        css/components/js.module.css: false\n  # It works for JS as well.\n  core/drupal.batch:\n    js:\n      misc/batch.js: js/collapse.js\n  # Use Drupal-relative paths.\n  core/drupal.dropbutton:\n    css:\n      component:\n        misc/dropbutton/dropbutton.css: /themes/my_theme/css/dropbutton.css\n  # Use stream wrappers.\n  core/drupal.vertical-tabs:\n    css:\n      component:\n        misc/vertical-tabs.css: public://my_css/vertical-tabs.css\n  # Use a protocol-relative URI.\n  core/drupal.displace:\n    js:\n      misc/displace.js: //my-server/my_theme/js/overridden.js\n  # Use an absolute URI.\n  core/drupal.announce:\n    js:\n      misc/announce.js: http://example.com/my_theme/js/announce.js\n\nregions:\n  content: Content\n  left: Left\n  right: Right\n",
+"core/modules/system/tests/themes/test_theme_alter/test_theme_alter.info.yml": "name: 'Test Theme Alters'\ntype: theme\ndescription: 'Theme for testing the theme system'\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/test_theme_depending_on_constrained_modules/test_theme_depending_on_constrained_modules.info.yml": "name: Test Theme Depending on Version Constrained Modules\ntype: theme\nbase theme: stark\ndependencies:\n  - test_module_compatible_constraint (>=8.x-1.x)\n  - test_module_incompatible_constraint (>=8.x-2.x)\n",
+"core/modules/system/tests/themes/test_theme_depending_on_modules/test_theme_depending_on_modules.info.yml": "name: Test Theme Depending on Modules\ntype: theme\nbase theme: stark\ndependencies:\n  - test_module_required_by_theme\n  - test_another_module_required_by_theme\n",
+"core/modules/system/tests/themes/test_theme_depending_on_nonexisting_module/test_theme_depending_on_nonexisting_module.info.yml": "name: Test Theme Depending on Nonexisting Module\ntype: theme\nbase theme: stark\nversion: VERSION\ndependencies:\n  - test_module_non_existing\n",
+"core/modules/system/tests/themes/test_theme_engine_theme/test_theme_engine_theme.info.yml": "name: 'Test theme for the test theme engine'\ntype: theme\ndescription: 'Theme for testing theme engines'\nversion: VERSION\nengine: test_theme_engine\nbase theme: false\n",
+"core/modules/system/tests/themes/test_theme_having_veery_long_name_which_is_too_long/test_theme_having_veery_long_name_which_is_too_long.info.yml": "type: theme\nbase theme: false\nname: 'Test theme with a too long name'\nversion: VERSION\n",
+"core/modules/system/tests/themes/test_theme_libraries_empty/test_theme_libraries_empty.info.yml": "name: 'Test theme libraries empty'\ntype: theme\ndescription: 'Test theme with empty libraries in theme.info.yml'\nversion: VERSION\nbase theme: starterkit_theme\nlibraries:\n",
+"core/modules/system/tests/themes/test_theme_libraries_extend/test_theme_libraries_extend.info.yml": "name: 'Test theme libraries-extend'\ntype: theme\ndescription: 'Test Theme with libraries-extend'\nversion: VERSION\nbase theme: starterkit_theme\nlibraries-extend:\n  starterkit_theme/test-navigation:\n    - test_theme_libraries_extend/extend_one\n    - test_theme_libraries_extend/extend_two\n  core/drupal.dialog:\n    - test_theme_libraries_extend/non_existent_library\n  test_theme/collapse:\n    - not_a_string:\n        expected: 'an exception'\n",
+"core/modules/system/tests/themes/test_theme_libraries_override_with_drupal_settings/test_theme_libraries_override_with_drupal_settings.info.yml": "name: 'Test theme libraries-override'\ntype: theme\ndescription: 'Theme with drupalSettings libraries-override'\nversion: VERSION\nbase theme: starterkit_theme\nlibraries-override:\n  # drupalSettings libraries override. Should throw a\n  # \\Drupal\\Core\\Asset\\Exception\\InvalidLibrariesOverrideSpecificationException.\n  core/drupal.ajax:\n    drupalSettings:\n      ajaxPageState: { }\n",
+"core/modules/system/tests/themes/test_theme_libraries_override_with_invalid_asset/test_theme_libraries_override_with_invalid_asset.info.yml": "name: 'Test theme libraries-override'\ntype: theme\ndescription: 'Theme with invalid libraries-override asset spec.'\nversion: VERSION\nbase theme: starterkit_theme\nlibraries-override:\n  # A malformed library asset name. Should throw a\n  # \\Drupal\\Core\\Asset\\Exception\\InvalidLibrariesOverrideSpecificationException.\n  core/drupal.dialog:\n    css: false\n",
+"core/modules/system/tests/themes/test_theme_mixed_module_dependencies/test_theme_mixed_module_dependencies.info.yml": "name: Test Theme with a Module Dependency and Base Theme with a Different Module Dependency\ntype: theme\nbase theme: test_theme_depending_on_modules\ndependencies:\n  - help\n",
+"core/modules/system/tests/themes/test_theme_nyan_cat_engine/test_theme_nyan_cat_engine.info.yml": "# cspell:ignore nyan\nname: 'Test theme for Nyan Cat engine'\ntype: theme\ndescription: 'Theme for testing the theme system with the Nyan Cat theme engine'\nversion: VERSION\nengine: nyan_cat\nbase theme: false\n",
+"core/modules/system/tests/themes/test_theme_settings/test_theme_settings.info.yml": "name: 'Theme test theme-settings.php'\ntype: theme\ndescription: 'Test theme that extends theme settings options via theme-settings.php file'\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/test_theme_settings_features/test_theme_settings_features.info.yml": "name: Test features\ntype: theme\nbase theme: false\ndescription: 'Test theme to test theme settings with limited features.'\nfeatures:\n  - node_user_picture\n  - comment_user_picture\n  - comment_user_verification\n",
+"core/modules/system/tests/themes/test_theme_theme/test_theme_theme.info.yml": "name: 'Theme test theme.theme file'\ntype: theme\ndescription: 'Test theme that extends theme settings options via theme.theme file'\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/test_theme_twig_registry_loader/test_theme_twig_registry_loader.info.yml": "name: 'Twig registry loader test'\ntype: theme\nbase theme: false\ndescription: 'Support module for Twig registry loader testing.'\nversion: VERSION\n",
+"core/modules/system/tests/themes/test_theme_twig_registry_loader_subtheme/test_theme_twig_registry_loader_subtheme.info.yml": "name: 'Twig registry loader test subtheme'\ntype: theme\nbase theme: test_theme_twig_registry_loader_theme\ndescription: 'Support module for Twig registry loader testing.'\nversion: VERSION\n",
+"core/modules/system/tests/themes/test_theme_twig_registry_loader_theme/test_theme_twig_registry_loader_theme.info.yml": "name: 'Twig registry loader test theme'\ntype: theme\nbase theme: test_theme_twig_registry_loader\ndescription: 'Support module for Twig registry loader testing.'\nversion: VERSION\n",
+"core/modules/system/tests/themes/test_theme_updates/test_theme_updates.info.yml": "name: Test Theme Updates\ntype: theme\ndescription: A theme that has a post update.\nversion: VERSION\nbase theme: false\n",
+"core/modules/system/tests/themes/test_theme_with_a_base_theme_depending_on_modules/test_theme_with_a_base_theme_depending_on_modules.info.yml": "name: Test Theme with a Base Theme Depending on Modules\ntype: theme\nbase theme: test_theme_depending_on_modules\n",
+"core/modules/system/tests/themes/test_theme_with_deprecated_libraries/test_theme_with_deprecated_libraries.info.yml": "name: 'Test theme with deprecated libraries'\ntype: theme\ndescription: 'Test theme to test themes with deprecated libraries.'\nversion: VERSION\npackage: Testing\nbase theme: test_theme\n\nlibraries-override:\n  theme_test/deprecated_library:\n    css:\n      base:\n        css/foo.css: css/bar.css\n  theme_test/moved_from:\n    css:\n      base:\n        css/foo.css: css/bar.css\n    js:\n      js/bar.js: false\n\nlibraries-extend:\n  theme_test/another_deprecated_library:\n    - test_theme_with_deprecated_libraries/library\n",
+"core/modules/system/tests/themes/test_wild_west/test_wild_west.info.yml": "name: Test Wild West\ntype: theme\ndescription: A theme that doesn't use Stable 9 as its base. It tests the wild west instead.\nversion: VERSION\nbase theme: false\n",
+"core/modules/update/tests/themes/update_test_base_theme/update_test_base_theme.info.yml": "name: 'Update test base theme'\ntype: theme\nbase theme: false\ndescription: 'Test theme which acts as a base theme for other test subthemes.'\nversion: VERSION\n",
+"core/modules/update/tests/themes/update_test_subtheme/update_test_subtheme.info.yml": "name: 'Update test subtheme'\ntype: theme\ndescription: 'Test theme which uses update_test_base_theme as the base theme.'\nversion: VERSION\nbase theme: update_test_base_theme\n",
+"core/modules/user/tests/themes/user_test_theme/user_test_theme.info.yml": "name: 'User Test theme'\ntype: theme\nbase theme: false\ndescription: 'Theme for testing the available fields in user twig template'\nversion: VERSION\n",
+"core/modules/views/tests/themes/views_test_checkboxes_theme/views_test_checkboxes_theme.info.yml": "name: Views test checkboxes theme\ntype: theme\nbase theme: false\ndescription: Theme for testing Views rendering of checkboxes.\nversion: VERSION\n",
+"core/modules/views/tests/themes/views_test_checkboxes_theme/views_test_checkboxes_theme.theme": "",
+"core/modules/views/tests/themes/views_test_theme/views_test_theme.info.yml": "name: Views test theme\ntype: theme\nbase theme: false\ndescription: Theme for testing Views functionality.\nversion: VERSION\n",
+"core/modules/views_ui/tests/themes/views_ui_test_theme/views_ui_test_theme.info.yml": "name: 'Views UI Test Theme'\ntype: theme\ndescription: 'Test theme for testing Views UI.'\nversion: VERSION\nbase theme: stark\npackage: Testing\n",
+"core/themes/claro/claro.info.yml": "# This theme is marked as @internal. It is intended to evolve and change over\n# minor releases.\n# Change record https://www.drupal.org/node/2582945.\n# As the UI of Drupal improves between minor versions, the markup and assets\n# in the Claro theme will change. The Claro theme is not backwards compatible.\n# If you wish to modify the output or assets of Claro you can:\n# 1. Copy the whole of Claro and rename it as your own administration theme. You\n# will need to manually manage your own updates if you want to stay up to\n# date with Claro's bug fixes and feature support.\n#\n# 2. Sub-theme Claro. This is only recommended if you want to make minor tweaks\n# and understand that Claro could break your modifications as it changes.\nname: Claro\ntype: theme\nbase theme: false\ndescription: A clean, accessible, and powerful Drupal administration theme.\nalt text: Screenshot of Claro, Drupal administration theme.\npackage: Core\nversion: VERSION\nlibraries:\n  - core/drupal.message\n  - core/normalize\n  - claro/global-styling\nlibraries-override:\n  core/drupal.tabledrag:\n    css:\n      component:\n        misc/components/tabledrag.module.css: css/components/tabledrag.css\n\n  core/drupal.ajax:\n    css:\n      component:\n        misc/components/ajax-progress.module.css: css/components/ajax-progress.module.css\n\n  core/drupal.autocomplete:\n    css:\n      component:\n        misc/components/autocomplete-loading.module.css: css/components/autocomplete-loading.module.css\n\n  system/status.report: claro/status.report\n\n  system/admin:\n    css:\n      theme:\n        css/system.admin.css: false\n\n  core/drupal.dropbutton:\n    css:\n      component:\n        misc/dropbutton/dropbutton.css: css/components/dropbutton.css\n\n  core/drupal.vertical-tabs:\n    css:\n      component:\n        misc/vertical-tabs.css: false\n\n  core/internal.jquery_ui:\n    css:\n      theme:\n        assets/vendor/jquery.ui/themes/base/theme.css: false\n\n  core/drupal.dialog:\n    css:\n      component:\n        assets/vendor/jquery.ui/themes/base/dialog.css: false\n\n  user/drupal.user:\n    css:\n      component:\n        css/user.module.css: false\n\n  field_ui/drupal.field_ui:\n    css:\n      theme:\n        css/field_ui.admin.css: css/theme/field-ui.admin.css\n\n  toolbar/toolbar:\n    css:\n      component:\n        css/toolbar.module.css: css/components/toolbar.module.css\n      theme:\n        css/toolbar.theme.css: css/theme/toolbar.theme.css\n        css/toolbar.icons.theme.css: css/theme/toolbar.icons.theme.css\n\n  toolbar/toolbar.menu:\n    css:\n      state:\n        css/toolbar.menu.css: css/state/toolbar.menu.css\n\n  views_ui/admin.styling:\n    css:\n      component:\n        css/views_ui.admin.css: css/components/views_ui.admin.css\n      theme:\n        css/views_ui.admin.theme.css: css/theme/views_ui.admin.theme.css\n\nlibraries-extend:\n  core/drupal.collapse:\n    - claro/details-focus\n  core/drupal.dialog:\n    - claro/claro.drupal.dialog\n  core/drupal.dropbutton:\n    - claro/dropbutton\n  core/drupal.checkbox:\n    - claro/checkbox\n  core/drupal.item-list:\n    - claro/item-list\n  core/drupal.message:\n    - claro/messages\n  core/drupal.progress:\n    - claro/progress\n  core/drupal.tabbingmanager:\n    - claro/tabbingmanager\n  core/drupal.tabledrag:\n    - claro/claro.tabledrag\n  core/drupal.tableselect:\n    - claro/tableselect\n  core/drupal.tablesort:\n    - claro/drupal.tablesort\n  core/drupal.vertical-tabs:\n    - claro/vertical-tabs\n  file/drupal.file:\n    - claro/file\n  filter/drupal.filter.admin:\n    - claro/filter\n  filter/drupal.filter:\n    - claro/filter\n  system/admin:\n    - claro/system.admin\n  core/drupal.autocomplete:\n    - claro/autocomplete\n  core/drupal.ajax:\n    - claro/ajax\n  user/drupal.user:\n    - claro/form.password-confirm\n  node/drupal.node.preview:\n    - claro/drupal.node.preview\n  system/status.report:\n    - claro/status.report\n  views/views.module:\n    - claro/views\n  views_ui/admin.styling:\n    - claro/views_ui\n  media/media_embed_ckeditor_theme:\n    - claro/classy.media_embed_ckeditor_theme\n  media_library/ui:\n    - claro/media_library.ui\n  media_library/view:\n    - claro/media_library.theme\n  media_library/widget:\n    - claro/media_library.theme\n  image/admin:\n    - claro/image.admin\n\nregions:\n  header: Header\n  pre_content: Pre-content\n  breadcrumb: Breadcrumb\n  highlighted: Highlighted\n  help: Help\n  content: Content\n  page_top: Page top\n  page_bottom: Page bottom\n  sidebar_first: First sidebar\nregions_hidden:\n  - sidebar_first\n",
+"core/themes/default_admin/default_admin.info.yml": "name: Default Admin\ntype: theme\nbase theme: false\ndescription: A clean, accessible and powerful Drupal administration theme with a strong focus on improving the editorial experience.\nalt text: Screenshot of Default Admin, the Drupal administration theme.\npackage: Core\nversion: VERSION\nlifecycle: experimental\n\nlibraries:\n  - core/drupal.message\n  - core/normalize\n  - default_admin/global-styling\n\nlibraries-override:\n  core/drupal.tabledrag: default_admin/admin.tabledrag\n\n  core/drupal.ajax:\n    css:\n      component:\n        misc/components/ajax-progress.module.css: css/components/ajax-progress.module.css\n\n  core/drupal.autocomplete:\n    css:\n      component:\n        misc/components/autocomplete-loading.module.css: false\n\n  system/status.report: default_admin/status.report\n\n  system/admin:\n    css:\n      theme:\n        css/system.admin.css: false\n\n  contextual/drupal.contextual-links:\n    css:\n      theme:\n        css/contextual.icons.theme.css: false\n\n  core/drupal.dropbutton:\n    css:\n      component:\n        misc/dropbutton/dropbutton.css: css/components/dropbutton.css\n\n  core/drupal.vertical-tabs:\n    css:\n      component:\n        misc/vertical-tabs.css: false\n\n  core/internal.jquery_ui:\n    css:\n      theme:\n        assets/vendor/jquery.ui/themes/base/theme.css: false\n\n  core/drupal.dialog:\n    css:\n      component:\n        assets/vendor/jquery.ui/themes/base/dialog.css: false\n\n  user/drupal.user:\n    css:\n      component:\n        css/user.module.css: false\n\n  field_ui/drupal.field_ui:\n    css:\n      theme:\n        css/field_ui.admin.css: css/theme/field-ui.admin.css\n\n  node/drupal.node:\n    css:\n      layout:\n        css/node.module.css: false\n\n  node/form:\n    css:\n      layout:\n        css/node.module.css: false\n\n  toolbar/toolbar:\n    css:\n      theme:\n        css/toolbar.theme.css: css/theme/toolbar.theme.css\n        css/toolbar.icons.theme.css: css/theme/toolbar.icons.theme.css\n\n  toolbar/toolbar.menu:\n    css:\n      state:\n        css/toolbar.menu.css: css/state/toolbar.menu.css\n\n  views_ui/admin.styling:\n    css:\n      component:\n        css/views_ui.admin.css: false\n      theme:\n        css/views_ui.admin.theme.css: false\n\n  # Admin overrides: replace\n  media_library/view:\n    js:\n      js/media_library.view.js: migration/js/media_library.view.js\n\n  core/drupal.tableselect:\n    js:\n      misc/tableselect.js: migration/js/tableselect.js\n\n  default_admin/global-styling:\n    css:\n      layout:\n        css/layout/local-actions.css: false\n      theme:\n        css/theme/colors.css: false\n\n  core/drupal.tableheader:\n    js:\n      misc/tableheader.js: false\n    css:\n      component:\n        css/components/sticky-header.module.css: false\n        misc/components/sticky-header.module.css: false\n\nlibraries-extend:\n  core/drupal.collapse:\n    - default_admin/details-focus\n  core/drupal.dialog:\n    - default_admin/admin.drupal.dialog\n  core/drupal.dropbutton:\n    - default_admin/dropbutton\n  core/drupal.checkbox:\n    - default_admin/checkbox\n  core/drupal.message:\n    - default_admin/messages\n  core/drupal.progress:\n    - default_admin/progress\n  core/drupal.tabbingmanager:\n    - default_admin/tabbingmanager\n  core/drupal.tableselect:\n    - default_admin/tableselect\n  core/drupal.tablesort:\n    - default_admin/drupal.tablesort\n  core/drupal.vertical-tabs:\n    - default_admin/vertical-tabs\n  file/drupal.file:\n    - default_admin/file\n  filter/drupal.filter.admin:\n    - default_admin/filter\n  filter/drupal.filter:\n    - default_admin/filter\n  dblog/drupal.dblog:\n    - default_admin/drupal.dblog\n  system/admin:\n    - default_admin/system.admin\n  core/drupal.autocomplete:\n    - default_admin/autocomplete\n  core/drupal.ajax:\n    - default_admin/ajax\n  update/drupal.update.admin:\n    - default_admin/drupal.update.admin\n  user/drupal.user:\n    - default_admin/form.password-confirm\n  user/drupal.user.admin:\n    - default_admin/drupal.user.admin\n  node/drupal.node.preview:\n    - default_admin/drupal.node.preview\n  system/status.report:\n    - default_admin/status.report\n  views/views.module:\n    - default_admin/views\n  views_ui/admin.styling:\n    - default_admin/views_ui\n  media/media_embed_ckeditor_theme:\n    - default_admin/media_embed_ckeditor_theme\n  media_library/ui:\n    - default_admin/media_library\n  media_library/view:\n    - default_admin/media_library\n  media_library/widget:\n    - default_admin/media_library\n  image/admin:\n    - default_admin/image.admin\n  core/drupal.tableheader:\n    - default_admin/tableheader\n  contextual/drupal.contextual-links:\n    - default_admin/contextual_links\n\nckeditor5-stylesheets: false\n\n# Regions\nregions:\n  header: Header\n  pre_content: Pre-content\n  breadcrumb: Breadcrumb\n  highlighted: Highlighted\n  help: Help\n  content: Content\n  page_top: Page top\n  page_bottom: Page bottom\n  sidebar_first: First sidebar\nregions_hidden:\n  - sidebar_first\n",
+"core/themes/olivero/olivero.info.yml": "# This theme is marked as @internal. It is intended to evolve and change over\n# minor releases.\n# As the UI of Drupal improves between minor versions, the markup and assets in\n# the Olivero theme will change. The Olivero theme is not backwards compatible\n# If you wish to modify the output or assets of Olivero you can:\n# 1. Copy the whole of Olivero and rename it as your own theme. You will need to\n# manually manage your own updates if you want to stay up to date with Olivero's\n# bug fixes and feature support.\n#\n# 2. Sub-theme Olivero. This is only recommended if you want to make minor\n# tweaks and understand that Olivero could break your modifications as it\n# changes.\nname: Olivero\ntype: theme\nbase theme: false\ndescription: A clean, accessible, and flexible Drupal front-end theme.\nalt text: Screenshot of Olivero, Drupal front-end theme.\npackage: Core\nversion: VERSION\nlibraries:\n  - olivero/global-styling\nregions:\n  header: Header\n  primary_menu: Primary menu\n  secondary_menu: Secondary menu\n  hero: Hero (full width)\n  highlighted: Highlighted\n  breadcrumb: Breadcrumb\n  social: Social Bar\n  content_above: Content Above\n  content: Content\n  sidebar: Sidebar\n  content_below: Content Below\n  footer_top: Footer Top\n  footer_bottom: Footer Bottom\nlibraries-override:\n  core/drupal.ajax:\n    css:\n      component:\n        core/components/ajax-progress.module.css: css/components/ajax-progress.module.css\n  core/drupal.autocomplete:\n    css:\n      component:\n        core/components/autocomplete-loading.module.css: css/components/autocomplete-loading.module.css\n  system/admin:\n    css:\n      theme:\n        css/system.admin.css: false\n  core/drupal.checkbox: false\n  core/drupal.dropbutton:\n    css:\n      component:\n        misc/dropbutton/dropbutton.css: css/components/dropbutton.css\n  core/drupal.vertical-tabs:\n    css:\n      component:\n        misc/vertical-tabs.css: css/components/vertical-tabs.css\n  media/oembed.formatter: false\n  layout_builder/twocol_section: olivero/layout_builder_twocol_section\n  layout_builder/threecol_section: olivero/layout_builder_threecol_section\n  layout_builder/fourcol_section: olivero/layout_builder_fourcol_section\nlibraries-extend:\n  core/drupal.message:\n    - olivero/drupal.message\n  core/drupal.collapse:\n    - olivero/details\n  core/drupal.dialog:\n    - olivero/drupal.dialog\n  core/drupal.progress:\n    - olivero/progress\n  core/drupal.tabledrag:\n    - olivero/tabledrag\n  layout_discovery/onecol:\n    - olivero/layout_discovery_section\n  layout_discovery/twocol_bricks:\n    - olivero/layout_discovery_section\n  layout_discovery/twocol:\n    - olivero/layout_discovery_section\n  layout_discovery/threecol_25_50_25:\n    - olivero/layout_discovery_section\n  layout_discovery/threecol_33_34_33:\n    - olivero/layout_discovery_section\n  node/drupal.node.preview:\n    - olivero/drupal.node.preview\n  content_moderation/content_moderation:\n    - olivero/content_moderation\n",
+"core/themes/olivero/olivero.theme": "",
+"core/themes/stable9/stable9.info.yml": "name: Stable 9\ntype: theme\ndescription: A base theme using Drupal 9.0.0's core markup and CSS.\npackage: Core\nversion: VERSION\nbase theme: false\nhidden: true\nlifecycle: deprecated\nlifecycle_link: https://www.drupal.org/node/3223395#s-stable9\n\nlibraries-override:\n  block/drupal.block.admin:\n    css:\n      theme:\n        css/block.admin.css: css/block/block.admin.css\n  announcements_feed/drupal.announcements_feed.page:\n    css:\n      component:\n        css/announcements_feed.page.css: css/announcements_feed/announcements_feed.page.css\n  announcements_feed/drupal.announcements_feed.dialog:\n    css:\n      component:\n        css/announcements_feed.dialog.css: css/announcements_feed/announcements_feed.dialog.css\n  announcements_feed/drupal.announcements_feed.toolbar:\n    css:\n      component:\n        css/announcements_feed.toolbar.css: css/announcements_feed/announcements_feed.toolbar.css\n\n  config_translation/drupal.config_translation.admin:\n    css:\n      theme:\n        css/config_translation.admin.css: css/config_translation/config_translation.admin.css\n\n  content_translation/drupal.content_translation.admin:\n    css:\n      theme:\n        css/content_translation.admin.css: css/content_translation/content_translation.admin.css\n\n  content_moderation/content_moderation:\n    css:\n      component:\n        css/content_moderation.module.css: css/content_moderation/content_moderation.module.css\n      theme:\n        css/content_moderation.theme.css: css/content_moderation/content_moderation.theme.css\n\n  contextual/drupal.contextual-links:\n    css:\n      component:\n        css/contextual.module.css: css/contextual/contextual.module.css\n      theme:\n        css/contextual.theme.css: css/contextual/contextual.theme.css\n        css/contextual.icons.theme.css: css/contextual/contextual.icons.theme.css\n  contextual/drupal.contextual-toolbar:\n    css:\n      component:\n        css/contextual.toolbar.css: css/contextual/contextual.toolbar.css\n\n  core/drupal.ajax:\n    css:\n      component:\n        misc/components/ajax-progress.module.css: css/core/components/ajax-progress.module.css\n\n  core/drupal.autocomplete:\n    css:\n      component:\n        misc/components/autocomplete-loading.module.css: css/core/components/autocomplete-loading.module.css\n\n  core/drupal.dropbutton:\n    css:\n      component:\n        misc/dropbutton/dropbutton.css: css/core/dropbutton/dropbutton.css\n\n  core/drupal.fieldgroup:\n    css:\n      component:\n        misc/components/fieldgroup.module.css: css/core/components/fieldgroup.module.css\n\n  core/drupal.item-list:\n    css:\n      component:\n        misc/components/item-list.module.css: css/core/components/item-list.module.css\n\n  core/drupal.progress:\n    css:\n      component:\n        misc/components/progress.module.css: css/core/components/progress.module.css\n\n  core/drupal.textarea-resize:\n    css:\n      component:\n        misc/components/resize.module.css: css/core/components/resize.module.css\n\n  core/drupal.tabledrag:\n    css:\n      component:\n        misc/components/tabledrag.module.css: css/core/components/tabledrag.module.css\n        misc/components/tree-child.module.css: css/core/components/tree-child.module.css\n\n  core/drupal.tableheader:\n    css:\n      component:\n        misc/components/sticky-header.module.css: css/core/components/sticky-header.module.css\n\n  core/drupal.tablesort:\n    css:\n      component:\n        misc/components/tablesort.module.css: css/core/components/tablesort.module.css\n\n  core/drupal.vertical-tabs:\n    css:\n      component:\n        misc/vertical-tabs.css: css/core/vertical-tabs.css\n\n  core/drupal.reset-appearance:\n    css:\n      component:\n        misc/components/reset-appearance.module.css: css/core/components/reset-appearance.module.css\n\n  # Load version 3.0.3 of normalize.css for backwards compatibility.\n  core/normalize: stable9/normalize\n\n  dblog/drupal.dblog:\n    css:\n      component:\n        css/dblog.module.css: css/dblog/dblog.module.css\n\n  field_ui/drupal.field_ui:\n    css:\n      theme:\n        css/field_ui.admin.css: css/field_ui/field_ui.admin.css\n\n  filter/caption:\n    css:\n      component:\n        css/filter.caption.css: css/filter/filter.caption.css\n\n  image/admin:\n    css:\n      theme:\n        css/image.admin.css: css/image/image.admin.css\n\n  language/drupal.language.admin:\n    css:\n      theme:\n        css/language.admin.css: css/language/language.admin.css\n\n  layout_discovery/onecol:\n    css:\n      theme:\n        layouts/onecol/onecol.css: layouts/layout_discovery/onecol/onecol.css\n  layout_discovery/twocol_bricks:\n    css:\n      theme:\n        layouts/twocol_bricks/twocol_bricks.css: layouts/layout_discovery/twocol_bricks/twocol_bricks.css\n  layout_discovery/twocol:\n    css:\n      theme:\n        layouts/twocol/twocol.css: layouts/layout_discovery/twocol/twocol.css\n  layout_discovery/threecol_25_50_25:\n    css:\n      theme:\n        layouts/threecol_25_50_25/threecol_25_50_25.css: layouts/layout_discovery/threecol_25_50_25/threecol_25_50_25.css\n  layout_discovery/threecol_33_34_33:\n    css:\n      theme:\n        layouts/threecol_33_34_33/threecol_33_34_33.css: layouts/layout_discovery/threecol_33_34_33/threecol_33_34_33.css\n\n  layout_builder/drupal.layout_builder:\n    css:\n      theme:\n        css/layout-builder.css: css/layout_builder/layout-builder.css\n  layout_builder/twocol_section:\n    css:\n      theme:\n        layouts/twocol_section/twocol_section.css:  layouts/layout_builder/twocol_section/twocol_section.css\n  layout_builder/threecol_section:\n    css:\n      theme:\n        layouts/threecol_section/threecol_section.css: layouts/layout_builder/threecol_section/threecol_section.css\n  layout_builder/fourcol_section:\n    css:\n      theme:\n        layouts/fourcol_section/fourcol_section.css: layouts/layout_builder/fourcol_section/fourcol_section.css\n\n  locale/drupal.locale.admin:\n    css:\n      component:\n        css/locale.admin.css: css/locale/locale.admin.css\n\n  media/filter.caption:\n    css:\n      component:\n        css/filter.caption.css: css/media/filter.caption.css\n\n  media/oembed.formatter:\n    css:\n      component:\n        css/oembed.formatter.css: css/media/oembed.formatter.css\n  media/oembed.frame:\n    css:\n      component:\n        css/oembed.frame.css: css/media/oembed.frame.css\n\n  menu_ui/drupal.menu_ui.adminforms:\n    css:\n      theme:\n        css/menu_ui.admin.css: css/menu_ui/menu_ui.admin.css\n\n  migrate_drupal_ui/base:\n    css:\n      component:\n        css/components/upgrade-analysis-report-tables.css: css/migrate_drupal_ui/components/upgrade-analysis-report-tables.css\n\n  navigation/admin-reset-styles:\n    css:\n      base:\n        css/base/admin-reset-styles.css: css/navigation/admin-reset-styles.css\n\n  navigation/body-scroll-lock:\n    css:\n      base:\n        css/components/body-scroll-lock.css: css/navigation/body-scroll-lock.css\n\n  navigation/navigation.layoutBuilder:\n    css:\n      base:\n        css/base/layout-builder.css: css/navigation/layout-builder.css\n\n  node/drupal.node.preview:\n    css:\n      theme:\n        css/node.preview.css: css/node/node.preview.css\n  node/drupal.node.admin:\n    css:\n      theme:\n        css/node.admin.css: css/node/node.admin.css\n\n  settings_tray/drupal.settings_tray:\n    css:\n      component:\n        css/settings_tray.module.css: css/settings_tray/settings_tray.module.css\n        css/settings_tray.motion.css: css/settings_tray/settings_tray.motion.css\n        css/settings_tray.toolbar.css: css/settings_tray/settings_tray.toolbar.css\n      theme:\n        css/settings_tray.theme.css: css/settings_tray/settings_tray.theme.css\n\n  shortcut/drupal.shortcut:\n    css:\n      theme:\n        css/shortcut.theme.css: css/shortcut/shortcut.theme.css\n        css/shortcut.icons.theme.css: css/shortcut/shortcut.icons.theme.css\n\n  system/base:\n    css:\n      component:\n        css/components/align.module.css: css/system/components/align.module.css\n        css/components/container-inline.module.css: css/system/components/container-inline.module.css\n        css/components/clearfix.module.css: css/system/components/clearfix.module.css\n        css/components/hidden.module.css: css/system/components/hidden.module.css\n        css/components/js.module.css: css/system/components/js.module.css\n  system/admin:\n    css:\n      theme:\n        css/system.admin.css: css/system/system.admin.css\n  system/maintenance:\n    css:\n      theme:\n        css/system.maintenance.css: css/system/system.maintenance.css\n  system/diff:\n    css:\n      component:\n        css/system.diff.css: css/system/system.diff.css\n\n  system/status.report:\n    css:\n      component:\n        css/components/system-status-counter.css: css/system/components/system-status-counter.css\n        css/components/system-status-report-counters.css: css/system/components/system-status-report-counters.css\n        css/components/system-status-report-general-info.css: css/system/components/system-status-report-general-info.css\n\n  taxonomy/drupal.taxonomy:\n    css:\n      component:\n        css/taxonomy.theme.css: css/taxonomy/taxonomy.theme.css\n\n  toolbar/toolbar:\n    css:\n      component:\n        css/toolbar.module.css: css/toolbar/toolbar.module.css\n      theme:\n        css/toolbar.theme.css: css/toolbar/toolbar.theme.css\n        css/toolbar.icons.theme.css: css/toolbar/toolbar.icons.theme.css\n  toolbar/toolbar.menu:\n    css:\n      state:\n        css/toolbar.menu.css: css/toolbar/toolbar.menu.css\n\n  update/drupal.update.admin:\n    css:\n      theme:\n        css/update.admin.theme.css: css/update/update.admin.theme.css\n\n  user/drupal.user:\n    css:\n      component:\n        css/user.module.css: css/user/user.module.css\n  user/drupal.user.admin:\n    css:\n      theme:\n        css/user.admin.css: css/user/user.admin.css\n  user/drupal.user.icons:\n    css:\n      theme:\n        css/user.icons.admin.css: css/user/user.icons.admin.css\n\n  views/views.module:\n    css:\n      component:\n        css/views.module.css: css/views/views.module.css\n\n  views_ui/admin.styling:\n    css:\n      component:\n        css/views_ui.admin.css: css/views_ui/views_ui.admin.css\n      theme:\n        css/views_ui.admin.theme.css: css/views_ui/views_ui.admin.theme.css\n        css/views_ui.contextual.css: css/views_ui/views_ui.contextual.css\n  field_ui/drupal.field_ui_table:\n    css:\n      theme:\n        css/field_ui_display_mode_table.css: css/field_ui/field_ui_display_mode_table.css\n  field_ui/drupal.field_ui_display_overview:\n    css:\n      theme:\n        css/field_ui_display_overview_table.css: css/field_ui/field_ui_display_overview_table.css\n",
+"core/themes/stable9/stable9.theme": "",
+"core/themes/stark/stark.info.yml": "name: Stark\ntype: theme\ndescription: 'An intentionally plain theme to demonstrate and test default HTML and CSS. Stark should not be used as a base theme. Instead, build a custom theme using the <a href=\"https://www.drupal.org/docs/develop/theming-drupal\">Theming Guide</a> as a reference.'\npackage: Core\nversion: VERSION\nbase theme: false\nstarterkit: false\n",
+"core/themes/starterkit_theme/starterkit_theme.info.yml": "name: Starterkit theme\ntype: theme\n'base theme': false\nhidden: true\nversion: VERSION\nlibraries:\n  - starterkit_theme/base\n  - starterkit_theme/messages\n  - core/normalize\nlibraries-extend:\n  user/drupal.user:\n    - starterkit_theme/user\n  core/drupal.dropbutton:\n    - starterkit_theme/dropbutton\n  core/drupal.dialog:\n    - starterkit_theme/dialog\n  file/drupal.file:\n    - starterkit_theme/file\n  core/drupal.item-list:\n    - starterkit_theme/item-list\n  core/drupal.progress:\n    - starterkit_theme/progress\n  core/drupal.tablesort:\n    - starterkit_theme/drupal.tablesort\n",
+"core/themes/engines/twig/twig.info.yml": "type: theme_engine\nname: Twig\nversion: VERSION\npackage: Core\n",
+"core/themes/engines/twig/twig.engine": "",
+"core/modules/system/tests/engines/test_theme_engine/test_theme_engine.info.yml": "type: theme_engine\nname: Test theme engine\nversion: VERSION\npackage: Core\n",
+"core/modules/system/tests/engines/test_theme_engine/test_theme_engine.engine": "",
+"themes/eng_base/eng_base.info.yml": "name: 'eng_base theme'\ntype: theme\ncore_version_requirement: '*'\nbase theme: false\nengine: test_theme_engine\n",
+"themes/eng_sub/eng_sub.info.yml": "name: 'eng_sub theme'\ntype: theme\ncore_version_requirement: '*'\nbase theme: eng_base\n",
+"themes/eng_subsub/eng_subsub.info.yml": "name: 'eng_subsub theme'\ntype: theme\ncore_version_requirement: '*'\nbase theme: eng_sub\n",
+"themes/loop_a/loop_a.info.yml": "name: 'loop_a theme'\ntype: theme\ncore_version_requirement: '*'\nbase theme: loop_b\n",
+"themes/loop_b/loop_b.info.yml": "name: 'loop_b theme'\ntype: theme\ncore_version_requirement: '*'\nbase theme: loop_a\n",
+"themes/orphan_sub/orphan_sub.info.yml": "name: 'orphan_sub theme'\ntype: theme\ncore_version_requirement: '*'\nbase theme: not_there\n",
+"themes/shot/shot.info.yml": "name: 'shot theme'\ntype: theme\ncore_version_requirement: '*'\nbase theme: false\nscreenshot: pics/s.png\ndependencies:\n  - node\n"
+},
+"themes": [
+{
+"name": "big_pipe_test_theme",
+"pathname": "core/modules/big_pipe/tests/themes/big_pipe_test_theme/big_pipe_test_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/big_pipe/tests/themes/big_pipe_test_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "block_test_special_chars_theme",
+"pathname": "core/modules/block/tests/modules/block_test/themes/block_test_special_chars_theme/block_test_special_chars_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/block/tests/modules/block_test/themes/block_test_special_chars_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "block_test_theme",
+"pathname": "core/modules/block/tests/modules/block_test/themes/block_test_theme/block_test_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/block/tests/modules/block_test/themes/block_test_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "breakpoint_theme_test",
+"pathname": "core/modules/breakpoint/tests/themes/breakpoint_theme_test/breakpoint_theme_test.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/breakpoint/tests/themes/breakpoint_theme_test/screenshot.png",
+"dependencies": [
+"olivero"
+],
+"base_themes": {
+"olivero": "Olivero"
+},
+"sub_themes": null,
+"requires": [
+"olivero"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "config_clash_test_theme",
+"pathname": "core/modules/config/tests/config_clash_test_theme/config_clash_test_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/config/tests/config_clash_test_theme/screenshot.png",
+"dependencies": [
+"stark"
+],
+"base_themes": {
+"stark": "Stark"
+},
+"sub_themes": null,
+"requires": [
+"stark"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "config_translation_test_theme",
+"pathname": "core/modules/config_translation/tests/themes/config_translation_test_theme/config_translation_test_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/config_translation/tests/themes/config_translation_test_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "help_topics_test_theme",
+"pathname": "core/modules/help/tests/themes/help_topics_test_theme/help_topics_test_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/help/tests/themes/help_topics_test_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "history_test_theme",
+"pathname": "core/modules/history/tests/themes/history_test_theme/history_test_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/history/tests/themes/history_test_theme/screenshot.png",
+"dependencies": [
+"stark"
+],
+"base_themes": {
+"stark": "Stark"
+},
+"sub_themes": null,
+"requires": [
+"stark"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -2
+},
+{
+"name": "test_layout_theme",
+"pathname": "core/modules/layout_discovery/tests/themes/test_layout_theme/test_layout_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/layout_discovery/tests/themes/test_layout_theme/screenshot.png",
+"dependencies": [
+"stark"
+],
+"base_themes": {
+"stark": "Stark"
+},
+"sub_themes": null,
+"requires": [
+"stark"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -3
+},
+{
+"name": "link_test_theme",
+"pathname": "core/modules/link/tests/themes/link_test_theme/link_test_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/link/tests/themes/link_test_theme/screenshot.png",
+"dependencies": [
+"stark"
+],
+"base_themes": {
+"stark": "Stark"
+},
+"sub_themes": null,
+"requires": [
+"stark"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -4
+},
+{
+"name": "oop_hook_theme",
+"pathname": "core/modules/system/tests/themes/HookCollector/oop_hook_theme/oop_hook_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/HookCollector/oop_hook_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "oop_hook_theme_with_module",
+"pathname": "core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_module/oop_hook_theme_with_module.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_module/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "oop_hook_theme_with_order",
+"pathname": "core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_order/oop_hook_theme_with_order.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_order/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "oop_hook_theme_with_remove",
+"pathname": "core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_remove/oop_hook_theme_with_remove.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_remove/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "oop_hook_theme_with_reorder",
+"pathname": "core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_reorder/oop_hook_theme_with_reorder.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/HookCollector/oop_hook_theme_with_reorder/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "procedural_hook_theme",
+"pathname": "core/modules/system/tests/themes/HookCollector/procedural_hook_theme/procedural_hook_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/HookCollector/procedural_hook_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "deprecated_theme_test",
+"pathname": "core/modules/system/tests/themes/deprecated_theme_test/deprecated_theme_test.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/deprecated_theme_test/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "evil",
+"pathname": "core/modules/system/tests/themes/evil/evil.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/evil/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "experimental_theme_dependency_test",
+"pathname": "core/modules/system/tests/themes/experimental_theme_dependency_test/experimental_theme_dependency_test.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/experimental_theme_dependency_test/screenshot.png",
+"dependencies": [
+"experimental_theme_test"
+],
+"base_themes": {
+"experimental_theme_test": "Experimental test"
+},
+"sub_themes": null,
+"requires": [
+"experimental_theme_test"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "experimental_theme_test",
+"pathname": "core/modules/system/tests/themes/experimental_theme_test/experimental_theme_test.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/experimental_theme_test/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"experimental_theme_dependency_test": "Experimental dependency test"
+},
+"requires": [],
+"required_by": [
+"experimental_theme_dependency_test"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "name_collision_test",
+"pathname": "core/modules/system/tests/themes/name_collision_test/name_collision_test.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/name_collision_test/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "obsolete_theme_test",
+"pathname": "core/modules/system/tests/themes/obsolete_theme_test/obsolete_theme_test.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/obsolete_theme_test/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "sdc_theme_test",
+"pathname": "core/modules/system/tests/themes/sdc_theme_test/sdc_theme_test.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/sdc_theme_test/screenshot.png",
+"dependencies": [
+"sdc_theme_test_base"
+],
+"base_themes": {
+"starterkit_theme": "Starterkit theme",
+"sdc_theme_test_base": "SDC test theme"
+},
+"sub_themes": {
+"sdc_theme_test_enforce_schema": "SDC test theme",
+"sdc_theme_test_enforce_schema_invalid": "SDC test theme"
+},
+"requires": [
+"sdc_theme_test_base",
+"starterkit_theme"
+],
+"required_by": [
+"sdc_theme_test_enforce_schema",
+"sdc_theme_test_enforce_schema_invalid"
+],
+"module_dependencies": [],
+"sort": -2
+},
+{
+"name": "sdc_theme_test_base",
+"pathname": "core/modules/system/tests/themes/sdc_theme_test_base/sdc_theme_test_base.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/sdc_theme_test_base/screenshot.png",
+"dependencies": [
+"starterkit_theme"
+],
+"base_themes": {
+"starterkit_theme": "Starterkit theme"
+},
+"sub_themes": {
+"sdc_theme_test": "SDC test theme",
+"sdc_theme_test_enforce_schema": "SDC test theme",
+"sdc_theme_test_enforce_schema_invalid": "SDC test theme"
+},
+"requires": [
+"starterkit_theme"
+],
+"required_by": [
+"sdc_theme_test",
+"sdc_theme_test_enforce_schema",
+"sdc_theme_test_enforce_schema_invalid"
+],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "sdc_theme_test_enforce_schema",
+"pathname": "core/modules/system/tests/themes/sdc_theme_test_enforce_schema/sdc_theme_test_enforce_schema.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/sdc_theme_test_enforce_schema/screenshot.png",
+"dependencies": [
+"sdc_theme_test"
+],
+"base_themes": {
+"starterkit_theme": "Starterkit theme",
+"sdc_theme_test_base": "SDC test theme",
+"sdc_theme_test": "SDC test theme"
+},
+"sub_themes": null,
+"requires": [
+"sdc_theme_test",
+"sdc_theme_test_base",
+"starterkit_theme"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -3
+},
+{
+"name": "sdc_theme_test_enforce_schema_invalid",
+"pathname": "core/modules/system/tests/themes/sdc_theme_test_enforce_schema_invalid/sdc_theme_test_enforce_schema_invalid.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/sdc_theme_test_enforce_schema_invalid/screenshot.png",
+"dependencies": [
+"sdc_theme_test"
+],
+"base_themes": {
+"starterkit_theme": "Starterkit theme",
+"sdc_theme_test_base": "SDC test theme",
+"sdc_theme_test": "SDC test theme"
+},
+"sub_themes": null,
+"requires": [
+"sdc_theme_test",
+"sdc_theme_test_base",
+"starterkit_theme"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -4
+},
+{
+"name": "test_base_theme",
+"pathname": "core/modules/system/tests/themes/test_base_theme/test_base_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_base_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"test_subsubtheme": "Theme test subsubtheme",
+"test_subtheme": "Theme test subtheme"
+},
+"requires": [],
+"required_by": [
+"test_subtheme",
+"test_subsubtheme"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_child_theme",
+"pathname": "core/modules/system/tests/themes/test_child_theme/test_child_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_child_theme/screenshot.png",
+"dependencies": [
+"test_parent_theme"
+],
+"base_themes": {
+"test_parent_theme": "Theme test parent theme"
+},
+"sub_themes": null,
+"requires": [
+"test_parent_theme"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "test_ckeditor_stylesheets_drupal_root",
+"pathname": "core/modules/system/tests/themes/test_ckeditor_stylesheets_drupal_root/test_ckeditor_stylesheets_drupal_root.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_ckeditor_stylesheets_drupal_root/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_ckeditor_stylesheets_external",
+"pathname": "core/modules/system/tests/themes/test_ckeditor_stylesheets_external/test_ckeditor_stylesheets_external.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_ckeditor_stylesheets_external/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_ckeditor_stylesheets_protocol_relative",
+"pathname": "core/modules/system/tests/themes/test_ckeditor_stylesheets_protocol_relative/test_ckeditor_stylesheets_protocol_relative.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_ckeditor_stylesheets_protocol_relative/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_ckeditor_stylesheets_relative",
+"pathname": "core/modules/system/tests/themes/test_ckeditor_stylesheets_relative/test_ckeditor_stylesheets_relative.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_ckeditor_stylesheets_relative/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_ckeditor_stylesheets_without_5",
+"pathname": "core/modules/system/tests/themes/test_ckeditor_stylesheets_without_5/test_ckeditor_stylesheets_without_5.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_ckeditor_stylesheets_without_5/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"test_subtheming_ckeditor_stylesheets_without_5": "No setting for CKEditor 5 stylesheets here or subtheme"
+},
+"requires": [],
+"required_by": [
+"test_subtheming_ckeditor_stylesheets_without_5"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_core_semver",
+"pathname": "core/modules/system/tests/themes/test_core_semver/test_core_semver.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_core_semver/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_deprecated_suggestion_theme",
+"pathname": "core/modules/system/tests/themes/test_deprecated_suggestion_theme/test_deprecated_suggestion_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_deprecated_suggestion_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_deprecated_theme",
+"pathname": "core/modules/system/tests/themes/test_deprecated_theme/test_deprecated_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_deprecated_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_installer_theme",
+"pathname": "core/modules/system/tests/themes/test_installer_theme/test_installer_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_installer_theme/screenshot.png",
+"dependencies": [
+"claro"
+],
+"base_themes": {
+"claro": "Claro"
+},
+"sub_themes": null,
+"requires": [
+"claro"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "test_invalid_base_theme",
+"pathname": "core/modules/system/tests/themes/test_invalid_base_theme/test_invalid_base_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_invalid_base_theme/screenshot.png",
+"dependencies": [
+"not_real_test_base_theme"
+],
+"base_themes": {
+"not_real_test_base_theme": null
+},
+"sub_themes": null,
+"requires": [
+"not_real_test_base_theme"
+],
+"required_by": [
+"test_invalid_base_theme_sub"
+],
+"module_dependencies": [
+"not_real_test_base_theme"
+],
+"sort": 0
+},
+{
+"name": "test_invalid_base_theme_sub",
+"pathname": "core/modules/system/tests/themes/test_invalid_base_theme_sub/test_invalid_base_theme_sub.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_invalid_base_theme_sub/screenshot.png",
+"dependencies": [
+"test_invalid_base_theme"
+],
+"base_themes": {
+"not_real_test_base_theme": null,
+"test_invalid_base_theme": "Theme test with invalid base theme"
+},
+"sub_themes": null,
+"requires": [
+"test_invalid_base_theme",
+"not_real_test_base_theme"
+],
+"required_by": [],
+"module_dependencies": [
+"not_real_test_base_theme"
+],
+"sort": -1
+},
+{
+"name": "test_invalid_core_semver",
+"pathname": "core/modules/system/tests/themes/test_invalid_core_semver/test_invalid_core_semver.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_invalid_core_semver/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_invalid_engine",
+"pathname": "core/modules/system/tests/themes/test_invalid_engine/test_invalid_engine.info.yml",
+"owner": null,
+"prefix": null,
+"status": 0,
+"engine": "not_real_engine",
+"screenshot": "core/modules/system/tests/themes/test_invalid_engine/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_invalid_region",
+"pathname": "core/modules/system/tests/themes/test_invalid_region/test_invalid_region.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_invalid_region/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_messages",
+"pathname": "core/modules/system/tests/themes/test_messages/test_messages.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_messages/screenshot.png",
+"dependencies": [
+"starterkit_theme"
+],
+"base_themes": {
+"starterkit_theme": "Starterkit theme"
+},
+"sub_themes": null,
+"requires": [
+"starterkit_theme"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -5
+},
+{
+"name": "test_parent_theme",
+"pathname": "core/modules/system/tests/themes/test_parent_theme/test_parent_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_parent_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"test_child_theme": "Theme test child theme"
+},
+"requires": [],
+"required_by": [
+"test_child_theme"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_subsubtheme",
+"pathname": "core/modules/system/tests/themes/test_subsubtheme/test_subsubtheme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_subsubtheme/screenshot.png",
+"dependencies": [
+"test_subtheme"
+],
+"base_themes": {
+"test_base_theme": "Theme test base theme",
+"test_subtheme": "Theme test subtheme"
+},
+"sub_themes": null,
+"requires": [
+"test_subtheme",
+"test_base_theme"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -2
+},
+{
+"name": "test_subtheme",
+"pathname": "core/modules/system/tests/themes/test_subtheme/test_subtheme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_subtheme/screenshot.png",
+"dependencies": [
+"test_base_theme"
+],
+"base_themes": {
+"test_base_theme": "Theme test base theme"
+},
+"sub_themes": {
+"test_subsubtheme": "Theme test subsubtheme"
+},
+"requires": [
+"test_base_theme"
+],
+"required_by": [
+"test_subsubtheme"
+],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "test_subtheming_ckeditor_stylesheets_without_5",
+"pathname": "core/modules/system/tests/themes/test_subtheming_ckeditor_stylesheets_without_5/test_subtheming_ckeditor_stylesheets_without_5.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_subtheming_ckeditor_stylesheets_without_5/screenshot.png",
+"dependencies": [
+"test_ckeditor_stylesheets_without_5"
+],
+"base_themes": {
+"test_ckeditor_stylesheets_without_5": "No setting for CKEditor 5 stylesheets"
+},
+"sub_themes": null,
+"requires": [
+"test_ckeditor_stylesheets_without_5"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "test_theme",
+"pathname": "core/modules/system/tests/themes/test_theme/test_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"test_theme_with_deprecated_libraries": "Test theme with deprecated libraries"
+},
+"requires": [],
+"required_by": [
+"test_theme_with_deprecated_libraries"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_theme_alter",
+"pathname": "core/modules/system/tests/themes/test_theme_alter/test_theme_alter.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_alter/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_theme_depending_on_constrained_modules",
+"pathname": "core/modules/system/tests/themes/test_theme_depending_on_constrained_modules/test_theme_depending_on_constrained_modules.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_depending_on_constrained_modules/screenshot.png",
+"dependencies": [
+"test_module_compatible_constraint (>=8.x-1.x)",
+"test_module_incompatible_constraint (>=8.x-2.x)",
+"stark"
+],
+"base_themes": {
+"stark": "Stark"
+},
+"sub_themes": null,
+"requires": [
+"test_module_compatible_constraint",
+"test_module_incompatible_constraint",
+"stark"
+],
+"required_by": [],
+"module_dependencies": [
+"test_module_compatible_constraint",
+"test_module_incompatible_constraint"
+],
+"sort": -5
+},
+{
+"name": "test_theme_depending_on_modules",
+"pathname": "core/modules/system/tests/themes/test_theme_depending_on_modules/test_theme_depending_on_modules.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_depending_on_modules/screenshot.png",
+"dependencies": [
+"test_module_required_by_theme",
+"test_another_module_required_by_theme",
+"stark"
+],
+"base_themes": {
+"stark": "Stark"
+},
+"sub_themes": {
+"test_theme_mixed_module_dependencies": "Test Theme with a Module Dependency and Base Theme with a Different Module Dependency",
+"test_theme_with_a_base_theme_depending_on_modules": "Test Theme with a Base Theme Depending on Modules"
+},
+"requires": [
+"test_module_required_by_theme",
+"test_another_module_required_by_theme",
+"stark"
+],
+"required_by": [
+"test_theme_mixed_module_dependencies",
+"test_theme_with_a_base_theme_depending_on_modules"
+],
+"module_dependencies": [
+"test_module_required_by_theme",
+"test_another_module_required_by_theme"
+],
+"sort": -6
+},
+{
+"name": "test_theme_depending_on_nonexisting_module",
+"pathname": "core/modules/system/tests/themes/test_theme_depending_on_nonexisting_module/test_theme_depending_on_nonexisting_module.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_depending_on_nonexisting_module/screenshot.png",
+"dependencies": [
+"test_module_non_existing",
+"stark"
+],
+"base_themes": {
+"stark": "Stark"
+},
+"sub_themes": null,
+"requires": [
+"test_module_non_existing",
+"stark"
+],
+"required_by": [],
+"module_dependencies": [
+"test_module_non_existing"
+],
+"sort": -7
+},
+{
+"name": "test_theme_engine_theme",
+"pathname": "core/modules/system/tests/themes/test_theme_engine_theme/test_theme_engine_theme.info.yml",
+"owner": "core/modules/system/tests/engines/test_theme_engine/test_theme_engine.engine",
+"prefix": "test_theme_engine",
+"status": 0,
+"engine": "test_theme_engine",
+"screenshot": "core/modules/system/tests/themes/test_theme_engine_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_theme_having_veery_long_name_which_is_too_long",
+"pathname": "core/modules/system/tests/themes/test_theme_having_veery_long_name_which_is_too_long/test_theme_having_veery_long_name_which_is_too_long.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_having_veery_long_name_which_is_too_long/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_theme_libraries_empty",
+"pathname": "core/modules/system/tests/themes/test_theme_libraries_empty/test_theme_libraries_empty.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_libraries_empty/screenshot.png",
+"dependencies": [
+"starterkit_theme"
+],
+"base_themes": {
+"starterkit_theme": "Starterkit theme"
+},
+"sub_themes": null,
+"requires": [
+"starterkit_theme"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -6
+},
+{
+"name": "test_theme_libraries_extend",
+"pathname": "core/modules/system/tests/themes/test_theme_libraries_extend/test_theme_libraries_extend.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_libraries_extend/screenshot.png",
+"dependencies": [
+"starterkit_theme"
+],
+"base_themes": {
+"starterkit_theme": "Starterkit theme"
+},
+"sub_themes": null,
+"requires": [
+"starterkit_theme"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -7
+},
+{
+"name": "test_theme_libraries_override_with_drupal_settings",
+"pathname": "core/modules/system/tests/themes/test_theme_libraries_override_with_drupal_settings/test_theme_libraries_override_with_drupal_settings.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_libraries_override_with_drupal_settings/screenshot.png",
+"dependencies": [
+"starterkit_theme"
+],
+"base_themes": {
+"starterkit_theme": "Starterkit theme"
+},
+"sub_themes": null,
+"requires": [
+"starterkit_theme"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -8
+},
+{
+"name": "test_theme_libraries_override_with_invalid_asset",
+"pathname": "core/modules/system/tests/themes/test_theme_libraries_override_with_invalid_asset/test_theme_libraries_override_with_invalid_asset.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_libraries_override_with_invalid_asset/screenshot.png",
+"dependencies": [
+"starterkit_theme"
+],
+"base_themes": {
+"starterkit_theme": "Starterkit theme"
+},
+"sub_themes": null,
+"requires": [
+"starterkit_theme"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -9
+},
+{
+"name": "test_theme_mixed_module_dependencies",
+"pathname": "core/modules/system/tests/themes/test_theme_mixed_module_dependencies/test_theme_mixed_module_dependencies.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_mixed_module_dependencies/screenshot.png",
+"dependencies": [
+"help",
+"test_theme_depending_on_modules"
+],
+"base_themes": {
+"stark": "Stark",
+"test_theme_depending_on_modules": "Test Theme Depending on Modules"
+},
+"sub_themes": null,
+"requires": [
+"help",
+"test_theme_depending_on_modules",
+"test_module_required_by_theme",
+"test_another_module_required_by_theme",
+"stark"
+],
+"required_by": [],
+"module_dependencies": [
+"help",
+"test_module_required_by_theme",
+"test_another_module_required_by_theme"
+],
+"sort": -8
+},
+{
+"name": "test_theme_nyan_cat_engine",
+"pathname": "core/modules/system/tests/themes/test_theme_nyan_cat_engine/test_theme_nyan_cat_engine.info.yml",
+"owner": null,
+"prefix": null,
+"status": 0,
+"engine": "nyan_cat",
+"screenshot": "core/modules/system/tests/themes/test_theme_nyan_cat_engine/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_theme_settings",
+"pathname": "core/modules/system/tests/themes/test_theme_settings/test_theme_settings.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_settings/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_theme_settings_features",
+"pathname": "core/modules/system/tests/themes/test_theme_settings_features/test_theme_settings_features.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_settings_features/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_theme_theme",
+"pathname": "core/modules/system/tests/themes/test_theme_theme/test_theme_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_theme_twig_registry_loader",
+"pathname": "core/modules/system/tests/themes/test_theme_twig_registry_loader/test_theme_twig_registry_loader.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_twig_registry_loader/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"test_theme_twig_registry_loader_subtheme": "Twig registry loader test subtheme",
+"test_theme_twig_registry_loader_theme": "Twig registry loader test theme"
+},
+"requires": [],
+"required_by": [
+"test_theme_twig_registry_loader_theme",
+"test_theme_twig_registry_loader_subtheme"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_theme_twig_registry_loader_subtheme",
+"pathname": "core/modules/system/tests/themes/test_theme_twig_registry_loader_subtheme/test_theme_twig_registry_loader_subtheme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_twig_registry_loader_subtheme/screenshot.png",
+"dependencies": [
+"test_theme_twig_registry_loader_theme"
+],
+"base_themes": {
+"test_theme_twig_registry_loader": "Twig registry loader test",
+"test_theme_twig_registry_loader_theme": "Twig registry loader test theme"
+},
+"sub_themes": null,
+"requires": [
+"test_theme_twig_registry_loader_theme",
+"test_theme_twig_registry_loader"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -2
+},
+{
+"name": "test_theme_twig_registry_loader_theme",
+"pathname": "core/modules/system/tests/themes/test_theme_twig_registry_loader_theme/test_theme_twig_registry_loader_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_twig_registry_loader_theme/screenshot.png",
+"dependencies": [
+"test_theme_twig_registry_loader"
+],
+"base_themes": {
+"test_theme_twig_registry_loader": "Twig registry loader test"
+},
+"sub_themes": {
+"test_theme_twig_registry_loader_subtheme": "Twig registry loader test subtheme"
+},
+"requires": [
+"test_theme_twig_registry_loader"
+],
+"required_by": [
+"test_theme_twig_registry_loader_subtheme"
+],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "test_theme_updates",
+"pathname": "core/modules/system/tests/themes/test_theme_updates/test_theme_updates.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_updates/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "test_theme_with_a_base_theme_depending_on_modules",
+"pathname": "core/modules/system/tests/themes/test_theme_with_a_base_theme_depending_on_modules/test_theme_with_a_base_theme_depending_on_modules.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_with_a_base_theme_depending_on_modules/screenshot.png",
+"dependencies": [
+"test_theme_depending_on_modules"
+],
+"base_themes": {
+"stark": "Stark",
+"test_theme_depending_on_modules": "Test Theme Depending on Modules"
+},
+"sub_themes": null,
+"requires": [
+"test_theme_depending_on_modules",
+"test_module_required_by_theme",
+"test_another_module_required_by_theme",
+"stark"
+],
+"required_by": [],
+"module_dependencies": [
+"test_module_required_by_theme",
+"test_another_module_required_by_theme"
+],
+"sort": -9
+},
+{
+"name": "test_theme_with_deprecated_libraries",
+"pathname": "core/modules/system/tests/themes/test_theme_with_deprecated_libraries/test_theme_with_deprecated_libraries.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_theme_with_deprecated_libraries/screenshot.png",
+"dependencies": [
+"test_theme"
+],
+"base_themes": {
+"test_theme": "<strong>Test theme</strong>"
+},
+"sub_themes": null,
+"requires": [
+"test_theme"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "test_wild_west",
+"pathname": "core/modules/system/tests/themes/test_wild_west/test_wild_west.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/system/tests/themes/test_wild_west/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "update_test_base_theme",
+"pathname": "core/modules/update/tests/themes/update_test_base_theme/update_test_base_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/update/tests/themes/update_test_base_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"update_test_subtheme": "Update test subtheme"
+},
+"requires": [],
+"required_by": [
+"update_test_subtheme"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "update_test_subtheme",
+"pathname": "core/modules/update/tests/themes/update_test_subtheme/update_test_subtheme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/update/tests/themes/update_test_subtheme/screenshot.png",
+"dependencies": [
+"update_test_base_theme"
+],
+"base_themes": {
+"update_test_base_theme": "Update test base theme"
+},
+"sub_themes": null,
+"requires": [
+"update_test_base_theme"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "user_test_theme",
+"pathname": "core/modules/user/tests/themes/user_test_theme/user_test_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/user/tests/themes/user_test_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "views_test_checkboxes_theme",
+"pathname": "core/modules/views/tests/themes/views_test_checkboxes_theme/views_test_checkboxes_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/views/tests/themes/views_test_checkboxes_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "views_test_theme",
+"pathname": "core/modules/views/tests/themes/views_test_theme/views_test_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/views/tests/themes/views_test_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "views_ui_test_theme",
+"pathname": "core/modules/views_ui/tests/themes/views_ui_test_theme/views_ui_test_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/modules/views_ui/tests/themes/views_ui_test_theme/screenshot.png",
+"dependencies": [
+"stark"
+],
+"base_themes": {
+"stark": "Stark"
+},
+"sub_themes": null,
+"requires": [
+"stark"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -10
+},
+{
+"name": "claro",
+"pathname": "core/themes/claro/claro.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 1,
+"engine": "twig",
+"screenshot": "core/themes/claro/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"test_installer_theme": "Custom installer theme"
+},
+"requires": [],
+"required_by": [
+"test_installer_theme"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "default_admin",
+"pathname": "core/themes/default_admin/default_admin.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/themes/default_admin/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "olivero",
+"pathname": "core/themes/olivero/olivero.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 1,
+"engine": "twig",
+"screenshot": "core/themes/olivero/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"breakpoint_theme_test": "Breakpoint test theme"
+},
+"requires": [],
+"required_by": [
+"breakpoint_theme_test"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "stable9",
+"pathname": "core/themes/stable9/stable9.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/themes/stable9/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": null,
+"requires": [],
+"required_by": [],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "stark",
+"pathname": "core/themes/stark/stark.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/themes/stark/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"config_clash_test_theme": "Test theme for configuration clash detection",
+"history_test_theme": "History Test Theme",
+"test_layout_theme": "Test layout theme",
+"link_test_theme": "Link Test Theme",
+"test_theme_depending_on_constrained_modules": "Test Theme Depending on Version Constrained Modules",
+"test_theme_depending_on_modules": "Test Theme Depending on Modules",
+"test_theme_depending_on_nonexisting_module": "Test Theme Depending on Nonexisting Module",
+"test_theme_mixed_module_dependencies": "Test Theme with a Module Dependency and Base Theme with a Different Module Dependency",
+"test_theme_with_a_base_theme_depending_on_modules": "Test Theme with a Base Theme Depending on Modules",
+"views_ui_test_theme": "Views UI Test Theme"
+},
+"requires": [],
+"required_by": [
+"config_clash_test_theme",
+"history_test_theme",
+"test_layout_theme",
+"link_test_theme",
+"test_theme_depending_on_constrained_modules",
+"test_theme_depending_on_modules",
+"test_theme_depending_on_nonexisting_module",
+"test_theme_mixed_module_dependencies",
+"test_theme_with_a_base_theme_depending_on_modules",
+"views_ui_test_theme"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "starterkit_theme",
+"pathname": "core/themes/starterkit_theme/starterkit_theme.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "core/themes/starterkit_theme/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"sdc_theme_test": "SDC test theme",
+"sdc_theme_test_base": "SDC test theme",
+"sdc_theme_test_enforce_schema": "SDC test theme",
+"sdc_theme_test_enforce_schema_invalid": "SDC test theme",
+"test_messages": "Theme test messages",
+"test_theme_libraries_empty": "Test theme libraries empty",
+"test_theme_libraries_extend": "Test theme libraries-extend",
+"test_theme_libraries_override_with_drupal_settings": "Test theme libraries-override",
+"test_theme_libraries_override_with_invalid_asset": "Test theme libraries-override"
+},
+"requires": [],
+"required_by": [
+"sdc_theme_test_base",
+"sdc_theme_test",
+"sdc_theme_test_enforce_schema",
+"sdc_theme_test_enforce_schema_invalid",
+"test_messages",
+"test_theme_libraries_empty",
+"test_theme_libraries_extend",
+"test_theme_libraries_override_with_drupal_settings",
+"test_theme_libraries_override_with_invalid_asset"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "eng_base",
+"pathname": "themes/eng_base/eng_base.info.yml",
+"owner": "core/modules/system/tests/engines/test_theme_engine/test_theme_engine.engine",
+"prefix": "test_theme_engine",
+"status": 0,
+"engine": "test_theme_engine",
+"screenshot": "themes/eng_base/screenshot.png",
+"dependencies": [],
+"base_themes": null,
+"sub_themes": {
+"eng_sub": "eng_sub theme",
+"eng_subsub": "eng_subsub theme"
+},
+"requires": [],
+"required_by": [
+"eng_sub",
+"eng_subsub"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "eng_sub",
+"pathname": "themes/eng_sub/eng_sub.info.yml",
+"owner": "core/modules/system/tests/engines/test_theme_engine/test_theme_engine.engine",
+"prefix": "test_theme_engine",
+"status": 0,
+"engine": "test_theme_engine",
+"screenshot": "themes/eng_sub/screenshot.png",
+"dependencies": [
+"eng_base"
+],
+"base_themes": {
+"eng_base": "eng_base theme"
+},
+"sub_themes": {
+"eng_subsub": "eng_subsub theme"
+},
+"requires": [
+"eng_base"
+],
+"required_by": [
+"eng_subsub"
+],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "eng_subsub",
+"pathname": "themes/eng_subsub/eng_subsub.info.yml",
+"owner": "core/modules/system/tests/engines/test_theme_engine/test_theme_engine.engine",
+"prefix": "test_theme_engine",
+"status": 0,
+"engine": "test_theme_engine",
+"screenshot": "themes/eng_subsub/screenshot.png",
+"dependencies": [
+"eng_sub"
+],
+"base_themes": {
+"eng_base": "eng_base theme",
+"eng_sub": "eng_sub theme"
+},
+"sub_themes": null,
+"requires": [
+"eng_sub",
+"eng_base"
+],
+"required_by": [],
+"module_dependencies": [],
+"sort": -2
+},
+{
+"name": "loop_a",
+"pathname": "themes/loop_a/loop_a.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "themes/loop_a/screenshot.png",
+"dependencies": [
+"loop_b"
+],
+"base_themes": {
+"loop_b": null,
+"loop_a": "loop_a theme"
+},
+"sub_themes": null,
+"requires": [
+"loop_b",
+"loop_a"
+],
+"required_by": [
+"loop_b",
+"loop_a"
+],
+"module_dependencies": [],
+"sort": -1
+},
+{
+"name": "loop_b",
+"pathname": "themes/loop_b/loop_b.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "themes/loop_b/screenshot.png",
+"dependencies": [
+"loop_a"
+],
+"base_themes": {
+"loop_b": null,
+"loop_a": "loop_a theme"
+},
+"sub_themes": null,
+"requires": [
+"loop_a",
+"loop_b"
+],
+"required_by": [
+"loop_b",
+"loop_a"
+],
+"module_dependencies": [],
+"sort": 0
+},
+{
+"name": "orphan_sub",
+"pathname": "themes/orphan_sub/orphan_sub.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "themes/orphan_sub/screenshot.png",
+"dependencies": [
+"not_there"
+],
+"base_themes": {
+"not_there": null
+},
+"sub_themes": null,
+"requires": [
+"not_there"
+],
+"required_by": [],
+"module_dependencies": [
+"not_there"
+],
+"sort": 0
+},
+{
+"name": "shot",
+"pathname": "themes/shot/shot.info.yml",
+"owner": "core/themes/engines/twig/twig.engine",
+"prefix": "twig",
+"status": 0,
+"engine": "twig",
+"screenshot": "themes/shot/pics/s.png",
+"dependencies": [
+"node"
+],
+"base_themes": null,
+"sub_themes": null,
+"requires": [
+"node"
+],
+"required_by": [],
+"module_dependencies": [
+"node"
+],
+"sort": 0
+}
+]
+}

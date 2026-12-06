@@ -109,7 +109,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestModuleHandler
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestModuleInfoTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestModuleRequiredByThemesUninstallValidatorTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestRequiredModuleUninstallValidatorTest: ported_failing
-github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestThemeExtensionListTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestThemeExtensionListTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestThemeHandlerTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension/requirement.TestRequirementSeverityTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/flood.TestMemoryBackendTest: passing
