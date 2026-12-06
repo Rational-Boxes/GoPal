@@ -7,7 +7,11 @@ package discovery_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/plugin/discovery"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/plugin/exception"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // DiscoveryTraitTest_testDoGetDefinition ports:
@@ -24,7 +28,10 @@ import (
 //	  );
 //	}
 func DiscoveryTraitTest_testDoGetDefinition(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	expected, definitions, pluginID := a.Get(0, nil), testkit.ToArray(a.Get(1, nil)), a.Str(2)
+	got, err := discovery.DoGetDefinition(definitions, pluginID, false)
+	assert.NoError(t, err)
+	assert.Same(t, expected, got)
 }
 
 // DiscoveryTraitTest_testDoGetDefinitionException ports:
@@ -39,7 +46,9 @@ func DiscoveryTraitTest_testDoGetDefinition(t *testing.T, a testkit.Args) {
 //	  $method_ref->invoke($trait, $definitions, $plugin_id, TRUE);
 //	}
 func DiscoveryTraitTest_testDoGetDefinitionException(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	definitions, pluginID := testkit.ToArray(a.Get(1, nil)), a.Str(2)
+	_, err := discovery.DoGetDefinition(definitions, pluginID, true)
+	assert.ErrorIs(t, err, exception.ErrPluginNotFound)
 }
 
 // DiscoveryTraitTest_testGetDefinition ports:
@@ -62,7 +71,13 @@ func DiscoveryTraitTest_testDoGetDefinitionException(t *testing.T, a testkit.Arg
 //	  );
 //	}
 func DiscoveryTraitTest_testGetDefinition(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	expected, definitions, pluginID := a.Get(0, nil), testkit.ToArray(a.Get(1, nil)), a.Str(2)
+	calls := 0
+	trait := &discovery.Trait{Defs: func() *phparray.Array { calls++; return definitions }}
+	got, err := trait.Definition(pluginID, false)
+	assert.NoError(t, err)
+	assert.Same(t, expected, got)
+	assert.Equal(t, 1, calls, "getDefinitions() called once")
 }
 
 // DiscoveryTraitTest_testGetDefinitionException ports:
@@ -83,7 +98,12 @@ func DiscoveryTraitTest_testGetDefinition(t *testing.T, a testkit.Args) {
 //	  $trait->getDefinition($plugin_id, TRUE);
 //	}
 func DiscoveryTraitTest_testGetDefinitionException(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	definitions, pluginID := testkit.ToArray(a.Get(1, nil)), a.Str(2)
+	calls := 0
+	trait := &discovery.Trait{Defs: func() *phparray.Array { calls++; return definitions }}
+	_, err := trait.Definition(pluginID, true)
+	assert.ErrorIs(t, err, exception.ErrPluginNotFound)
+	assert.Equal(t, 1, calls, "getDefinitions() called once")
 }
 
 // DiscoveryTraitTest_testHasDefinition ports:
@@ -108,5 +128,11 @@ func DiscoveryTraitTest_testGetDefinitionException(t *testing.T, a testkit.Args)
 //	  );
 //	}
 func DiscoveryTraitTest_testHasDefinition(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// adapt: PHP mocks getDefinition() to return TRUE for 'valid' and FALSE for 'not_valid';
+	// Go cannot override a method, so Defs supplies those definitions instead.
+	expected, pluginID := a.Bool(0), a.Str(1)
+	trait := &discovery.Trait{Defs: func() *phparray.Array {
+		return phparray.Of("valid", true, "not_valid", false)
+	}}
+	assert.Same(t, expected, trait.HasDefinition(pluginID))
 }

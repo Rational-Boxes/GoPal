@@ -7,8 +7,42 @@ package discovery_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/plugin/discovery"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/plugin/exception"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// mockDecorated is the mocked DiscoveryInterface; it counts getDefinitions() calls.
+type mockDecorated struct {
+	discovery.Trait
+	calls int
+}
+
+func newMockDecorated(definitions *phparray.Array) *mockDecorated {
+	m := &mockDecorated{}
+	m.Defs = func() *phparray.Array {
+		m.calls++
+		return definitions
+	}
+	return m
+}
+
+// registerCallback is getRegisterDefinitionsCallback(): it must be called once.
+func registerCallback(t *testing.T, has bool) func() {
+	t.Helper()
+	if !has {
+		return nil
+	}
+	calls := 0
+	t.Cleanup(func() {
+		if calls != 1 {
+			t.Errorf("registerDefinitionsCallback() called %d times, want 1", calls)
+		}
+	})
+	return func() { calls++ }
+}
 
 // StaticDiscoveryDecoratorTest_testGetDefinition ports:
 //
@@ -57,7 +91,19 @@ import (
 //	  );
 //	}
 func StaticDiscoveryDecoratorTest_testGetDefinition(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// adapt: the reflected properties are the constructor's arguments.
+	expected, hasRegisterDefinitions, exceptionOnInvalid := a.Get(0, nil), a.Bool(1), a.Bool(2)
+	definitions, basePluginID := testkit.ToArray(a.Get(3, nil)), a.Str(4)
+	mockDecorated := newMockDecorated(definitions)
+	mockDecorator := discovery.NewStaticDecorator(mockDecorated, registerCallback(t, hasRegisterDefinitions))
+	got, err := mockDecorator.Definition(basePluginID, exceptionOnInvalid)
+	assert.Equal(t, 1, mockDecorated.calls, "getDefinitions() called once")
+	if exceptionOnInvalid {
+		assert.ErrorIs(t, err, exception.ErrPluginNotFound)
+		return
+	}
+	assert.NoError(t, err)
+	assert.Equal(t, expected, got)
 }
 
 // StaticDiscoveryDecoratorTest_testGetDefinitions ports:
@@ -104,7 +150,11 @@ func StaticDiscoveryDecoratorTest_testGetDefinition(t *testing.T, a testkit.Args
 //	  );
 //	}
 func StaticDiscoveryDecoratorTest_testGetDefinitions(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	hasRegisterDefinitions, definitions := a.Bool(0), testkit.ToArray(a.Get(1, nil))
+	mockDecorated := newMockDecorated(definitions)
+	mockDecorator := discovery.NewStaticDecorator(mockDecorated, registerCallback(t, hasRegisterDefinitions))
+	assert.Equal(t, definitions, mockDecorator.Definitions())
+	assert.Equal(t, 1, mockDecorated.calls, "getDefinitions() called once")
 }
 
 // StaticDiscoveryDecoratorTest_testCall ports:
@@ -134,5 +184,5 @@ func StaticDiscoveryDecoratorTest_testGetDefinitions(t *testing.T, a testkit.Arg
 //	  );
 //	}
 func StaticDiscoveryDecoratorTest_testCall(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	testkit.Skip(t, "tests PHP's __call forwarding of arbitrary methods to the decorated object; Go exposes the decorated discovery as StaticDecorator.Decorated instead.")
 }

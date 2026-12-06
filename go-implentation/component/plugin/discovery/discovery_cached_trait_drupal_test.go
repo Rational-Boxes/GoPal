@@ -7,7 +7,10 @@ package discovery_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/plugin/discovery"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // DiscoveryCachedTraitTest_testGetDefinition ports:
@@ -45,5 +48,22 @@ import (
 //	  );
 //	}
 func DiscoveryCachedTraitTest_testGetDefinition(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// adapt: the mocked getDefinitions() side effect is the trait's Defs filling Cached.
+	expected, getDefinitions, pluginID := a.Get(0, nil), testkit.ToArray(a.Get(2, nil)), a.Str(3)
+	cachedDefinitions := testkit.ToArray(a.Get(1, nil))
+	calls := 0
+	trait := &discovery.CachedTrait{}
+	trait.Defs = func() *phparray.Array {
+		calls++
+		return getDefinitions
+	}
+	wantCalls := 1
+	if cachedDefinitions.Len() >= 1 {
+		trait.Cached = cachedDefinitions
+		wantCalls = 0
+	}
+	got, err := trait.Definition(pluginID, false)
+	assert.NoError(t, err)
+	assert.Same(t, expected, got)
+	assert.Equal(t, wantCalls, calls, "getDefinitions() calls")
 }

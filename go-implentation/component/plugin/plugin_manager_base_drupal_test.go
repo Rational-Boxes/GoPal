@@ -5,10 +5,45 @@
 package plugin_test
 
 import (
+	"fmt"
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/plugin"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/plugin/exception"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// mockFactory is getMockFactoryInterface(): createInstance() returns the plugin ID and
+// configuration (createInstanceCallback()), failing for the ID 'invalid'.
+type mockFactory struct{ calls int }
+
+func (f *mockFactory) CreateInstance(pluginID string, configuration *phparray.Array) (any, error) {
+	f.calls++
+	if pluginID == "invalid" {
+		return nil, fmt.Errorf("%w: %s", exception.ErrPluginNotFound, pluginID)
+	}
+	return phparray.Of("plugin_id", pluginID, "configuration", configuration), nil
+}
+
+// mockMapper is the prophesized MapperInterface.
+type mockMapper struct {
+	options  []*phparray.Array
+	instance any
+}
+
+func (m *mockMapper) GetInstance(options *phparray.Array) (any, error) {
+	m.options = append(m.options, options)
+	return m.instance, nil
+}
+
+// stubManagerName is get_class() of StubPluginManagerBase.
+const stubManagerName = `Drupal\Tests\Component\Plugin\StubPluginManagerBase`
+
+func result(v any) *phparray.Array {
+	r, _ := v.(*phparray.Array)
+	return r
+}
 
 // PluginManagerBaseTest_testCreateInstance ports:
 //
@@ -26,7 +61,15 @@ import (
 //	  $this->assertEquals($configuration_array, $result['configuration']);
 //	}
 func PluginManagerBaseTest_testCreateInstance(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: the factory is set on the manager directly instead of through reflection.
+	factory := &mockFactory{}
+	manager := &plugin.ManagerBase{Factory: factory, Name: stubManagerName}
+	configurationArray := phparray.Of("config", "something")
+	r, err := manager.CreateInstance("valid", configurationArray)
+	assert.NoError(t, err)
+	assert.Equal[any](t, "valid", result(r).Value("plugin_id"))
+	assert.Equal[any](t, configurationArray, result(r).Value("configuration"))
+	assert.Equal(t, 1, factory.calls, "createInstance() called exactly once")
 }
 
 // PluginManagerBaseTest_testCreateInstanceFallback ports:
@@ -54,7 +97,32 @@ func PluginManagerBaseTest_testCreateInstance(t *testing.T) {
 //	  $this->assertEquals($configuration_array, $fallback_result['configuration']);
 //	}
 func PluginManagerBaseTest_testCreateInstanceFallback(t *testing.T) {
-	testkit.TODO(t)
+	// StubFallbackPluginManager: the fallback ID is the plugin ID plus "_fallback".
+	manager := &plugin.ManagerBase{
+		Name: `Drupal\Tests\Component\Plugin\StubFallbackPluginManager`,
+		Fallback: func(pluginID string, configuration *phparray.Array) string {
+			return pluginID + "_fallback"
+		},
+	}
+	configurationArray := phparray.Of("config", "something")
+
+	// Test with fallback interface and valid plugin_id.
+	factory := &mockFactory{}
+	manager.Factory = factory
+	noFallbackResult, err := manager.CreateInstance("valid", configurationArray)
+	assert.NoError(t, err)
+	assert.Equal[any](t, "valid", result(noFallbackResult).Value("plugin_id"))
+	assert.Equal[any](t, configurationArray, result(noFallbackResult).Value("configuration"))
+	assert.Equal(t, 1, factory.calls)
+
+	// Test with fallback interface and invalid plugin_id.
+	factory = &mockFactory{}
+	manager.Factory = factory
+	fallbackResult, err := manager.CreateInstance("invalid", configurationArray)
+	assert.NoError(t, err)
+	assert.Equal[any](t, "invalid_fallback", result(fallbackResult).Value("plugin_id"))
+	assert.Equal[any](t, configurationArray, result(fallbackResult).Value("configuration"))
+	assert.Equal(t, 2, factory.calls)
 }
 
 // PluginManagerBaseTest_testGetInstance ports:
@@ -73,7 +141,16 @@ func PluginManagerBaseTest_testCreateInstanceFallback(t *testing.T) {
 //	  $this->assertEquals($instance, $manager->getInstance($options));
 //	}
 func PluginManagerBaseTest_testGetInstance(t *testing.T) {
-	testkit.TODO(t)
+	options := phparray.Of("foo", "F00", "bar", "bAr")
+	instance := &struct{}{}
+	mapper := &mockMapper{instance: instance}
+	manager := &plugin.ManagerBase{Mapper: mapper, Name: `Drupal\Tests\Component\Plugin\StubPluginManagerBaseWithMapper`}
+	got, err := manager.GetInstance(options)
+	assert.NoError(t, err)
+	assert.Equal[any](t, instance, got)
+	if assert.Equal(t, 1, len(mapper.options), "getInstance() called exactly once") {
+		assert.Equal(t, options, mapper.options[0])
+	}
 }
 
 // PluginManagerBaseTest_testGetInstanceWithoutMapperShouldThrowException ports:
@@ -90,5 +167,8 @@ func PluginManagerBaseTest_testGetInstance(t *testing.T) {
 //	  $manager->getInstance($options);
 //	}
 func PluginManagerBaseTest_testGetInstanceWithoutMapperShouldThrowException(t *testing.T) {
-	testkit.TODO(t)
+	options := phparray.Of("foo", "F00", "bar", "bAr")
+	manager := &plugin.ManagerBase{Name: stubManagerName}
+	_, err := manager.GetInstance(options)
+	assert.ErrorContains(t, err, fmt.Sprintf("%s does not support this method unless %s::$mapper is set.", stubManagerName, stubManagerName))
 }

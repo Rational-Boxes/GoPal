@@ -7,7 +7,10 @@ package plugin_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/plugin"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // PluginBaseTest_testGetPluginId ports:
@@ -23,7 +26,9 @@ import (
 //	  $this->assertEquals($expected, $plugin_base->getPluginId());
 //	}
 func PluginBaseTest_testGetPluginId(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	pluginID, expected := a.Str(0), a.Str(1)
+	pluginBase := plugin.NewBase(phparray.New(), pluginID, phparray.New())
+	assert.Equal(t, expected, pluginBase.PluginID())
 }
 
 // PluginBaseTest_testGetBaseId ports:
@@ -39,7 +44,9 @@ func PluginBaseTest_testGetPluginId(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $plugin_base->getBaseId());
 //	}
 func PluginBaseTest_testGetBaseId(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	pluginID, expected := a.Str(0), a.Str(1)
+	pluginBase := plugin.NewBase(phparray.New(), pluginID, phparray.New())
+	assert.Equal(t, expected, pluginBase.BaseID())
 }
 
 // PluginBaseTest_testGetDerivativeId ports:
@@ -55,7 +62,16 @@ func PluginBaseTest_testGetBaseId(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $plugin_base->getDerivativeId());
 //	}
 func PluginBaseTest_testGetDerivativeId(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// adapt: PHP's NULL derivative ID is ok == false.
+	pluginID := a.Str(0)
+	pluginBase := plugin.NewBase(phparray.New(), pluginID, phparray.New())
+	id, ok := pluginBase.DerivativeID()
+	if a.IsNull(1) {
+		assert.False(t, ok, "derivative ID is NULL")
+		return
+	}
+	assert.True(t, ok)
+	assert.Equal(t, a.Str(1), id)
 }
 
 // PluginBaseTest_testGetPluginDefinition ports:
@@ -70,5 +86,6 @@ func PluginBaseTest_testGetDerivativeId(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals(['value', ['key' => 'value']], $plugin_base->getPluginDefinition());
 //	}
 func PluginBaseTest_testGetPluginDefinition(t *testing.T) {
-	testkit.TODO(t)
+	pluginBase := plugin.NewBase(phparray.New(), "plugin_id", phparray.List("value", phparray.Of("key", "value")))
+	assert.Equal[any](t, phparray.List("value", phparray.Of("key", "value")), pluginBase.Definition())
 }

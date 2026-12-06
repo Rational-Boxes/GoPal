@@ -23,6 +23,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -75,15 +76,29 @@ func check(err error) {
 // fromDB reads go_test → status for every ported class.
 func fromDB(db string) (map[string]string, error) {
 	out, err := exec.Command("sqlite3", "-separator", "\t", db,
-		"SELECT go_test, status FROM drupal_tests WHERE go_test IS NOT NULL AND go_test <> '';").Output()
+		"SELECT go_test, status, disposition, path FROM drupal_tests WHERE go_test IS NOT NULL AND go_test <> '';").Output()
 	if err != nil {
 		return nil, fmt.Errorf("sqlite3: %w", err)
 	}
 	exp := map[string]string{}
+	var stale []string
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-		if k, v, ok := strings.Cut(line, "\t"); ok {
-			exp[k] = v
+		f := strings.Split(line, "\t")
+		if len(f) != 4 {
+			continue
 		}
+		goTest, status, disposition, path := f[0], f[1], f[2], f[3]
+		// A class triaged out must not keep its generated test: skip has no Go test, and
+		// replace may only name its replacement, never the generated Test<Class>.
+		generated := strings.HasSuffix(goTest, ".Test"+strings.TrimSuffix(filepath.Base(path), ".php"))
+		if disposition == "skip" || (disposition == "replace" && generated) {
+			stale = append(stale, fmt.Sprintf("%s (%s) still has go_test %s", path, disposition, goTest))
+			continue
+		}
+		exp[goTest] = status
+	}
+	if len(stale) > 0 {
+		return nil, fmt.Errorf("drupal_tests rows triaged out still name a ported test; clear go_test:\n  %s", strings.Join(stale, "\n  "))
 	}
 	return exp, nil
 }
