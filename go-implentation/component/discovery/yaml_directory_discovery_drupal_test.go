@@ -5,10 +5,52 @@
 package discovery_test
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/discovery"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// tree is a vfsStream directory structure: string values are files, trees are directories.
+type tree map[string]any
+
+// setupTree is vfsStream::setup($name, NULL, $structure) under a temporary directory; it
+// returns the root, the counterpart of vfsStream::url($name).
+func setupTree(t *testing.T, name string, structure tree) string {
+	t.Helper()
+	root := filepath.Join(t.TempDir(), name)
+	writeTree(t, root, structure)
+	return root
+}
+
+func writeTree(t *testing.T, dir string, structure tree) {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, v := range structure {
+		path := filepath.Join(dir, name)
+		switch x := v.(type) {
+		case tree:
+			writeTree(t, path, x)
+		case string:
+			if err := os.WriteFile(path, []byte(x), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
+
+// sub is $array[$key] for a nested array (nil when missing).
+func sub(a *phparray.Array, key any) *phparray.Array {
+	v, _ := a.Value(key).(*phparray.Array)
+	return v
+}
+
+func item(pairs ...any) *phparray.Array { return phparray.Of(pairs...) }
 
 // YamlDirectoryDiscoveryTest_setUp ports:
 //
@@ -17,7 +59,8 @@ import (
 //	  FileCacheFactory::setPrefix('prefix');
 //	}
 func YamlDirectoryDiscoveryTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: FileCacheFactory::setPrefix('prefix') has no counterpart: Gopal does not cache
+	// discovery in FileCache (doc 03).
 }
 
 // YamlDirectoryDiscoveryTest_testDiscovery ports:
@@ -131,7 +174,62 @@ func YamlDirectoryDiscoveryTest_setUp(t *testing.T) {
 //	  $this->assertCount(3, $data['test_4']);
 //	}
 func YamlDirectoryDiscoveryTest_testDiscovery(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: vfsStream -> t.TempDir(); $directories -> []discovery.Provider.
+	modules := setupTree(t, "modules", tree{
+		"test_1": tree{
+			"subdir1": tree{
+				"item_1.test.yml": "id: item1\nname: 'test1 item 1'",
+			},
+			"subdir2": tree{
+				"item_2.test.yml": "id: item2\nname: 'test1 item 2'",
+			},
+		},
+		"test_2": tree{
+			"subdir1": tree{
+				"item_3.test.yml": "id: item3\nname: 'test2 item 3'",
+			},
+			"subdir2": tree{},
+		},
+		"test_3": tree{},
+		"test_4": tree{
+			"subdir1": tree{
+				"item_4.test.yml": "id: item4\nname: 'test4 item 4'",
+				"item_5.test.yml": "id: item5\nname: 'test4 item 5'",
+				"item_6.test.yml": "id: item6\nname: 'test4 item 6'",
+			},
+		},
+	})
+	url := func(p string) string { return filepath.Join(modules, filepath.FromSlash(p)) }
+
+	// Set up the directories to search.
+	directories := []discovery.Provider{
+		// Multiple directories both with valid items.
+		{Name: "test_1", Directories: []string{url("test_1/subdir1"), url("test_1/subdir2")}},
+		// The subdir2 directory is empty.
+		{Name: "test_2", Directories: []string{url("test_2/subdir1"), url("test_2/subdir2")}},
+		// Directories that do not exist.
+		{Name: "test_3", Directories: []string{url("test_3/subdir1"), url("test_3/subdir2")}},
+		// A single directory.
+		{Name: "test_4", Directories: []string{url("test_4/subdir1")}},
+	}
+
+	d := discovery.NewYamlDirectoryDiscovery(directories, "test", "")
+	data, err := d.FindAll()
+	assert.NoError(t, err)
+
+	assert.Same(t, item("id", "item1", "name", "test1 item 1", discovery.FileKey, url("test_1/subdir1")+string(filepath.Separator)+"item_1.test.yml"), sub(sub(data, "test_1"), "item1"))
+	assert.Same(t, item("id", "item2", "name", "test1 item 2", discovery.FileKey, url("test_1/subdir2")+string(filepath.Separator)+"item_2.test.yml"), sub(sub(data, "test_1"), "item2"))
+	assert.Equal(t, 2, sub(data, "test_1").Len())
+
+	assert.Same(t, item("id", "item3", "name", "test2 item 3", discovery.FileKey, url("test_2/subdir1")+string(filepath.Separator)+"item_3.test.yml"), sub(sub(data, "test_2"), "item3"))
+	assert.Equal(t, 1, sub(data, "test_2").Len())
+
+	assert.False(t, data.Has("test_3"), "test_3 provides 0 items")
+
+	assert.Same(t, item("id", "item4", "name", "test4 item 4", discovery.FileKey, url("test_4/subdir1")+string(filepath.Separator)+"item_4.test.yml"), sub(sub(data, "test_4"), "item4"))
+	assert.Same(t, item("id", "item5", "name", "test4 item 5", discovery.FileKey, url("test_4/subdir1")+string(filepath.Separator)+"item_5.test.yml"), sub(sub(data, "test_4"), "item5"))
+	assert.Same(t, item("id", "item6", "name", "test4 item 6", discovery.FileKey, url("test_4/subdir1")+string(filepath.Separator)+"item_6.test.yml"), sub(sub(data, "test_4"), "item6"))
+	assert.Equal(t, 3, sub(data, "test_4").Len())
 }
 
 // YamlDirectoryDiscoveryTest_testDiscoveryAlternateId ports:
@@ -160,7 +258,17 @@ func YamlDirectoryDiscoveryTest_testDiscovery(t *testing.T) {
 //	  $this->assertCount(1, $data['test_1']);
 //	}
 func YamlDirectoryDiscoveryTest_testDiscoveryAlternateId(t *testing.T) {
-	testkit.TODO(t)
+	modules := setupTree(t, "modules", tree{
+		"test_1": tree{
+			"item_1.test.yml": "alt_id: item1\nid: ignored",
+		},
+	})
+	directories := []discovery.Provider{{Name: "test_1", Directories: []string{filepath.Join(modules, "test_1")}}}
+	d := discovery.NewYamlDirectoryDiscovery(directories, "test", "alt_id")
+	data, err := d.FindAll()
+	assert.NoError(t, err)
+	assert.Same(t, item("alt_id", "item1", "id", "ignored", discovery.FileKey, filepath.Join(modules, "test_1")+string(filepath.Separator)+"item_1.test.yml"), sub(sub(data, "test_1"), "item1"))
+	assert.Equal(t, 1, sub(data, "test_1").Len())
 }
 
 // YamlDirectoryDiscoveryTest_testDiscoveryNoIdException ports:
@@ -181,7 +289,15 @@ func YamlDirectoryDiscoveryTest_testDiscoveryAlternateId(t *testing.T) {
 //	  $discovery->findAll();
 //	}
 func YamlDirectoryDiscoveryTest_testDiscoveryNoIdException(t *testing.T) {
-	testkit.TODO(t)
+	modules := setupTree(t, "modules", tree{
+		"test_1": tree{
+			"item_1.test.yml": "",
+		},
+	})
+	directories := []discovery.Provider{{Name: "test_1", Directories: []string{filepath.Join(modules, "test_1")}}}
+	_, err := discovery.NewYamlDirectoryDiscovery(directories, "test", "").FindAll()
+	assert.ErrorIs(t, err, discovery.ErrDiscovery)
+	assert.ErrorContains(t, err, "The "+filepath.Join(modules, "test_1")+string(filepath.Separator)+"item_1.test.yml contains no data in the identifier key 'id'")
 }
 
 // YamlDirectoryDiscoveryTest_testDiscoveryInvalidYamlException ports:
@@ -202,5 +318,13 @@ func YamlDirectoryDiscoveryTest_testDiscoveryNoIdException(t *testing.T) {
 //	  $discovery->findAll();
 //	}
 func YamlDirectoryDiscoveryTest_testDiscoveryInvalidYamlException(t *testing.T) {
-	testkit.TODO(t)
+	modules := setupTree(t, "modules", tree{
+		"test_1": tree{
+			"item_1.test.yml": "id: invalid\nfoo : [bar}",
+		},
+	})
+	directories := []discovery.Provider{{Name: "test_1", Directories: []string{filepath.Join(modules, "test_1")}}}
+	_, err := discovery.NewYamlDirectoryDiscovery(directories, "test", "").FindAll()
+	assert.ErrorIs(t, err, discovery.ErrDiscovery)
+	assert.ErrorContains(t, err, "The "+filepath.Join(modules, "test_1")+string(filepath.Separator)+"item_1.test.yml contains invalid YAML")
 }

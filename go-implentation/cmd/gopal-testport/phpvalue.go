@@ -3,9 +3,11 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -23,11 +25,11 @@ import (
 // Values are: string (PHP byte string), int64, float64, bool, nil, olist, omap, phpSrc.
 type converter struct {
 	src      []byte
-	locals   map[string]any    // provider-local variables with fully known values
-	uses     map[string]string // short class name → FQCN, from the file's use statements
-	ns       string            // the file's namespace, for unqualified names
-	self     string            // FQCN of the class being converted (self::, static::)
-	root     string            // Drupal root, to read class constants; "" disables that
+	locals   map[string]any     // provider-local variables with fully known values
+	uses     map[string]string  // short class name → FQCN, from the file's use statements
+	ns       string             // the file's namespace, for unqualified names
+	self     string             // FQCN of the class being converted (self::, static::)
+	root     string             // Drupal root, to read class constants; "" disables that
 	methods  map[string]*method // the class's methods, for self::helper() calls in providers
 	depth    int                // nesting of interpreted helper calls
 	unknowns int
@@ -124,6 +126,17 @@ func (c *converter) eval(n ast.Vertex) any {
 		if s, ok := c.interpolate(x.Parts); ok {
 			return s
 		}
+	case *ast.ExprMethodCall:
+		// (new Random())->string(n): Drupal's random printable-ASCII string. The generated
+		// value is pseudo-random from a fixed seed, so regenerated tests stay identical.
+		if obj, ok := c.evalQuiet(x.Var).(phpNew); ok && obj.class == `Drupal\Component\Utility\Random` &&
+			strings.EqualFold(c.text(x.Method), "string") && len(x.Args) >= 1 {
+			if ar, ok := x.Args[0].(*ast.Argument); ok {
+				if n, ok := c.evalQuiet(ar.Expr).(int64); ok && n >= 0 && n <= 1000 && len(x.Args) == 1 {
+					return seededRandomString(int(n))
+				}
+			}
+		}
 	case *ast.ExprNew:
 		cls := c.text(x.Class)
 		if strings.HasPrefix(cls, "class") || strings.HasPrefix(cls, "$") || strings.EqualFold(cls, "static") {
@@ -172,6 +185,9 @@ func (c *converter) eval(n ast.Vertex) any {
 			return int64(math.MaxInt64)
 		case "php_int_min":
 			return int64(math.MinInt64)
+		}
+		if v, ok := phpConstants[strings.TrimPrefix(c.text(x.Const), `\`)]; ok {
+			return v
 		}
 	case *ast.ExprVariable:
 		if v, ok := c.locals[strings.TrimPrefix(c.text(x), "$")]; ok {
@@ -369,6 +385,19 @@ func numOp(op string, a, b any) (any, bool) {
 // call evaluates a few pure PHP functions that providers use to build values.
 func (c *converter) call(x *ast.ExprFunctionCall) (any, bool) {
 	name := strings.ToLower(strings.TrimPrefix(c.text(x.Function), `\`))
+	if name == "html_entity_decode" && len(x.Args) >= 1 {
+		// Only numeric references are decoded, which every flag and charset combination
+		// treats alike for valid code points; other entities stay unevaluated.
+		ar, ok := x.Args[0].(*ast.Argument)
+		if !ok {
+			return nil, false
+		}
+		s, ok := toStr(c.evalQuiet(ar.Expr))
+		if !ok || strings.Contains(htmlNumericEntity.ReplaceAllString(s, ""), "&") {
+			return nil, false
+		}
+		return html.UnescapeString(s), true
+	}
 	var args []any
 	for _, a := range x.Args {
 		ar, ok := a.(*ast.Argument)
@@ -520,6 +549,38 @@ func (c *converter) call(x *ast.ExprFunctionCall) (any, bool) {
 	}
 	return nil, false
 }
+
+// phpConstants are PHP's predefined constants that providers use (values from PHP 8.4 on
+// 64-bit Linux, as in the reference container).
+var phpConstants = map[string]any{
+	"E_ERROR": int64(1), "E_WARNING": int64(2), "E_PARSE": int64(4), "E_NOTICE": int64(8),
+	"E_USER_ERROR": int64(256), "E_USER_WARNING": int64(512), "E_USER_NOTICE": int64(1024),
+	"E_DEPRECATED": int64(8192), "E_USER_DEPRECATED": int64(16384), "E_ALL": int64(32767),
+	"ENT_COMPAT": int64(2), "ENT_QUOTES": int64(3), "ENT_NOQUOTES": int64(0),
+	"ENT_HTML401": int64(0), "ENT_HTML5": int64(48), "ENT_SUBSTITUTE": int64(8),
+	"DIRECTORY_SEPARATOR": "/", "PATH_SEPARATOR": ":", "PHP_INT_SIZE": int64(8),
+	"PHP_FLOAT_EPSILON": 2.220446049250313e-16, "M_PI": 3.141592653589793,
+	"JSON_PRETTY_PRINT": int64(128), "JSON_UNESCAPED_SLASHES": int64(64),
+	"JSON_UNESCAPED_UNICODE": int64(256), "JSON_THROW_ON_ERROR": int64(4194304),
+	"SORT_REGULAR": int64(0), "SORT_NUMERIC": int64(1), "SORT_STRING": int64(2),
+	"LC_ALL": int64(6),
+}
+
+// seededRandomString stands in for Random::string(n): n characters from ASCII 32..126 (as
+// mt_rand(32, 126) picks them), from a fixed linear congruential sequence.
+func seededRandomString(n int) string {
+	state := uint32(20261205)
+	b := make([]byte, n)
+	for i := range b {
+		state = state*1664525 + 1013904223
+		b[i] = byte(32 + (state>>16)%95)
+	}
+	return string(b)
+}
+
+// htmlNumericEntity matches the numeric character references html_entity_decode() is
+// evaluated for here; any other entity leaves the call unevaluated.
+var htmlNumericEntity = regexp.MustCompile(`&#(?:[xX][0-9a-fA-F]+|[0-9]+);`)
 
 // interpolate evaluates the parts of a double-quoted string or heredoc with variables.
 func (c *converter) interpolate(parts []ast.Vertex) (string, bool) {

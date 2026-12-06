@@ -7,7 +7,9 @@ package diff_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/diff"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // DiffFormatterTest_testDiff ports:
@@ -20,5 +22,8 @@ import (
 //	  $this->assertEquals($expected, $output);
 //	}
 func DiffFormatterTest_testDiff(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	expected, from, to := a.Str(0), a.Strings(1), a.Strings(2)
+	d := diff.New(from, to)
+	output := diff.Format(d)
+	assert.Equal(t, expected, output)
 }

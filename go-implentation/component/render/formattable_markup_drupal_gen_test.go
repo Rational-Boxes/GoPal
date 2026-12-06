@@ -34,7 +34,7 @@ func TestFormattableMarkupTest(t *testing.T) {
 // FormattableMarkupTest_providerTestUnexpectedPlaceholder is FormattableMarkupTest::providerTestUnexpectedPlaceholder().
 func FormattableMarkupTest_providerTestUnexpectedPlaceholder() []testkit.Case {
 	return []testkit.Case{
-		{Name: "#0", Args: testkit.Args{"Non alpha, non-allowed starting character: ~placeholder", testkit.Map{{Key: "~placeholder", Value: "replaced"}}, testkit.PHP{Source: "E_USER_WARNING"}, "Placeholders must begin with one of the following \"@\", \":\" or \"%\", invalid placeholder (~placeholder) with string: \"Non alpha, non-allowed starting character: ~placeholder\""}},
+		{Name: "#0", Args: testkit.Args{"Non alpha, non-allowed starting character: ~placeholder", testkit.Map{{Key: "~placeholder", Value: "replaced"}}, int64(512), "Placeholders must begin with one of the following \"@\", \":\" or \"%\", invalid placeholder (~placeholder) with string: \"Non alpha, non-allowed starting character: ~placeholder\""}},
 		{Name: "#1", Args: testkit.Args{"Alpha starting character: placeholder", testkit.Map{{Key: "placeholder", Value: "replaced"}}, nil, ""}},
 		{Name: "#2", Args: testkit.Args{"placeholder", testkit.Map{{Key: "placeholder", Value: "replaced"}}, nil, ""}},
 		{Name: "#3", Args: testkit.Args{"No replacements", testkit.Map{{Key: "foo", Value: "bar"}}, nil, ""}},

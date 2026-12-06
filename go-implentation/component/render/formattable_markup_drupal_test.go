@@ -5,10 +5,24 @@
 package render_test
 
 import (
+	"encoding/json"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// renderArgs converts a provider's placeholder array to render.Args.
+func renderArgs(v any) render.Args {
+	args := render.Args{}
+	if m, ok := v.(testkit.Map); ok {
+		for _, p := range m {
+			args[testkit.ToStr(p.Key)] = p.Value
+		}
+	}
+	return args
+}
 
 // FormattableMarkupTest_testToString ports:
 //
@@ -21,7 +35,13 @@ import (
 //	  $this->assertEquals('Can I have a kitten', $text);
 //	}
 func FormattableMarkupTest_testToString(t *testing.T) {
-	testkit.TODO(t)
+	str := "Can I have a @replacement"
+	formattableString := render.NewFormattableMarkup(str, render.Args{"@replacement": "kitten"})
+	text := formattableString.String()
+	assert.Equal(t, "Can I have a kitten", text)
+	jsonText, err := json.Marshal(formattableString)
+	assert.NoError(t, err)
+	assert.Equal(t, `"Can I have a kitten"`, string(jsonText))
 }
 
 // FormattableMarkupTest_testCount ports:
@@ -32,7 +52,9 @@ func FormattableMarkupTest_testToString(t *testing.T) {
 //	  $this->assertEquals(strlen($string), $formattable_string->count());
 //	}
 func FormattableMarkupTest_testCount(t *testing.T) {
-	testkit.TODO(t)
+	str := "Can I have a @replacement"
+	formattableString := render.NewFormattableMarkup(str, render.Args{"@replacement": "kitten"})
+	assert.Equal(t, len(str), formattableString.Count())
 }
 
 // FormattableMarkupTest_testUnexpectedPlaceholder ports:
@@ -53,5 +75,16 @@ func FormattableMarkupTest_testCount(t *testing.T) {
 //	  $this->assertEquals($error_message, $this->lastErrorMessage);
 //	}
 func FormattableMarkupTest_testUnexpectedPlaceholder(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// adapt: PHP's E_USER_WARNING (caught with set_error_handler) is the error Format returns;
+	// the error number has no Go counterpart beyond "there was a warning".
+	str, arguments, errorMessage := a.Str(0), renderArgs(a.Get(1, nil)), a.Str(3)
+	markup := render.NewFormattableMarkup(str, arguments)
+	output, err := markup.Format()
+	// The string should not change.
+	assert.Equal(t, str, output)
+	if a.IsNull(2) {
+		assert.NoError(t, err)
+	} else if assert.Error(t, err) {
+		assert.Equal(t, errorMessage, err.Error())
+	}
 }

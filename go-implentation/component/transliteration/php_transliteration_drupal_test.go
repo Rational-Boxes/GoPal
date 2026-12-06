@@ -5,9 +5,13 @@
 package transliteration_test
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/transliteration"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // PhpTransliterationTest_testRemoveDiacritics ports:
@@ -19,7 +23,10 @@ import (
 //	  $this->assertEquals($expected, $result);
 //	}
 func PhpTransliterationTest_testRemoveDiacritics(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	original, expected := a.Str(0), a.Str(1)
+	transliteratorClass := transliteration.New("")
+	result := transliteratorClass.RemoveDiacritics(original)
+	assert.Equal(t, expected, result)
 }
 
 // PhpTransliterationTest_testPhpTransliteration ports:
@@ -31,7 +38,18 @@ func PhpTransliterationTest_testRemoveDiacritics(t *testing.T, a testkit.Args) {
 //	  $this->assertSame($expected, $actual);
 //	}
 func PhpTransliterationTest_testPhpTransliteration(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	langcode, original, expected := a.Str(0), a.Str(1), a.Str(2)
+	unknownCharacter := "?"
+	if a.Has(3) {
+		unknownCharacter = a.Str(3)
+	}
+	maxLength := 0 // adapt: PHP's NULL (no limit)
+	if a.Has(4) && !a.IsNull(4) {
+		maxLength = int(a.Int(4))
+	}
+	transliteratorClass := transliteration.New("")
+	actual := transliteratorClass.Transliterate(original, langcode, unknownCharacter, maxLength)
+	assert.Same(t, expected, actual)
 }
 
 // PhpTransliterationTest_testSafeInclude ports:
@@ -52,5 +70,17 @@ func PhpTransliterationTest_testPhpTransliteration(t *testing.T, a testkit.Args)
 //	  $this->assertSame('safe', $transliterated);
 //	}
 func PhpTransliterationTest_testSafeInclude(t *testing.T) {
-	testkit.TODO(t)
+	// The overrides in the transliteration data directory transliterate 0x82
+	// into "safe" but the overrides one directory higher transliterate the
+	// same character into "security hole". So by using "../index" as the
+	// language code we can test the ../ is stripped from the langcode.
+	// adapt: vfsStream -> t.TempDir(); PHP override files -> <langcode>.json.
+	root := t.TempDir()
+	dir := filepath.Join(root, "dir")
+	assert.NoError(t, os.Mkdir(dir, 0o755))
+	assert.NoError(t, os.WriteFile(filepath.Join(root, "index.json"), []byte(`{"0x82": "security hole"}`), 0o644))
+	assert.NoError(t, os.WriteFile(filepath.Join(dir, "index.json"), []byte(`{"0x82": "safe"}`), 0o644))
+	tr := transliteration.New(dir)
+	transliterated := tr.Transliterate("\xC2\x82", "../index", "?", 0)
+	assert.Same(t, "safe", transliterated)
 }

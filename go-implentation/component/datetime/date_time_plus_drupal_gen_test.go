@@ -188,10 +188,16 @@ func DateTimePlusTest_providerTestCheckArray() []testkit.Case {
 	}
 }
 
-// DateTimePlusTest_providerTestDateArrays is providerTestDateArrays(). It is not a plain literal, so it is ported by hand
-// in DateTimePlusTest_providerTestDateArrays_manual.
+// DateTimePlusTest_providerTestDateArrays is DateTimePlusTest::providerTestDateArrays().
 func DateTimePlusTest_providerTestDateArrays() []testkit.Case {
-	return DateTimePlusTest_providerTestDateArrays_manual()
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{testkit.Map{{Key: "year", Value: int64(2010)}, {Key: "month", Value: int64(2)}, {Key: "day", Value: int64(28)}}, "America/Chicago", "2010-02-28T00:00:00-06:00"}},
+		{Name: "#1", Args: testkit.Args{testkit.Map{{Key: "year", Value: int64(2010)}, {Key: "month", Value: int64(2)}, {Key: "day", Value: int64(28)}, {Key: "hour", Value: int64(10)}}, "America/Chicago", "2010-02-28T10:00:00-06:00"}},
+		{Name: "#2", Args: testkit.Args{testkit.Map{{Key: "year", Value: int64(2010)}, {Key: "month", Value: int64(2)}, {Key: "day", Value: int64(28)}}, "Europe/Berlin", "2010-02-28T00:00:00+01:00"}},
+		{Name: "#3", Args: testkit.Args{testkit.Map{{Key: "year", Value: int64(2010)}, {Key: "month", Value: int64(2)}, {Key: "day", Value: int64(28)}, {Key: "hour", Value: int64(10)}}, "Europe/Berlin", "2010-02-28T10:00:00+01:00"}},
+		{Name: "#4", Args: testkit.Args{testkit.Map{{Key: "year", Value: int64(1883)}, {Key: "month", Value: int64(11)}, {Key: "day", Value: int64(19)}}, "America/Chicago", "1883-11-19T00:00:00-06:00"}},
+		{Name: "#5", Args: testkit.Args{testkit.Map{{Key: "year", Value: int64(2345)}, {Key: "month", Value: int64(1)}, {Key: "day", Value: int64(2)}}, "UTC", "2345-01-02T00:00:00+00:00"}},
+	}
 }
 
 // DateTimePlusTest_providerTestDateDiff is providerTestDateDiff(). It is not a plain literal, so it is ported by hand
@@ -229,10 +235,18 @@ func DateTimePlusTest_providerTestDateTimezone() []testkit.Case {
 	}
 }
 
-// DateTimePlusTest_providerTestDates is providerTestDates(). It is not a plain literal, so it is ported by hand
-// in DateTimePlusTest_providerTestDates_manual.
+// DateTimePlusTest_providerTestDates is DateTimePlusTest::providerTestDates().
 func DateTimePlusTest_providerTestDates() []testkit.Case {
-	return DateTimePlusTest_providerTestDates_manual()
+	return []testkit.Case{
+		{Name: "#0", Args: testkit.Args{"2009-03-07 10:30", "America/Chicago", "2009-03-07T10:30:00-06:00"}},
+		{Name: "#1", Args: testkit.Args{"2009-06-07 10:30", "America/Chicago", "2009-06-07T10:30:00-05:00"}},
+		{Name: "#2", Args: testkit.Args{"2009-03-07", "America/Chicago", "2009-03-07T00:00:00-06:00"}},
+		{Name: "#3", Args: testkit.Args{"2009-06-07", "America/Chicago", "2009-06-07T00:00:00-05:00"}},
+		{Name: "#4", Args: testkit.Args{"2009-03-07 10:30", "Australia/Canberra", "2009-03-07T10:30:00+11:00"}},
+		{Name: "#5", Args: testkit.Args{"2009-06-07 10:30", "Australia/Canberra", "2009-06-07T10:30:00+10:00"}},
+		{Name: "#6", Args: testkit.Args{"1883-11-19 10:30", "America/Chicago", "1883-11-19T10:30:00-06:00"}},
+		{Name: "#7", Args: testkit.Args{"2345-01-02 02:04", "UTC", "2345-01-02T02:04:00+00:00"}},
+	}
 }
 
 // DateTimePlusTest_providerTestInvalidConstructor is DateTimePlusTest::providerTestInvalidConstructor().

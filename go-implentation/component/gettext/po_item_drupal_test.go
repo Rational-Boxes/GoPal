@@ -7,7 +7,9 @@ package gettext_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/gettext"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // PoItemTest_testFormat ports:
@@ -31,5 +33,24 @@ import (
 //	  $this->assertEquals($expected, (string) $item);
 //	}
 func PoItemTest_testFormat(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// adapt: PHP's string-or-array source and translation are []string.
+	source, expected := a.Get(0, nil), a.Str(3)
+	item := &gettext.PoItem{}
+	if l, ok := source.(testkit.List); ok {
+		item.Source = testkit.ToStrings(l)
+		item.Plural = true
+	} else {
+		item.Source = []string{testkit.ToStr(source)}
+	}
+	if context := a.Str(1); context != "" {
+		item.Context = context
+	}
+	if translation := a.Get(2, nil); translation != nil && testkit.ToBool(translation) {
+		if l, ok := translation.(testkit.List); ok {
+			item.Translation = testkit.ToStrings(l)
+		} else {
+			item.Translation = []string{testkit.ToStr(translation)}
+		}
+	}
+	assert.Equal(t, expected, item.String())
 }

@@ -7,7 +7,8 @@ package gettext_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/gettext"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // PoStreamReaderTest_testOpeningFileError ports:
@@ -20,5 +21,8 @@ import (
 //	  $reader->open();
 //	}
 func PoStreamReaderTest_testOpeningFileError(t *testing.T) {
-	testkit.TODO(t)
+	reader := &gettext.PoStreamReader{}
+	reader.URI = "fake"
+	err := reader.Open()
+	assert.ErrorContains(t, err, "Cannot open stream for uri fake")
 }

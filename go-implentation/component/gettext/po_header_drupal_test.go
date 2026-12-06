@@ -5,9 +5,12 @@
 package gettext_test
 
 import (
+	"fmt"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/gettext"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // PoHeaderTest_testPluralsFormula ports:
@@ -22,5 +25,18 @@ import (
 //	  }
 //	}
 func PoHeaderTest_testPluralsFormula(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	plural := a.Str(0)
+	p := &gettext.PoHeader{}
+	newPlural, err := p.ParsePluralForms(plural)
+	assert.NoError(t, err)
+	for _, e := range a.Map(1) {
+		number, pluralForm := e.Key, testkit.ToInt(e.Value)
+		result := newPlural.Default
+		if n, ok := number.(int64); ok {
+			if form, has := newPlural.Forms[n]; has {
+				result = form
+			}
+		}
+		assert.Equal(t, result, pluralForm, fmt.Sprintf("Difference found at %v: %d versus %d", number, pluralForm, result))
+	}
 }

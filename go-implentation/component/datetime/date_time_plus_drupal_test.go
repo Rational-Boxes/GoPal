@@ -303,38 +303,6 @@ func DateTimePlusTest_testUnserializeWithInvalidDateTimeObject(t *testing.T) {
 	testkit.TODO(t)
 }
 
-// DateTimePlusTest_providerTestDateArrays_manual ports the data provider:
-//
-//	public static function providerTestDateArrays(): array {
-//	  $dates = [
-//	    // Array input.
-//	    // Create date object from date array, date only.
-//	    [['year' => 2010, 'month' => 2, 'day' => 28], 'America/Chicago', '2010-02-28T00:00:00-06:00'],
-//	    // Create date object from date array with hour.
-//	    [['year' => 2010, 'month' => 2, 'day' => 28, 'hour' => 10], 'America/Chicago', '2010-02-28T10:00:00-06:00'],
-//	    // Create date object from date array, date only.
-//	    [['year' => 2010, 'month' => 2, 'day' => 28], 'Europe/Berlin', '2010-02-28T00:00:00+01:00'],
-//	    // Create date object from date array with hour.
-//	    [['year' => 2010, 'month' => 2, 'day' => 28, 'hour' => 10], 'Europe/Berlin', '2010-02-28T10:00:00+01:00'],
-//	  ];
-//
-//	  // On 32-bit systems, timestamps are limited to 1901-2038.
-//	  if (PHP_INT_SIZE > 4) {
-//	    // Create a date object in the distant past.
-//	    // @see https://www.drupal.org/node/2795489#comment-12127088
-//	    // Note that this date is after the United States standardized its
-//	    // timezones.
-//	    $dates[] = [['year' => 1883, 'month' => 11, 'day' => 19], 'America/Chicago', '1883-11-19T00:00:00-06:00'];
-//	    // Create a date object in the far future.
-//	    $dates[] = [['year' => 2345, 'month' => 1, 'day' => 2], 'UTC', '2345-01-02T00:00:00+00:00'];
-//	  }
-//
-//	  return $dates;
-//	}
-func DateTimePlusTest_providerTestDateArrays_manual() []testkit.Case {
-	return nil // not translated yet: the test fails until this returns cases
-}
-
 // DateTimePlusTest_providerTestDateDiff_manual ports the data provider:
 //
 //	public static function providerTestDateDiff(): array {
@@ -406,41 +374,5 @@ func DateTimePlusTest_providerTestDateArrays_manual() []testkit.Case {
 //	  ];
 //	}
 func DateTimePlusTest_providerTestDateDiff_manual() []testkit.Case {
-	return nil // not translated yet: the test fails until this returns cases
-}
-
-// DateTimePlusTest_providerTestDates_manual ports the data provider:
-//
-//	public static function providerTestDates(): array {
-//	  $dates = [
-//	    // String input.
-//	    // Create date object from datetime string.
-//	    ['2009-03-07 10:30', 'America/Chicago', '2009-03-07T10:30:00-06:00'],
-//	    // Same during daylight savings time.
-//	    ['2009-06-07 10:30', 'America/Chicago', '2009-06-07T10:30:00-05:00'],
-//	    // Create date object from date string.
-//	    ['2009-03-07', 'America/Chicago', '2009-03-07T00:00:00-06:00'],
-//	    // Same during daylight savings time.
-//	    ['2009-06-07', 'America/Chicago', '2009-06-07T00:00:00-05:00'],
-//	    // Create date object from date string.
-//	    ['2009-03-07 10:30', 'Australia/Canberra', '2009-03-07T10:30:00+11:00'],
-//	    // Same during daylight savings time.
-//	    ['2009-06-07 10:30', 'Australia/Canberra', '2009-06-07T10:30:00+10:00'],
-//	  ];
-//
-//	  // On 32-bit systems, timestamps are limited to 1901-2038.
-//	  if (PHP_INT_SIZE > 4) {
-//	    // Create a date object in the distant past.
-//	    // @see https://www.drupal.org/node/2795489#comment-12127088
-//	    // Note that this date is after the United States standardized its
-//	    // timezones.
-//	    $dates[] = ['1883-11-19 10:30', 'America/Chicago', '1883-11-19T10:30:00-06:00'];
-//	    // Create a date object in the far future.
-//	    $dates[] = ['2345-01-02 02:04', 'UTC', '2345-01-02T02:04:00+00:00'];
-//	  }
-//
-//	  return $dates;
-//	}
-func DateTimePlusTest_providerTestDates_manual() []testkit.Case {
 	return nil // not translated yet: the test fails until this returns cases
 }

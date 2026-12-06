@@ -272,15 +272,18 @@ func (a Args) StrMap(i int) [][2]string {
 }
 
 // Strings returns a PHP list argument as []string.
-func (a Args) Strings(i int) []string {
+func (a Args) Strings(i int) []string { return ToStrings(a.Get(i, nil)) }
+
+// ToStrings converts a List, or a Map's values, to []string (nil for anything else).
+func ToStrings(v any) []string {
 	var out []string
-	switch v := a.Get(i, nil).(type) {
+	switch x := v.(type) {
 	case List:
-		for _, x := range v {
-			out = append(out, fmt.Sprint(x))
+		for _, e := range x {
+			out = append(out, fmt.Sprint(e))
 		}
 	case Map:
-		for _, p := range v {
+		for _, p := range x {
 			out = append(out, fmt.Sprint(p.Value))
 		}
 	}

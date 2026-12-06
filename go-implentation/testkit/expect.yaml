@@ -14,8 +14,6 @@ github.com/Rational-Boxes/GoPal/go-implentation/component/diff.TestDiffOpOutputB
 github.com/Rational-Boxes/GoPal/go-implentation/component/diff/engine.TestHWLDFWordAccumulatorTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/discovery.TestYamlDirectoryDiscoveryTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/discovery.TestYamlDiscoveryTest: ported_failing
-github.com/Rational-Boxes/GoPal/go-implentation/component/filecache.TestFileCacheFactoryTest: ported_failing
-github.com/Rational-Boxes/GoPal/go-implentation/component/filecache.TestFileCacheTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/filesecurity.TestFileSecurityTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/filesystem.TestRegexDirectoryIteratorTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/component/frontmatter.TestFrontMatterTest: ported_failing

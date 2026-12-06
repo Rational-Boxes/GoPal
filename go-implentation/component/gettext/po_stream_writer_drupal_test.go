@@ -5,10 +5,55 @@
 package gettext_test
 
 import (
+	"io"
+	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/gettext"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// PoStreamWriterTest's fields, set by setUp().
+var (
+	poWriter *gettext.PoStreamWriter
+	poFile   string
+	// quota is vfsStream::setQuota(): the bytes the stream may still take; -1 is unlimited.
+	quota int
+)
+
+// emptyHeader stands in for the prophesized PoHeader whose __toString() returns ”.
+type emptyHeader struct{}
+
+func (emptyHeader) String() string { return "" }
+
+// fakeItem stands in for a prophesized PoItem.
+type fakeItem string
+
+func (i fakeItem) String() string { return string(i) }
+
+// quotaFile is a file that accepts only quota bytes, as vfsStream's quota does: the rest of
+// a write is dropped and the write reports the short count.
+type quotaFile struct{ f *os.File }
+
+func (q quotaFile) Write(p []byte) (int, error) {
+	if quota >= 0 && len(p) > quota {
+		n, err := q.f.Write(p[:quota])
+		quota -= n
+		if err == nil {
+			err = io.ErrShortWrite
+		}
+		return n, err
+	}
+	n, err := q.f.Write(p)
+	if quota >= 0 {
+		quota -= n
+	}
+	return n, err
+}
+
+func (q quotaFile) Close() error { return q.f.Close() }
 
 // PoStreamWriterTest_setUp ports:
 //
@@ -25,7 +70,18 @@ import (
 //	  $root->addChild($this->poFile);
 //	}
 func PoStreamWriterTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: vfsStream -> t.TempDir(); its quota -> the writer's Create hook.
+	poWriter = &gettext.PoStreamWriter{Header: emptyHeader{}}
+	poWriter.Create = func(uri string) (io.WriteCloser, error) {
+		f, err := os.Create(uri)
+		if err != nil {
+			return nil, err
+		}
+		return quotaFile{f}, nil
+	}
+	quota = -1
+	poFile = filepath.Join(t.TempDir(), "poWriter.po")
+	assert.NoError(t, os.WriteFile(poFile, nil, 0o644))
 }
 
 // PoStreamWriterTest_testGetUriException ports:
@@ -37,7 +93,8 @@ func PoStreamWriterTest_setUp(t *testing.T) {
 //	  $this->poWriter->getURI();
 //	}
 func PoStreamWriterTest_testGetUriException(t *testing.T) {
-	testkit.TODO(t)
+	_, err := poWriter.URI()
+	assert.ErrorContains(t, err, "No URI set.")
 }
 
 // PoStreamWriterTest_testWriteItem ports:
@@ -63,7 +120,21 @@ func PoStreamWriterTest_testGetUriException(t *testing.T) {
 //	  $this->assertEquals(file_get_contents($this->poFile->url()), $expected);
 //	}
 func PoStreamWriterTest_testWriteItem(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	poContent, expected, long := a.Str(0), a.Str(1), a.Bool(2)
+	// Limit the file system quota to make the write fail on long strings.
+	quota = 10
+	poWriter.SetURI(poFile)
+	assert.NoError(t, poWriter.Open())
+	err := poWriter.WriteItem(fakeItem(poContent))
+	if long {
+		assert.ErrorContains(t, err, "Unable to write data:")
+		return
+	}
+	assert.NoError(t, err)
+	assert.NoError(t, poWriter.Close())
+	contents, err := os.ReadFile(poFile)
+	assert.NoError(t, err)
+	assert.Equal(t, string(contents), expected)
 }
 
 // PoStreamWriterTest_testCloseException ports:
@@ -75,5 +146,6 @@ func PoStreamWriterTest_testWriteItem(t *testing.T, a testkit.Args) {
 //	  $this->poWriter->close();
 //	}
 func PoStreamWriterTest_testCloseException(t *testing.T) {
-	testkit.TODO(t)
+	err := poWriter.Close()
+	assert.ErrorContains(t, err, "Cannot close stream that is not open.")
 }
