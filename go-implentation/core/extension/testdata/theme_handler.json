@@ -1,0 +1,246 @@
+{
+ "installed": [
+  "c",
+  "a",
+  "d",
+  "b",
+  "e",
+  "f",
+  "h",
+  "i",
+  "j"
+ ],
+ "system_theme": {
+  "default": "f",
+  "admin": "c"
+ },
+ "list": [
+  {
+   "name": "a",
+   "type": "theme",
+   "info": {
+    "libraries": [
+     "a/x",
+     "a/y"
+    ],
+    "engine": "twig",
+    "hidden": true
+   }
+  },
+  {
+   "name": "b",
+   "type": "theme",
+   "info": {
+    "libraries": [],
+    "base theme": "a",
+    "engine": null
+   }
+  },
+  {
+   "name": "c",
+   "type": "theme",
+   "info": {
+    "hidden": true,
+    "libraries": {
+     "k": "c/k"
+    }
+   }
+  },
+  {
+   "name": "e",
+   "type": "module",
+   "info": {}
+  },
+  {
+   "name": "f",
+   "type": "theme",
+   "info": {
+    "hidden": 1,
+    "base theme": false
+   }
+  },
+  {
+   "name": "g",
+   "type": "theme",
+   "info": {}
+  },
+  {
+   "name": "h",
+   "type": "theme",
+   "info": {
+    "hidden": "1"
+   }
+  },
+  {
+   "name": "i",
+   "type": "theme",
+   "info": {
+    "hidden": 0,
+    "engine": "phptemplate"
+   }
+  },
+  {
+   "name": "j",
+   "type": "theme",
+   "info": {
+    "hidden": "0"
+   }
+  }
+ ],
+ "ask": [
+  "a",
+  "b",
+  "c",
+  "d",
+  "e",
+  "f",
+  "g",
+  "",
+  "h",
+  "i",
+  "j"
+ ],
+ "result": {
+  "list": [
+   {
+    "name": "c",
+    "libraries": {
+     "k": "c/k"
+    },
+    "engine": null,
+    "base_theme": null,
+    "has_engine": false,
+    "has_base_theme": false
+   },
+   {
+    "name": "a",
+    "libraries": [
+     "a/x",
+     "a/y"
+    ],
+    "engine": "twig",
+    "base_theme": null,
+    "has_engine": true,
+    "has_base_theme": false
+   },
+   {
+    "name": "b",
+    "libraries": null,
+    "engine": null,
+    "base_theme": "a",
+    "has_engine": false,
+    "has_base_theme": true
+   },
+   {
+    "name": "f",
+    "libraries": null,
+    "engine": null,
+    "base_theme": false,
+    "has_engine": false,
+    "has_base_theme": true
+   },
+   {
+    "name": "h",
+    "libraries": null,
+    "engine": null,
+    "base_theme": null,
+    "has_engine": false,
+    "has_base_theme": false
+   },
+   {
+    "name": "i",
+    "libraries": null,
+    "engine": "phptemplate",
+    "base_theme": null,
+    "has_engine": true,
+    "has_base_theme": false
+   },
+   {
+    "name": "j",
+    "libraries": null,
+    "engine": null,
+    "base_theme": null,
+    "has_engine": false,
+    "has_base_theme": false
+   }
+  ],
+  "dirs": {
+   "c": "themes/c",
+   "a": "themes/a",
+   "b": "themes/b",
+   "f": "themes/f",
+   "h": "themes/h",
+   "i": "themes/i",
+   "j": "themes/j"
+  },
+  "ask": [
+   {
+    "name": "a",
+    "exists": true,
+    "has_ui": false,
+    "error": null
+   },
+   {
+    "name": "b",
+    "exists": true,
+    "has_ui": true,
+    "error": null
+   },
+   {
+    "name": "c",
+    "exists": true,
+    "has_ui": true,
+    "error": null
+   },
+   {
+    "name": "d",
+    "exists": false,
+    "has_ui": false,
+    "error": "The theme d does not exist."
+   },
+   {
+    "name": "e",
+    "exists": false,
+    "has_ui": false,
+    "error": "The theme e does not exist."
+   },
+   {
+    "name": "f",
+    "exists": true,
+    "has_ui": true,
+    "error": null
+   },
+   {
+    "name": "g",
+    "exists": false,
+    "has_ui": false,
+    "error": "The theme g does not exist."
+   },
+   {
+    "name": "",
+    "exists": false,
+    "has_ui": false,
+    "error": "The theme  does not exist."
+   },
+   {
+    "name": "h",
+    "exists": true,
+    "has_ui": false,
+    "error": null
+   },
+   {
+    "name": "i",
+    "exists": true,
+    "has_ui": true,
+    "error": null
+   },
+   {
+    "name": "j",
+    "exists": true,
+    "has_ui": true,
+    "error": null
+   }
+  ]
+ },
+ "source": "Drupal 11.4.14 ThemeHandler on PHP 8.4.28 over a theme list returning exactly these extensions (Theme objects; type module is a plain Extension), core.extension's theme set to installed (in order) and system.theme as given. list: listInfo() and the dynamic properties addTheme() set; ask: themeExists(), hasUi() and getTheme()'s error per name."
+}

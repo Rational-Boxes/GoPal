@@ -7,8 +7,42 @@ package extension_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"context"
+	"os"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/extension"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// mockThemeList is the mocked ThemeExtensionList: it counts reset() and getList() and
+// returns the list it is given (PHPUnit's default for getList() is NULL, an empty list).
+type mockThemeList struct {
+	list          *extension.Extensions
+	resets, lists int
+}
+
+func (m *mockThemeList) Reset(context.Context) error { m.resets++; return nil }
+
+func (m *mockThemeList) GetList(context.Context, bool) (*extension.Extensions, error) {
+	m.lists++
+	if m.list == nil {
+		return extension.NewExtensions(nil), nil
+	}
+	return m.list, nil
+}
+
+func (m *mockThemeList) Name(context.Context, string) (any, error) { return nil, nil }
+
+func (m *mockThemeList) DoGetBaseThemes(*extension.Extensions, string) *phparray.Array {
+	return phparray.New()
+}
+
+// themeHandlerFixture is what ThemeHandlerTest::setUp() builds.
+var themeHandlerFixture struct {
+	themeList    *mockThemeList
+	themeHandler *extension.ThemeHandler
+}
 
 // ThemeHandlerTest_setUp ports:
 //
@@ -37,7 +71,14 @@ import (
 //	  \Drupal::setContainer($container);
 //	}
 func ThemeHandlerTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	cfg := stubConfig{"core.extension": phparray.Of(
+		"module", phparray.New(),
+		"theme", phparray.Of("stark", "stark"),
+		"disabled", phparray.Of("theme", phparray.New()),
+	)}
+	themeHandlerFixture.themeList = &mockThemeList{}
+	themeHandlerFixture.themeHandler = extension.NewThemeHandler(os.DirFS("."), cfg, themeHandlerFixture.themeList)
+	// The class_loader container mock is not needed: Go has no class loader.
 }
 
 // ThemeHandlerTest_testRebuildThemeData ports:
@@ -66,7 +107,27 @@ func ThemeHandlerTest_setUp(t *testing.T) {
 //
 //	}
 func ThemeHandlerTest_testRebuildThemeData(t *testing.T) {
-	testkit.TODO(t)
+	f := themeHandlerFixture
+	var deprecations []string
+	f.themeHandler.Deprecated = func(m string) { deprecations = append(deprecations, m) }
+	f.themeList.list = extension.NewExtensions([]*extension.Extension{
+		extension.NewTheme(os.DirFS("."), "core/themes/stark/stark.info.yml", phparray.New(), "stark.theme").Extension,
+	})
+	data, err := f.themeHandler.RebuildThemeData(context.Background())
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.Equal(t, []string{`\Drupal\Core\Extension\ThemeHandlerInterface::rebuildThemeData() is deprecated in drupal:10.3.0 and is removed from drupal:12.0.0. Use \Drupal::service('extension.list.theme')->reset()->getList() instead. See https://www.drupal.org/node/3413196`}, deprecations)
+	assert.Same(t, 1, f.themeList.resets, "reset() once")
+	assert.Same(t, 1, f.themeList.lists, "getList() once")
+	assert.Same(t, 1, data.Len())
+	info := data.Get("stark")
+	if assert.True(t, info != nil) {
+		assert.Same(t, "theme", info.Type(), "instance of Extension (a Theme)")
+		assert.Same(t, "stark", info.Name())
+		assert.Same(t, "core/themes/stark/stark.info.yml", info.Pathname())
+		assert.Same(t, "core/themes/stark/stark.theme", info.ExtensionPathname())
+	}
 }
 
 // ThemeHandlerTest_testThemeLibrariesEmpty ports:
@@ -82,7 +143,9 @@ func ThemeHandlerTest_testRebuildThemeData(t *testing.T) {
 //	  }
 //	}
 func ThemeHandlerTest_testThemeLibrariesEmpty(t *testing.T) {
-	testkit.TODO(t)
+	theme := extension.NewTheme(os.DirFS("."), "core/modules/system/tests/themes/test_theme_libraries_empty", phparray.New(), "test_theme_libraries_empty.info.yml")
+	themeHandlerFixture.themeHandler.AddTheme(theme.Extension)
+	assert.False(t, theme.Has("libraries"), "Empty libraries key in theme.info.yml does not cause PHP warning")
 }
 
 // ThemeHandlerTest_testMissingTheme ports:
@@ -92,5 +155,8 @@ func ThemeHandlerTest_testThemeLibrariesEmpty(t *testing.T) {
 //	  $this->assertSame([], $themes);
 //	}
 func ThemeHandlerTest_testMissingTheme(t *testing.T) {
-	testkit.TODO(t)
+	themes, err := themeHandlerFixture.themeHandler.ListInfo(context.Background())
+	if assert.NoError(t, err) {
+		assert.Same(t, 0, themes.Len())
+	}
 }

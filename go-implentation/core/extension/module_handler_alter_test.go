@@ -81,6 +81,13 @@ func toPHP(raw json.RawMessage) any {
 			_, _ = dec.Token()
 			return a
 		}
+		if n, ok := tok.(json.Number); ok {
+			if i, err := n.Int64(); err == nil {
+				return i
+			}
+			f, _ := n.Float64()
+			return f
+		}
 		return tok
 	}
 	return read()
