@@ -1,0 +1,876 @@
+{
+ "source": "Drupal 11.4.14 ExtensionDiscovery(root, FALSE, profile_dirs, 'sites/default')->scan(type, tests) on PHP 8.4.28, one process per case; result rows are [name, pathname, extension filename, subpath, origin]",
+ "files": {
+  "core/modules/alpha/alpha.info.yml": "name: A\ntype: module\n",
+  "core/modules/alpha/alpha.module": "<?php",
+  "modules/alpha/alpha.info.yml": "name: A2\ntype: module\n",
+  "sites/default/modules/alpha/alpha.info.yml": "type: module\n",
+  "sites/all/modules/beta/beta.info.yml": "type: 'module'\n",
+  "modules/gamma/gamma.info.yml": "type: \"module\"  # comment\n",
+  "modules/delta/delta.info.yml": "name: x\ntype: \"module'\n",
+  "modules/eps/eps.info.yml": "type: 'module\n",
+  "modules/zeta/zeta.info.yml": "type: 0\n",
+  "modules/eta/eta.info.yml": "name: no type\n",
+  "modules/theta/theta.info.yml": "  type: module\n",
+  "modules/iota/iota.info.yml": "type:module\r\n",
+  "modules/kappa/kappa.info.yml": "# type: theme\ntype: module # x # y\n",
+  "modules/my-module/my-module.info.yml": "type: module\n",
+  "modules/9lives/9lives.info.yml": "type: module\n",
+  "modules/.hidden/hidden.info.yml": "type: module\n",
+  "modules/lam/src/inner/inner.info.yml": "type: module\n",
+  "modules/lam/tests/modules/lam_test/lam_test.info.yml": "type: module\n",
+  "modules/lam/lam.info.yml": "type: module\n",
+  "modules/lam/config/cfgmod/cfgmod.info.yml": "type: module\n",
+  "modules/config/config.info.yml": "type: module\n",
+  "modules/config/sub/sub.info.yml": "type: module\n",
+  "modules/custom_ignored/ci.info.yml": "type: module\n",
+  "libraries/lib1/lib1.info.yml": "type: module\n",
+  "toplevel.info.yml": "type: module\n",
+  "core/core.info.yml": "type: module\n",
+  "profiles/p1/p1.info.yml": "type: profile\n",
+  "profiles/p1/p1.profile": "<?php",
+  "profiles/p1/modules/p1mod/p1mod.info.yml": "type: module\n",
+  "profiles/p2/p2.info.yml": "type: profile\n",
+  "profiles/p2/modules/p2mod/p2mod.info.yml": "type: module\n",
+  "profiles/p2/modules/shared/shared.info.yml": "type: module\n",
+  "profiles/p1/modules/shared/shared.info.yml": "type: module\n",
+  "modules/shared/shared.info.yml": "type: module\n",
+  "themes/th/th.info.yml": "type: theme\n",
+  "themes/th/th.theme": "<?php",
+  "core/themes/engines/eng/eng.info.yml": "type: theme_engine\n",
+  "core/themes/engines/eng/eng.engine": "<?php",
+  "sites/default/themes/th/th.info.yml": "type: theme\n",
+  "modules/b_dup/x/dup.info.yml": "type: module\n",
+  "modules/a_dup/dup.info.yml": "type: module\n",
+  "modules/x/dupe2.info.yml": "type: module\n",
+  "modules/x-y/dupe2.info.yml": "type: module\n"
+ },
+ "cases": [
+  {
+   "name": "no_profile_dirs",
+   "profile_dirs": [],
+   "tests": false,
+   "ignore": [],
+   "result": {
+    "profile": [
+     [
+      "p1",
+      "profiles/p1/p1.info.yml",
+      "p1.profile",
+      "profiles/p1",
+      ""
+     ],
+     [
+      "p2",
+      "profiles/p2/p2.info.yml",
+      null,
+      "profiles/p2",
+      ""
+     ]
+    ],
+    "module": [
+     [
+      "core",
+      "core/core.info.yml",
+      null,
+      "",
+      "core"
+     ],
+     [
+      "alpha",
+      "sites/default/modules/alpha/alpha.info.yml",
+      null,
+      "modules/alpha",
+      "sites/default"
+     ],
+     [
+      "p1mod",
+      "profiles/p1/modules/p1mod/p1mod.info.yml",
+      null,
+      "profiles/p1/modules/p1mod",
+      ""
+     ],
+     [
+      "shared",
+      "modules/shared/shared.info.yml",
+      null,
+      "modules/shared",
+      ""
+     ],
+     [
+      "p2mod",
+      "profiles/p2/modules/p2mod/p2mod.info.yml",
+      null,
+      "profiles/p2/modules/p2mod",
+      ""
+     ],
+     [
+      "beta",
+      "sites/all/modules/beta/beta.info.yml",
+      null,
+      "modules/beta",
+      "sites/all"
+     ],
+     [
+      "dup",
+      "modules/b_dup/x/dup.info.yml",
+      null,
+      "modules/b_dup/x",
+      ""
+     ],
+     [
+      "config",
+      "modules/config/config.info.yml",
+      null,
+      "modules/config",
+      ""
+     ],
+     [
+      "sub",
+      "modules/config/sub/sub.info.yml",
+      null,
+      "modules/config/sub",
+      ""
+     ],
+     [
+      "ci",
+      "modules/custom_ignored/ci.info.yml",
+      null,
+      "modules/custom_ignored",
+      ""
+     ],
+     [
+      "eps",
+      "modules/eps/eps.info.yml",
+      null,
+      "modules/eps",
+      ""
+     ],
+     [
+      "gamma",
+      "modules/gamma/gamma.info.yml",
+      null,
+      "modules/gamma",
+      ""
+     ],
+     [
+      "iota",
+      "modules/iota/iota.info.yml",
+      null,
+      "modules/iota",
+      ""
+     ],
+     [
+      "kappa",
+      "modules/kappa/kappa.info.yml",
+      null,
+      "modules/kappa",
+      ""
+     ],
+     [
+      "lam",
+      "modules/lam/lam.info.yml",
+      null,
+      "modules/lam",
+      ""
+     ],
+     [
+      "dupe2",
+      "modules/x/dupe2.info.yml",
+      null,
+      "modules/x",
+      ""
+     ],
+     [
+      "toplevel",
+      "toplevel.info.yml",
+      null,
+      "",
+      ""
+     ]
+    ],
+    "theme": [
+     [
+      "th",
+      "sites/default/themes/th/th.info.yml",
+      null,
+      "themes/th",
+      "sites/default"
+     ]
+    ],
+    "theme_engine": [
+     [
+      "eng",
+      "core/themes/engines/eng/eng.info.yml",
+      "eng.engine",
+      "themes/engines/eng",
+      "core"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "tests_and_ignore",
+   "profile_dirs": [],
+   "tests": true,
+   "ignore": [
+    "custom_ignored"
+   ],
+   "result": {
+    "profile": [
+     [
+      "p1",
+      "profiles/p1/p1.info.yml",
+      "p1.profile",
+      "profiles/p1",
+      ""
+     ],
+     [
+      "p2",
+      "profiles/p2/p2.info.yml",
+      null,
+      "profiles/p2",
+      ""
+     ]
+    ],
+    "module": [
+     [
+      "core",
+      "core/core.info.yml",
+      null,
+      "",
+      "core"
+     ],
+     [
+      "alpha",
+      "sites/default/modules/alpha/alpha.info.yml",
+      null,
+      "modules/alpha",
+      "sites/default"
+     ],
+     [
+      "p1mod",
+      "profiles/p1/modules/p1mod/p1mod.info.yml",
+      null,
+      "profiles/p1/modules/p1mod",
+      ""
+     ],
+     [
+      "shared",
+      "modules/shared/shared.info.yml",
+      null,
+      "modules/shared",
+      ""
+     ],
+     [
+      "p2mod",
+      "profiles/p2/modules/p2mod/p2mod.info.yml",
+      null,
+      "profiles/p2/modules/p2mod",
+      ""
+     ],
+     [
+      "beta",
+      "sites/all/modules/beta/beta.info.yml",
+      null,
+      "modules/beta",
+      "sites/all"
+     ],
+     [
+      "dup",
+      "modules/b_dup/x/dup.info.yml",
+      null,
+      "modules/b_dup/x",
+      ""
+     ],
+     [
+      "config",
+      "modules/config/config.info.yml",
+      null,
+      "modules/config",
+      ""
+     ],
+     [
+      "sub",
+      "modules/config/sub/sub.info.yml",
+      null,
+      "modules/config/sub",
+      ""
+     ],
+     [
+      "eps",
+      "modules/eps/eps.info.yml",
+      null,
+      "modules/eps",
+      ""
+     ],
+     [
+      "gamma",
+      "modules/gamma/gamma.info.yml",
+      null,
+      "modules/gamma",
+      ""
+     ],
+     [
+      "iota",
+      "modules/iota/iota.info.yml",
+      null,
+      "modules/iota",
+      ""
+     ],
+     [
+      "kappa",
+      "modules/kappa/kappa.info.yml",
+      null,
+      "modules/kappa",
+      ""
+     ],
+     [
+      "lam",
+      "modules/lam/lam.info.yml",
+      null,
+      "modules/lam",
+      ""
+     ],
+     [
+      "lam_test",
+      "modules/lam/tests/modules/lam_test/lam_test.info.yml",
+      null,
+      "modules/lam/tests/modules/lam_test",
+      ""
+     ],
+     [
+      "dupe2",
+      "modules/x/dupe2.info.yml",
+      null,
+      "modules/x",
+      ""
+     ],
+     [
+      "toplevel",
+      "toplevel.info.yml",
+      null,
+      "",
+      ""
+     ]
+    ],
+    "theme": [
+     [
+      "th",
+      "sites/default/themes/th/th.info.yml",
+      null,
+      "themes/th",
+      "sites/default"
+     ]
+    ],
+    "theme_engine": [
+     [
+      "eng",
+      "core/themes/engines/eng/eng.info.yml",
+      "eng.engine",
+      "themes/engines/eng",
+      "core"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "p2_then_p1",
+   "profile_dirs": [
+    {
+     "key": "p2",
+     "path": "profiles/p2"
+    },
+    {
+     "key": "p1",
+     "path": "profiles/p1"
+    }
+   ],
+   "tests": false,
+   "ignore": [],
+   "result": {
+    "profile": [
+     [
+      "p1",
+      "profiles/p1/p1.info.yml",
+      "p1.profile",
+      "profiles/p1",
+      ""
+     ],
+     [
+      "p2",
+      "profiles/p2/p2.info.yml",
+      null,
+      "profiles/p2",
+      ""
+     ]
+    ],
+    "module": [
+     [
+      "core",
+      "core/core.info.yml",
+      null,
+      "",
+      "core"
+     ],
+     [
+      "alpha",
+      "sites/default/modules/alpha/alpha.info.yml",
+      null,
+      "modules/alpha",
+      "sites/default"
+     ],
+     [
+      "p1mod",
+      "profiles/p1/modules/p1mod/p1mod.info.yml",
+      null,
+      "profiles/p1/modules/p1mod",
+      ""
+     ],
+     [
+      "shared",
+      "modules/shared/shared.info.yml",
+      null,
+      "modules/shared",
+      ""
+     ],
+     [
+      "p2mod",
+      "profiles/p2/modules/p2mod/p2mod.info.yml",
+      null,
+      "profiles/p2/modules/p2mod",
+      ""
+     ],
+     [
+      "beta",
+      "sites/all/modules/beta/beta.info.yml",
+      null,
+      "modules/beta",
+      "sites/all"
+     ],
+     [
+      "dup",
+      "modules/b_dup/x/dup.info.yml",
+      null,
+      "modules/b_dup/x",
+      ""
+     ],
+     [
+      "config",
+      "modules/config/config.info.yml",
+      null,
+      "modules/config",
+      ""
+     ],
+     [
+      "sub",
+      "modules/config/sub/sub.info.yml",
+      null,
+      "modules/config/sub",
+      ""
+     ],
+     [
+      "ci",
+      "modules/custom_ignored/ci.info.yml",
+      null,
+      "modules/custom_ignored",
+      ""
+     ],
+     [
+      "eps",
+      "modules/eps/eps.info.yml",
+      null,
+      "modules/eps",
+      ""
+     ],
+     [
+      "gamma",
+      "modules/gamma/gamma.info.yml",
+      null,
+      "modules/gamma",
+      ""
+     ],
+     [
+      "iota",
+      "modules/iota/iota.info.yml",
+      null,
+      "modules/iota",
+      ""
+     ],
+     [
+      "kappa",
+      "modules/kappa/kappa.info.yml",
+      null,
+      "modules/kappa",
+      ""
+     ],
+     [
+      "lam",
+      "modules/lam/lam.info.yml",
+      null,
+      "modules/lam",
+      ""
+     ],
+     [
+      "dupe2",
+      "modules/x/dupe2.info.yml",
+      null,
+      "modules/x",
+      ""
+     ],
+     [
+      "toplevel",
+      "toplevel.info.yml",
+      null,
+      "",
+      ""
+     ]
+    ],
+    "theme": [
+     [
+      "th",
+      "sites/default/themes/th/th.info.yml",
+      null,
+      "themes/th",
+      "sites/default"
+     ]
+    ],
+    "theme_engine": [
+     [
+      "eng",
+      "core/themes/engines/eng/eng.info.yml",
+      "eng.engine",
+      "themes/engines/eng",
+      "core"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "p1_only",
+   "profile_dirs": [
+    {
+     "key": "p1",
+     "path": "profiles/p1"
+    }
+   ],
+   "tests": false,
+   "ignore": [],
+   "result": {
+    "profile": [
+     [
+      "p1",
+      "profiles/p1/p1.info.yml",
+      "p1.profile",
+      "profiles/p1",
+      ""
+     ]
+    ],
+    "module": [
+     [
+      "core",
+      "core/core.info.yml",
+      null,
+      "",
+      "core"
+     ],
+     [
+      "alpha",
+      "sites/default/modules/alpha/alpha.info.yml",
+      null,
+      "modules/alpha",
+      "sites/default"
+     ],
+     [
+      "p1mod",
+      "profiles/p1/modules/p1mod/p1mod.info.yml",
+      null,
+      "profiles/p1/modules/p1mod",
+      ""
+     ],
+     [
+      "shared",
+      "modules/shared/shared.info.yml",
+      null,
+      "modules/shared",
+      ""
+     ],
+     [
+      "beta",
+      "sites/all/modules/beta/beta.info.yml",
+      null,
+      "modules/beta",
+      "sites/all"
+     ],
+     [
+      "dup",
+      "modules/b_dup/x/dup.info.yml",
+      null,
+      "modules/b_dup/x",
+      ""
+     ],
+     [
+      "config",
+      "modules/config/config.info.yml",
+      null,
+      "modules/config",
+      ""
+     ],
+     [
+      "sub",
+      "modules/config/sub/sub.info.yml",
+      null,
+      "modules/config/sub",
+      ""
+     ],
+     [
+      "ci",
+      "modules/custom_ignored/ci.info.yml",
+      null,
+      "modules/custom_ignored",
+      ""
+     ],
+     [
+      "eps",
+      "modules/eps/eps.info.yml",
+      null,
+      "modules/eps",
+      ""
+     ],
+     [
+      "gamma",
+      "modules/gamma/gamma.info.yml",
+      null,
+      "modules/gamma",
+      ""
+     ],
+     [
+      "iota",
+      "modules/iota/iota.info.yml",
+      null,
+      "modules/iota",
+      ""
+     ],
+     [
+      "kappa",
+      "modules/kappa/kappa.info.yml",
+      null,
+      "modules/kappa",
+      ""
+     ],
+     [
+      "lam",
+      "modules/lam/lam.info.yml",
+      null,
+      "modules/lam",
+      ""
+     ],
+     [
+      "dupe2",
+      "modules/x/dupe2.info.yml",
+      null,
+      "modules/x",
+      ""
+     ],
+     [
+      "toplevel",
+      "toplevel.info.yml",
+      null,
+      "",
+      ""
+     ]
+    ],
+    "theme": [
+     [
+      "th",
+      "sites/default/themes/th/th.info.yml",
+      null,
+      "themes/th",
+      "sites/default"
+     ]
+    ],
+    "theme_engine": [
+     [
+      "eng",
+      "core/themes/engines/eng/eng.info.yml",
+      "eng.engine",
+      "themes/engines/eng",
+      "core"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "keys_reverse",
+   "profile_dirs": [
+    {
+     "key": "zz",
+     "path": "profiles/p1"
+    },
+    {
+     "key": "aa",
+     "path": "profiles/p2"
+    }
+   ],
+   "tests": false,
+   "ignore": [],
+   "result": {
+    "profile": [
+     [
+      "p2",
+      "profiles/p2/p2.info.yml",
+      null,
+      "profiles/p2",
+      ""
+     ],
+     [
+      "p1",
+      "profiles/p1/p1.info.yml",
+      "p1.profile",
+      "profiles/p1",
+      ""
+     ]
+    ],
+    "module": [
+     [
+      "core",
+      "core/core.info.yml",
+      null,
+      "",
+      "core"
+     ],
+     [
+      "alpha",
+      "sites/default/modules/alpha/alpha.info.yml",
+      null,
+      "modules/alpha",
+      "sites/default"
+     ],
+     [
+      "p2mod",
+      "profiles/p2/modules/p2mod/p2mod.info.yml",
+      null,
+      "profiles/p2/modules/p2mod",
+      ""
+     ],
+     [
+      "shared",
+      "modules/shared/shared.info.yml",
+      null,
+      "modules/shared",
+      ""
+     ],
+     [
+      "p1mod",
+      "profiles/p1/modules/p1mod/p1mod.info.yml",
+      null,
+      "profiles/p1/modules/p1mod",
+      ""
+     ],
+     [
+      "beta",
+      "sites/all/modules/beta/beta.info.yml",
+      null,
+      "modules/beta",
+      "sites/all"
+     ],
+     [
+      "dup",
+      "modules/b_dup/x/dup.info.yml",
+      null,
+      "modules/b_dup/x",
+      ""
+     ],
+     [
+      "config",
+      "modules/config/config.info.yml",
+      null,
+      "modules/config",
+      ""
+     ],
+     [
+      "sub",
+      "modules/config/sub/sub.info.yml",
+      null,
+      "modules/config/sub",
+      ""
+     ],
+     [
+      "ci",
+      "modules/custom_ignored/ci.info.yml",
+      null,
+      "modules/custom_ignored",
+      ""
+     ],
+     [
+      "eps",
+      "modules/eps/eps.info.yml",
+      null,
+      "modules/eps",
+      ""
+     ],
+     [
+      "gamma",
+      "modules/gamma/gamma.info.yml",
+      null,
+      "modules/gamma",
+      ""
+     ],
+     [
+      "iota",
+      "modules/iota/iota.info.yml",
+      null,
+      "modules/iota",
+      ""
+     ],
+     [
+      "kappa",
+      "modules/kappa/kappa.info.yml",
+      null,
+      "modules/kappa",
+      ""
+     ],
+     [
+      "lam",
+      "modules/lam/lam.info.yml",
+      null,
+      "modules/lam",
+      ""
+     ],
+     [
+      "dupe2",
+      "modules/x/dupe2.info.yml",
+      null,
+      "modules/x",
+      ""
+     ],
+     [
+      "toplevel",
+      "toplevel.info.yml",
+      null,
+      "",
+      ""
+     ]
+    ],
+    "theme": [
+     [
+      "th",
+      "sites/default/themes/th/th.info.yml",
+      null,
+      "themes/th",
+      "sites/default"
+     ]
+    ],
+    "theme_engine": [
+     [
+      "eng",
+      "core/themes/engines/eng/eng.info.yml",
+      "eng.engine",
+      "themes/engines/eng",
+      "core"
+     ]
+    ]
+   }
+  }
+ ]
+}
