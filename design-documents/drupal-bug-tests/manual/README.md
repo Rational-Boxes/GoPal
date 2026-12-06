@@ -13,6 +13,8 @@ One plain script per entry of `../../drupal-bug-log.md`, for checking a bug by h
 | 7 | `bug7-upsert-without-values.php` | `drush php:script` (any driver) |
 | 8 | `bug8-write-query-false.php` | `drush php:script` (pgsql) |
 | 9 | `bug9-twig-escape-filter-skip-flag.php` | `drush php:script` (any driver; changes no data) |
+| 10 | `bug10-css-grouper-unknown-type.php` | `drush php:script` (changes no data) |
+| 11 | `bug11-library-dependency-cycle.php` | `drush php:script` (changes no data; ends in a fatal memory error) |
 
 The database scripts use the site's default connection. They create their own `bug_repro_*` tables and drop them at the end, and touch nothing else.
 

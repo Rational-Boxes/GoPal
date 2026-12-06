@@ -424,6 +424,99 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
 
 ---
 
+## 10. `CssCollectionGrouper` puts a CSS asset of another type in the previous asset's group
+
+- **Status:** confirmed
+- **Project:** Drupal core, Asset API
+- **Where:** `core/lib/Drupal/Core/Asset/CssCollectionGrouper.php`, `group()`:
+
+  ```php
+  switch ($item['type']) {
+    case 'file':
+      $group_keys = $item['preprocess'] ? [$item['type'], $item['group'], $item['media'] === 'print'] : FALSE;
+      break;
+
+    case 'external':
+      $group_keys = FALSE;
+      break;
+  }
+  if ($group_keys !== $current_group_keys) {
+  ```
+
+- **Problem:** `$group_keys` is set only for `file` and `external`. `LibraryDiscoveryParser` keeps whatever `type` a library declares (it defaults a missing type to `file` and treats only `external` specially), and `hook_css_alter()` can set any type. For any other type, such as a leftover Drupal 7 `type: inline`, the switch leaves `$group_keys` as it was:
+  - after a preprocessed file, the asset gets that file's keys and joins its aggregate group;
+  - as the first asset, `$group_keys` is undefined, with a "Undefined variable $group_keys" warning.
+- **Reproduce:** group `[file core/a.css (preprocess), inline "body { color: red; }"]` with `CssCollectionGrouper::group()`. It returns 1 group; with an `external` asset in second place it returns 2.
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug10-css-grouper-unknown-type.php`):
+  1. Use a Drupal 11.4.14 site with Drush.
+  2. Copy the script into the site, for example to `/tmp/bug10-css-grouper-unknown-type.php`.
+  3. Run `drush php:script /tmp/bug10-css-grouper-unknown-type.php` from the site's web root. It only calls the grouper and changes nothing on the site.
+  4. Without the bug, the output would be:
+
+     ```
+     control (file, external): 2 groups
+     bug (file, inline): 2 groups
+     ```
+
+     On Drupal 11.4.14 / PHP 8.4.28 it is:
+
+     ```
+     control (file, external): 2 groups
+     bug (file, inline): 1 groups
+     ```
+
+- **Suggested fix:** add `default: $group_keys = FALSE;` to the switch, so an asset of another type is a group of its own, as an external one is. Alternatively, reject unknown CSS types in `LibraryDiscoveryParser`.
+- **Test:** `drupal-bug-tests/core/tests/Drupal/Tests/Core/Asset/CssCollectionGrouperUnknownTypeTest.php` (unit). `testUnknownTypeAfterFile` fails with "The inline asset was put in the file group. Failed asserting that actual size 1 matches expected size 2."; the external control passes.
+- **Gopal:** reproduced for now (`core/asset/css_collection_grouper.go`).
+
+---
+
+## 11. `LibraryDependencyResolver` recurses without end on a dependency cycle
+
+- **Status:** confirmed
+- **Project:** Drupal core, Asset API
+- **Where:** `core/lib/Drupal/Core/Asset/LibraryDependencyResolver.php`, `doGetDependencies()`:
+
+  ```php
+  foreach ($libraries_with_unresolved_dependencies as $library) {
+    if (!isset($final_libraries[$library])) {
+      [$extension, $name] = explode('/', $library, 2);
+      $definition = $this->libraryDiscovery->getLibraryByName($extension, $name);
+      if (!empty($definition['dependencies'])) {
+        $final_libraries = $this->doGetDependencies($definition['dependencies'], $final_libraries);
+      }
+      $final_libraries[$library] = $library;
+    }
+  }
+  ```
+
+- **Problem:** a library is added to `$final_libraries` only after its dependencies are resolved, and nothing records the libraries being resolved. If two libraries depend on each other (directly or through others), the recursion never ends. PHP exhausts its memory: with the reference site's settings, a PHPUnit child process ran for 73 seconds before it died. Nothing names the libraries involved. A cycle is a configuration mistake (in a module's or theme's `*.libraries.yml`, or added by `hook_library_info_alter()` or `libraries-extend`), but it takes down every page that attaches one of the libraries, and finding the cause means bisecting library definitions.
+- **Reproduce:** with `test/a` depending on `test/b` and `test/b` depending on `test/a`, `getLibrariesWithDependencies(['test/a'])` never returns.
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug11-library-dependency-cycle.php`):
+  1. Use a Drupal 11.4.14 site with Drush.
+  2. Copy the script into the site, for example to `/tmp/bug11-library-dependency-cycle.php`.
+  3. Run `drush php:script /tmp/bug11-library-dependency-cycle.php` from the site's web root. It defines its own libraries through a small `LibraryDiscoveryInterface` class and changes nothing on the site. It lowers `memory_limit` to 64M so that the bug case fails in under a second.
+  4. Without the bug, the output would be:
+
+     ```
+     control (a -> b): test/b, test/a
+     bug (a -> b -> a): test/b, test/a
+     ```
+
+     (or an exception naming the cycle, if Drupal chose to reject cycles). On Drupal 11.4.14 / PHP 8.4.28 it is:
+
+     ```
+     control (a -> b): test/b, test/a
+
+     Fatal error: Allowed memory size of 67108864 bytes exhausted (tried to allocate 2097152 bytes) in …/core/lib/Drupal/Core/Asset/LibraryDependencyResolver.php on line 67
+     ```
+
+- **Suggested fix:** keep the set of libraries being resolved; when a dependency is already in it, either skip it (what Gopal does) or throw an exception that names the cycle, which is easier to debug.
+- **Test:** `drupal-bug-tests/core/tests/Drupal/Tests/Core/Asset/LibraryDependencyCycleTest.php` (unit). `testCycle` runs in a separate process, which ends with "Test was run in child process and ended unexpectedly"; the chain control passes.
+- **Gopal:** deviates on purpose: `core/asset/library_dependency_resolver.go` stops at a library already being resolved.
+
+---
+
 ## Worth checking (behaviour that may be intended)
 
 - **A multi-row insert on pgsql returns the first row's id.** pgsql's `Insert::execute()` returns `$stmt->fetchField()` of `… RETURNING id`, which is the first row. The generic `Insert::execute()` runs one statement per row and returns the last `lastInsertId()`. MySQL's `LAST_INSERT_ID()` also gives the first row's id of a multi-row insert, so this may be intended. The return value is documented only as "the last insert ID". Gopal returns the first, as pgsql does.
@@ -431,3 +524,4 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
 - **`ModuleHandler::alter()` with exactly one implemented hook** skips the ordering rules and `hook_module_implements_alter()`. Probably an intended shortcut, but the result can differ from the multi-hook path. Pinned in `core/extension/testdata/module_handler_alter.json`.
 - **`TransactionManagerBase` compares transaction ids loosely.** `commit()` loops `while (($i = array_key_last($this->stack())) != $id)`, and `rollback()` tests `$id != array_key_last(...)`. The ids are `bin2hex(random_bytes(12))`, and PHP 8 compares two numeric strings as numbers: two different ids of the form `0e` followed by 22 decimal digits are both 0 and compare equal (`var_dump("0e1111111111111111111111" != "0e2222222222222222222222")` gives `false` on 8.4.28). The chance is about 1.3·10⁻⁷ per id, and two such ids must meet, so this is theoretical; `!==` would remove it. Gopal compares ids exactly.
 - **`prefixTables()` also rewrites `{` and `}` inside string literals.** A query like `SELECT '{"a": 1}'::jsonb` is corrupted to `'""a": 1"'`. Likewise, `quoteIdentifiers()` turns `ARRAY[1,2]` into `ARRAY"1,2"` unless `allow_square_brackets` is set. Drupal documents that values belong in arguments, so this is more a pitfall than a bug.
+- **`LibraryDiscoveryParserTest::testLibraryWithDataTypes` does not test what it sets up.** It calls `setFileValidUri('public://test.css', TRUE)` and `setFileValidUri('example://test2.css', FALSE)`. These set values for `TestLibraryDiscoveryParser::fileValidUri()`, which `LibraryDiscoveryParser` no longer calls (it uses `StreamWrapperManager::isValidUri()`). That mock is set to return TRUE for every URI, so `example://test2.css`, meant as an invalid stream wrapper, is accepted as a stream wrapper URI, and the test asserts only four of the five assets, never the fifth. A test-only problem: the parser may be right, but a regression in the invalid-wrapper branch would pass. A fix: drop `fileValidUri()`/`setFileValidUri()`, make the `isValidUri` mock return per URI, and assert `css[4]`.
