@@ -7,8 +7,20 @@ package db_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// stubQuotes is StubConnection's $identifier_quotes argument at position i, or the
+// test's default of double quotes.
+func stubQuotes(a testkit.Args, i int) db.Identifiers {
+	if !a.Has(i) {
+		return db.Identifiers{Start: `"`, End: `"`}
+	}
+	q := a.Strings(i)
+	return db.Identifiers{Start: q[0], End: q[1]}
+}
 
 // ConnectionTest_testPrefixRoundTrip ports:
 //
@@ -41,7 +53,7 @@ func ConnectionTest_testPrefixRoundTrip(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $connection->prefixTables($query));
 //	}
 func ConnectionTest_testPrefixTables(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	assert.Equal(t, a.Str(0), stubQuotes(a, 3).PrefixTables(a.Str(1), a.Str(2)))
 }
 
 // ConnectionTest_testGetDriverClass ports:
@@ -99,7 +111,7 @@ func ConnectionTest_testSchema(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $connection->makeComment($comment_array));
 //	}
 func ConnectionTest_testMakeComments(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	assert.Equal(t, a.Str(0), db.MakeComment(a.Strings(1)))
 }
 
 // ConnectionTest_testFilterComments ports:
@@ -119,7 +131,7 @@ func ConnectionTest_testMakeComments(t *testing.T, a testkit.Args) {
 //	  );
 //	}
 func ConnectionTest_testFilterComments(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	assert.Equal(t, a.Str(0), db.FilterComment(a.Str(1)))
 }
 
 // ConnectionTest_testEscapeTable ports:
@@ -132,7 +144,7 @@ func ConnectionTest_testFilterComments(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $connection->escapeTable($name));
 //	}
 func ConnectionTest_testEscapeTable(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	assert.Equal(t, a.Str(0), stubQuotes(a, 2).EscapeTable(a.Str(1)))
 }
 
 // ConnectionTest_testEscapeAlias ports:
@@ -145,7 +157,7 @@ func ConnectionTest_testEscapeTable(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $connection->escapeAlias($name));
 //	}
 func ConnectionTest_testEscapeAlias(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	assert.Equal(t, a.Str(0), stubQuotes(a, 2).EscapeAlias(a.Str(1)))
 }
 
 // ConnectionTest_testEscapeField ports:
@@ -158,7 +170,7 @@ func ConnectionTest_testEscapeAlias(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $connection->escapeField($name));
 //	}
 func ConnectionTest_testEscapeField(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	assert.Equal(t, a.Str(0), stubQuotes(a, 2).EscapeField(a.Str(1)))
 }
 
 // ConnectionTest_testEscapeDatabase ports:
@@ -171,7 +183,7 @@ func ConnectionTest_testEscapeField(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $connection->escapeDatabase($name));
 //	}
 func ConnectionTest_testEscapeDatabase(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	assert.Equal(t, a.Str(0), stubQuotes(a, 2).EscapeDatabase(a.Str(1)))
 }
 
 // ConnectionTest_testIdentifierQuotesAssertCount ports:
@@ -220,7 +232,17 @@ func ConnectionTest_testNamespaceDefault(t *testing.T) {
 //	  $this->assertSame($expected, $preprocess_method->invoke($connection, $query, $options));
 //	}
 func ConnectionTest_testQueryTrim(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	var opts db.StatementOptions
+	if m, ok := a[2].(testkit.Map); ok {
+		for _, p := range m {
+			if p.Key == "allow_delimiter_in_query" {
+				opts.AllowDelimiterInQuery = testkit.ToBool(p.Value)
+			}
+		}
+	}
+	got, err := db.Identifiers{}.PreprocessStatement("", a.Str(1), opts)
+	assert.NoError(t, err)
+	assert.Same(t, a.Str(0), got)
 }
 
 // ConnectionTest_testFindCallerFromDebugBacktrace ports:

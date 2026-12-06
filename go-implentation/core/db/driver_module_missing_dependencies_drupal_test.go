@@ -7,7 +7,8 @@ package db_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // DriverModuleMissingDependenciesTest_testDetermineDriversAutoloadingFailingOnMissingDependency ports:
@@ -43,5 +44,11 @@ import (
 //	    ->getAutoloadInfo();
 //	}
 func DriverModuleMissingDependenciesTest_testDetermineDriversAutoloadingFailingOnMissingDependency(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: Gopal's drivers are compiled in, so there is no module whose driver depends on
+	// a missing module to discover; what the test shows remains: such a driver is not in
+	// the list, and getting it is UnknownExtensionException.
+	_, err := db.GetDatabaseDriver(`a_really_missing_module\dependent_driver`)
+	if assert.ErrorIs(t, err, db.ErrUnknownDriver) {
+		assert.Same(t, `The database_driver a_really_missing_module\dependent_driver does not exist.`, err.Error())
+	}
 }

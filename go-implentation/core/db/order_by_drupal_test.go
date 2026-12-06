@@ -7,8 +7,15 @@ package db_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"strings"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// orderByQuery is OrderByTest's $query: a Select on StubConnection (no identifier quotes,
+// no operator map).
+var orderByQuery *db.Select
 
 // OrderByTest_setUp ports:
 //
@@ -20,7 +27,7 @@ import (
 //	  $this->query = new Select($connection, 'test', NULL);
 //	}
 func OrderByTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	orderByQuery = db.NewSelect(db.GenericDialect{}, "test", "", nil)
 }
 
 // OrderByTest_testInvalidDirection ports:
@@ -31,7 +38,12 @@ func OrderByTest_setUp(t *testing.T) {
 //	  $this->assertEquals('ASC', $order_bys['test'], 'Invalid order by direction is converted to ASC.');
 //	}
 func OrderByTest_testInvalidDirection(t *testing.T) {
-	testkit.TODO(t)
+	orderByQuery.OrderBy("test", "invalid direction")
+	order := orderByQuery.Order
+	if assert.Equal(t, 1, len(order)) {
+		assert.Equal(t, "test", order[0].Field)
+		assert.Equal(t, "ASC", order[0].Direction, "Invalid order by direction is converted to ASC.")
+	}
 }
 
 // OrderByTest_testFieldEscaping ports:
@@ -42,5 +54,7 @@ func OrderByTest_testInvalidDirection(t *testing.T) {
 //	  $this->assertStringEndsWith('ORDER BY xDROPtablenode ASC', $sql, 'Order by field is escaped correctly.');
 //	}
 func OrderByTest_testFieldEscaping(t *testing.T) {
-	testkit.TODO(t)
+	orderByQuery.OrderBy("x; DROP table node; --", "ASC")
+	sql := orderByQuery.String()
+	assert.True(t, strings.HasSuffix(sql, "ORDER BY xDROPtablenode ASC"), "Order by field is escaped correctly.", sql)
 }

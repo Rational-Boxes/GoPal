@@ -1,0 +1,1496 @@
+{
+ "source": "Drupal 11.4.14 on PHP 8.4.28: \\Drupal::database()->select() on the reference site's pgsql connection, built from each case's operations (see the replay in select_compat_test.go); (string) $query, getArguments() and the aliases the builder returned, or the exception.",
+ "cases": [
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": []
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      []
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".*\nFROM\n{node} \"n\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid",
+       "title"
+      ]
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"nid\" AS \"nid\", \"n\".\"title\" AS \"title\"\nFROM\n{node} \"n\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": null,
+    "ops": [
+     [
+      "fields",
+      "node",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "addField",
+      "node",
+      "nid",
+      null
+     ],
+     [
+      "addField",
+      "node",
+      "nid",
+      "x"
+     ],
+     [
+      "addField",
+      "node",
+      "nid",
+      "x"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"node\".\"nid\" AS \"nid\", \"node\".\"nid\" AS \"node_nid\", \"node\".\"nid\" AS \"x\", \"node\".\"nid\" AS \"node_nid_2\"\nFROM\n{node} \"node\"",
+    "arguments": [],
+    "aliases": [
+     "node_nid",
+     "x",
+     "node_nid_2"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "addField",
+      "n",
+      "nid",
+      "0"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"nid\" AS \"nid\"\nFROM\n{node} \"n\"",
+    "arguments": [],
+    "aliases": [
+     "nid"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "addExpression",
+      "COUNT(n.nid)",
+      null,
+      {}
+     ],
+     [
+      "addExpression",
+      "MAX(n.nid)",
+      null,
+      {}
+     ],
+     [
+      "addExpression",
+      "1",
+      "e",
+      {}
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT COUNT(n.nid) AS \"expression\", MAX(n.nid) AS \"expression_2\", 1 AS \"e\"\nFROM\n{node} \"n\"",
+    "arguments": [],
+    "aliases": [
+     "expression",
+     "expression_2",
+     "e"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "addExpression",
+      ":a + 1",
+      "plus",
+      {
+       ":a": 5
+      }
+     ],
+     [
+      "condition",
+      "n.nid",
+      3,
+      "="
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT :a + 1 AS \"plus\"\nFROM\n{node} \"n\"\nWHERE \"n\".\"nid\" = :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": 3,
+     ":a": 5
+    },
+    "aliases": [
+     "plus"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "join",
+      "INNER",
+      "node_field_data",
+      "d",
+      "d.nid = n.nid",
+      {}
+     ],
+     [
+      "fields",
+      "d",
+      [
+       "title"
+      ]
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"d\".\"title\" AS \"title\"\nFROM\n{node} \"n\"\nINNER JOIN {node_field_data} \"d\" ON d.nid = n.nid",
+    "arguments": [],
+    "aliases": [
+     "d"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "join",
+      "LEFT OUTER",
+      "node_field_data",
+      null,
+      "%alias.nid = n.nid AND %alias.langcode = :l",
+      {
+       ":l": "en"
+      }
+     ],
+     [
+      "join",
+      "INNER",
+      "node_field_data",
+      null,
+      "%alias.nid = n.nid",
+      {}
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"\nLEFT OUTER JOIN {node_field_data} \"node_field_data\" ON node_field_data.nid = n.nid AND node_field_data.langcode = :l\nINNER JOIN {node_field_data} \"node_field_data_2\" ON node_field_data_2.nid = n.nid",
+    "arguments": {
+     ":l": "en"
+    },
+    "aliases": [
+     "node_field_data",
+     "node_field_data_2"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "join",
+      "INNER",
+      "users",
+      "u",
+      {
+       "group": [
+        "AND",
+        [
+         [
+          "condition",
+          "u.uid",
+          1,
+          "="
+         ],
+         [
+          "where",
+          "u.uid = n.uid",
+          {}
+         ]
+        ]
+       ]
+      },
+      {}
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"\nINNER JOIN {users} \"u\" ON (\"u\".\"uid\" = :db_condition_placeholder_0) AND ((u.uid = n.uid))",
+    "arguments": {
+     ":db_condition_placeholder_0": 1
+    },
+    "aliases": [
+     "u"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "join",
+      "INNER",
+      "users",
+      "u",
+      null,
+      {}
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"\nINNER JOIN {users} \"u\"",
+    "arguments": [],
+    "aliases": [
+     "u"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "join",
+      "INNER",
+      "users",
+      "u",
+      "0",
+      {}
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"\nINNER JOIN {users} \"u\"",
+    "arguments": [],
+    "aliases": [
+     "u"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "join",
+      "INNER",
+      {
+       "sub": {
+        "table": "users",
+        "alias": "uu",
+        "ops": [
+         [
+          "fields",
+          "uu",
+          [
+           "uid"
+          ]
+         ],
+         [
+          "condition",
+          "uu.status",
+          1,
+          "="
+         ]
+        ]
+       }
+      },
+      null,
+      "subquery.uid = n.uid",
+      {}
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"\nINNER JOIN (SELECT \"uu\".\"uid\" AS \"uid\"\nFROM\n{users} \"uu\"\nWHERE \"uu\".\"status\" = :db_condition_placeholder_0) \"subquery\" ON subquery.uid = n.uid",
+    "arguments": {
+     ":db_condition_placeholder_0": 1
+    },
+    "aliases": [
+     "subquery"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": {
+     "table": "users",
+     "alias": "uu",
+     "ops": [
+      [
+       "condition",
+       "uu.name",
+       "a%",
+       "LIKE"
+      ]
+     ]
+    },
+    "alias": null,
+    "ops": []
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n(SELECT \nFROM\n{users} \"uu\"\nWHERE \"uu\".\"name\" ILIKE :db_condition_placeholder_0) \"subquery\"",
+    "arguments": {
+     ":db_condition_placeholder_0": "a%"
+    },
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "condition",
+      "n.nid",
+      [
+       1,
+       2,
+       3
+      ],
+      "IN"
+     ],
+     [
+      "condition",
+      "n.type",
+      "page",
+      "<>"
+     ],
+     [
+      "isNull",
+      "n.x"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"\nWHERE (\"n\".\"nid\" IN (:db_condition_placeholder_0, :db_condition_placeholder_1, :db_condition_placeholder_2)) AND (\"n\".\"type\" <> :db_condition_placeholder_3) AND (\"n\".\"x\" IS NULL)",
+    "arguments": {
+     ":db_condition_placeholder_0": 1,
+     ":db_condition_placeholder_1": 2,
+     ":db_condition_placeholder_2": 3,
+     ":db_condition_placeholder_3": "page"
+    },
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "condition",
+      "n.nid",
+      {
+       "sub": {
+        "table": "node",
+        "alias": "n2",
+        "ops": [
+         [
+          "addField",
+          "n2",
+          "nid",
+          null
+         ],
+         [
+          "condition",
+          "n2.type",
+          "a",
+          "="
+         ]
+        ]
+       }
+      },
+      "IN"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"\nWHERE \"n\".\"nid\" IN (SELECT \"n2\".\"nid\" AS \"nid\"\nFROM\n{node} \"n2\"\nWHERE \"n2\".\"type\" = :db_condition_placeholder_0)",
+    "arguments": {
+     ":db_condition_placeholder_0": "a"
+    },
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "exists",
+      {
+       "table": "users",
+       "alias": "u",
+       "ops": [
+        [
+         "where",
+         "u.uid = n.uid",
+         {}
+        ]
+       ]
+      }
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"\nWHERE EXISTS (SELECT \nFROM\n{users} \"u\"\nWHERE (u.uid = n.uid))",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "type"
+      ]
+     ],
+     [
+      "addExpression",
+      "COUNT(*)",
+      "c",
+      {}
+     ],
+     [
+      "groupBy",
+      "n.type"
+     ],
+     [
+      "groupBy",
+      "n.type"
+     ],
+     [
+      "having",
+      "COUNT(*) > :m",
+      {
+       ":m": 1
+      }
+     ],
+     [
+      "havingCondition",
+      "n.type",
+      "x",
+      "<>"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"type\" AS \"type\", COUNT(*) AS \"c\"\nFROM\n{node} \"n\"\nGROUP BY \"n\".\"type\"\nHAVING ((COUNT(*) > :m)) AND (\"n\".\"type\" <> :db_condition_placeholder_0)",
+    "arguments": {
+     ":m": 1,
+     ":db_condition_placeholder_0": "x"
+    },
+    "aliases": [
+     "c"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "orderBy",
+      "n.nid",
+      "desc"
+     ],
+     [
+      "orderBy",
+      "title",
+      "ASC"
+     ],
+     [
+      "orderBy",
+      "n.nid",
+      "ASC"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"nid\" AS \"nid\"\nFROM\n{node} \"n\"\nORDER BY \"n\".\"nid\" ASC NULLS FIRST, \"title\" ASC NULLS FIRST",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "orderBy",
+      "nid",
+      "x"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"nid\" AS \"nid\"\nFROM\n{node} \"n\"\nORDER BY \"nid\" ASC NULLS FIRST",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "orderBy",
+      "title",
+      "DESC"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"nid\" AS \"nid\"\nFROM\n{node} \"n\"\nORDER BY \"title\" DESC NULLS LAST",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      []
+     ],
+     [
+      "orderBy",
+      "title",
+      "DESC"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".*\nFROM\n{node} \"n\"\nORDER BY \"title\" DESC NULLS LAST",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "addExpression",
+      "COUNT(*)",
+      "cnt",
+      {}
+     ],
+     [
+      "orderBy",
+      "cnt",
+      "ASC"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT COUNT(*) AS \"cnt\"\nFROM\n{node} \"n\"\nORDER BY \"cnt\" ASC NULLS FIRST",
+    "arguments": [],
+    "aliases": [
+     "cnt"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "orderRandom"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"nid\" AS \"nid\", RANDOM() AS \"random_field\"\nFROM\n{node} \"n\"\nORDER BY \"random_field\" ASC NULLS FIRST",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "range",
+      10,
+      5
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"nid\" AS \"nid\"\nFROM\n{node} \"n\"\nLIMIT 5 OFFSET 10",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "range",
+      null,
+      null
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"nid\" AS \"nid\"\nFROM\n{node} \"n\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "range",
+      3,
+      null
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"nid\" AS \"nid\"\nFROM\n{node} \"n\"\nLIMIT 0 OFFSET 3",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "distinct"
+     ],
+     [
+      "forUpdate"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT DISTINCT \"n\".\"nid\" AS \"nid\"\nFROM\n{node} \"n\" FOR UPDATE",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "comment",
+      "hi; there *"
+     ],
+     [
+      "comment",
+      "two"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "/* hi. there  * . two */ SELECT \"n\".\"nid\" AS \"nid\"\nFROM\n{node} \"n\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "condition",
+      "n.nid",
+      1,
+      "="
+     ],
+     [
+      "union",
+      {
+       "table": "users",
+       "alias": "u",
+       "ops": [
+        [
+         "addField",
+         "u",
+         "uid",
+         null
+        ],
+        [
+         "condition",
+         "u.uid",
+         2,
+         "="
+        ]
+       ]
+      },
+      ""
+     ],
+     [
+      "union",
+      {
+       "table": "users",
+       "alias": "u",
+       "ops": [
+        [
+         "addField",
+         "u",
+         "uid",
+         null
+        ]
+       ]
+      },
+      "ALL"
+     ],
+     [
+      "union",
+      {
+       "table": "users",
+       "alias": "u",
+       "ops": [
+        [
+         "addField",
+         "u",
+         "uid",
+         null
+        ]
+       ]
+      },
+      "INTERSECT"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"nid\" AS \"nid\"\nFROM\n{node} \"n\"\nWHERE \"n\".\"nid\" = :db_condition_placeholder_0 UNION SELECT \"u\".\"uid\" AS \"uid\"\nFROM\n{users} \"u\"\nWHERE \"u\".\"uid\" = :db_condition_placeholder_1 UNION ALL SELECT \"u\".\"uid\" AS \"uid\"\nFROM\n{users} \"u\" INTERSECT SELECT \"u\".\"uid\" AS \"uid\"\nFROM\n{users} \"u\"",
+    "arguments": {
+     ":db_condition_placeholder_0": 1,
+     ":db_condition_placeholder_1": 2
+    },
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid",
+       "type"
+      ]
+     ],
+     [
+      "addExpression",
+      "1",
+      "one",
+      {}
+     ],
+     [
+      "condition",
+      "n.nid",
+      1,
+      ">"
+     ],
+     [
+      "orderBy",
+      "n.nid",
+      "ASC"
+     ],
+     [
+      "count"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT COUNT(*) AS \"expression\"\nFROM\n(SELECT 1 AS \"expression\"\nFROM\n{node} \"n\"\nWHERE \"n\".\"nid\" > :db_condition_placeholder_0) \"subquery\"",
+    "arguments": {
+     ":db_condition_placeholder_0": 1
+    },
+    "aliases": [
+     "one"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "type"
+      ]
+     ],
+     [
+      "groupBy",
+      "type"
+     ],
+     [
+      "addExpression",
+      "COUNT(*)",
+      "c",
+      {}
+     ],
+     [
+      "count"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT COUNT(*) AS \"expression\"\nFROM\n(SELECT \"n\".\"type\" AS \"type\", 1 AS \"expression\"\nFROM\n{node} \"n\"\nGROUP BY \"type\") \"subquery\"",
+    "arguments": [],
+    "aliases": [
+     "c"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "type"
+      ]
+     ],
+     [
+      "distinct"
+     ],
+     [
+      "count"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT COUNT(*) AS \"expression\"\nFROM\n(SELECT DISTINCT \"n\".\"type\" AS \"type\", 1 AS \"expression\"\nFROM\n{node} \"n\") \"subquery\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "type"
+      ]
+     ],
+     [
+      "distinct"
+     ],
+     [
+      "groupBy",
+      "type"
+     ],
+     [
+      "count"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT COUNT(*) AS \"expression\"\nFROM\n(SELECT \"n\".\"type\" AS \"type\", 1 AS \"expression\"\nFROM\n{node} \"n\"\nGROUP BY \"type\") \"subquery\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "type"
+      ]
+     ],
+     [
+      "having",
+      "COUNT(*) > 1",
+      {}
+     ],
+     [
+      "groupBy",
+      "type"
+     ],
+     [
+      "count"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT COUNT(*) AS \"expression\"\nFROM\n(SELECT \"n\".\"type\" AS \"type\", 1 AS \"expression\"\nFROM\n{node} \"n\"\nGROUP BY \"type\"\nHAVING (COUNT(*) > 1)) \"subquery\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      []
+     ],
+     [
+      "union",
+      {
+       "table": "users",
+       "alias": "u",
+       "ops": [
+        [
+         "fields",
+         "u",
+         [
+          "uid"
+         ]
+        ]
+       ]
+      },
+      ""
+     ],
+     [
+      "count"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT COUNT(*) AS \"expression\"\nFROM\n(SELECT 1 AS \"expression\"\nFROM\n{node} \"n\" UNION SELECT 1 AS \"expression\"\nFROM\n{users} \"u\") \"subquery\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "x; DROP",
+    "alias": "a b",
+    "ops": [
+     [
+      "fields",
+      "a b",
+      [
+       "c d"
+      ]
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"ab\".\"cd\" AS \"cd\"\nFROM\n{xDROP} \"ab\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "schema.table",
+    "alias": "t",
+    "ops": [
+     [
+      "fields",
+      "t",
+      [
+       "id"
+      ]
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"t\".\"id\" AS \"id\"\nFROM\nschema.table \"t\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "addField",
+      null,
+      "nid",
+      null
+     ],
+     [
+      "orderBy",
+      "nid",
+      "ASC"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"nid\" AS \"nid\"\nFROM\n{node} \"n\"\nORDER BY \"nid\" ASC NULLS FIRST",
+    "arguments": [],
+    "aliases": [
+     "nid"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "condition",
+      "n.nid",
+      1,
+      "="
+     ],
+     [
+      "condition",
+      "n.nid",
+      2,
+      "="
+     ],
+     [
+      "clone"
+     ],
+     [
+      "condition",
+      "n.nid",
+      3,
+      "="
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"\nWHERE (\"n\".\"nid\" = :db_condition_placeholder_0) AND (\"n\".\"nid\" = :db_condition_placeholder_1) AND (\"n\".\"nid\" = :db_condition_placeholder_2)",
+    "arguments": {
+     ":db_condition_placeholder_0": 1,
+     ":db_condition_placeholder_1": 2,
+     ":db_condition_placeholder_2": 3
+    },
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "addTag",
+      "entity_query"
+     ],
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "orderBy",
+      "title",
+      "ASC"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".\"nid\" AS \"nid\"\nFROM\n{node} \"n\"\nORDER BY \"title\" ASC NULLS FIRST",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "condition",
+      "n.title",
+      "x",
+      "bad;op"
+     ]
+    ]
+   },
+   "result": {
+    "error": "InvalidQueryException: Invalid characters in query operator: bad;op"
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      [
+       "nid"
+      ]
+     ],
+     [
+      "having",
+      "COUNT(*) > 1",
+      {}
+     ],
+     [
+      "count"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT COUNT(*) AS \"expression\"\nFROM\n(SELECT \"n\".\"nid\" AS \"nid\", 1 AS \"expression\"\nFROM\n{node} \"n\"\nHAVING (COUNT(*) > 1)) \"subquery\"",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "addExpression",
+      ":a",
+      "x",
+      {
+       ":a": 2
+      }
+     ],
+     [
+      "where",
+      "n.nid = :a",
+      {
+       ":a": 1
+      }
+     ],
+     [
+      "join",
+      "INNER",
+      "users",
+      "u",
+      "u.uid = :a",
+      {
+       ":a": 3
+      }
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT :a AS \"x\"\nFROM\n{node} \"n\"\nINNER JOIN {users} \"u\" ON u.uid = :a\nWHERE (n.nid = :a)",
+    "arguments": {
+     ":a": 1
+    },
+    "aliases": [
+     "x",
+     "u"
+    ]
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "condition",
+      "n.nid",
+      1,
+      "="
+     ],
+     [
+      "cloneModify",
+      [
+       [
+        "condition",
+        "n.nid",
+        2,
+        "="
+       ],
+       [
+        "fields",
+        "n",
+        [
+         "nid"
+        ]
+       ],
+       [
+        "orderBy",
+        "n.nid",
+        "ASC"
+       ]
+      ]
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"\nWHERE \"n\".\"nid\" = :db_condition_placeholder_0",
+    "arguments": {
+     ":db_condition_placeholder_0": 1
+    },
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "orderBy",
+      "",
+      "ASC"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT  AS \"\"\nFROM\n{node} \"n\"\nORDER BY  ASC NULLS FIRST",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "addTag",
+      "entity_query"
+     ],
+     [
+      "orderBy",
+      "",
+      "ASC"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \nFROM\n{node} \"n\"\nORDER BY  ASC NULLS FIRST",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "fields",
+      "n",
+      []
+     ],
+     [
+      "orderBy",
+      "",
+      "DESC"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT \"n\".*\nFROM\n{node} \"n\"\nORDER BY  DESC NULLS LAST",
+    "arguments": [],
+    "aliases": []
+   }
+  },
+  {
+   "query": {
+    "table": "node",
+    "alias": "n",
+    "ops": [
+     [
+      "addExpression",
+      "1",
+      "",
+      {}
+     ],
+     [
+      "orderBy",
+      "",
+      "DESC"
+     ]
+    ]
+   },
+   "result": {
+    "sql": "SELECT  AS \"\", 1 AS \"expression\"\nFROM\n{node} \"n\"\nORDER BY  DESC NULLS LAST",
+    "arguments": [],
+    "aliases": [
+     "expression"
+    ]
+   }
+  }
+ ]
+}

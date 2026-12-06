@@ -1,0 +1,418 @@
+{
+ "source": "Drupal 11.4.14 on PHP 8.4.28, reference site: Database::convertDbUrlToConnectionInfo() for each URL (namespace, autoload and dependencies removed from the result), and the driver Connection's createUrlFromConnectionOptions() for each options array with module set to the driver, as getConnectionInfoAsUrl() does. Result or exception.",
+ "urls": [
+  {
+   "url": "pgsql://u:p@h:5432/d",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "u",
+     "password": "p",
+     "host": "h",
+     "database": "d",
+     "port": 5432
+    }
+   }
+  },
+  {
+   "url": "pgsql://h/d",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "",
+     "password": "",
+     "host": "h",
+     "database": "d"
+    }
+   }
+  },
+  {
+   "url": "pgsql://h",
+   "result": {
+    "error": "InvalidArgumentException: The database connection URL 'pgsql://h' is invalid. The minimum requirement is: 'driver://host/database'"
+   }
+  },
+  {
+   "url": "pgsql://u@h/d",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "u",
+     "password": "",
+     "host": "h",
+     "database": "d"
+    }
+   }
+  },
+  {
+   "url": "pgsql://:p@h/d",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "",
+     "password": "p",
+     "host": "h",
+     "database": "d"
+    }
+   }
+  },
+  {
+   "url": "pgsql://h/d#0",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "",
+     "password": "",
+     "host": "h",
+     "database": "d"
+    }
+   }
+  },
+  {
+   "url": "pgsql://h/d#",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "",
+     "password": "",
+     "host": "h",
+     "database": "d"
+    }
+   }
+  },
+  {
+   "url": "pgsql://h/d#a#b",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "",
+     "password": "",
+     "host": "h",
+     "database": "d",
+     "prefix": "a#b"
+    }
+   }
+  },
+  {
+   "url": "pgsql://h/d?module=pgsql&x=1#p",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "",
+     "password": "",
+     "host": "h",
+     "database": "d",
+     "prefix": "p"
+    }
+   }
+  },
+  {
+   "url": "pgsql://h/d?module[]=pgsql",
+   "result": {
+    "error": "UnknownExtensionException: The database_driver Drupal\\Array\\Driver\\Database\\pgsql does not exist."
+   }
+  },
+  {
+   "url": "pgsql://h/d?module=mysql",
+   "result": {
+    "error": "UnknownExtensionException: The database_driver Drupal\\mysql\\Driver\\Database\\pgsql does not exist."
+   }
+  },
+  {
+   "url": "pgsql://h:99999/d",
+   "result": {
+    "error": "InvalidArgumentException: The database connection URL 'pgsql://h:99999/d' is invalid. The minimum requirement is: 'driver://host/database'"
+   }
+  },
+  {
+   "url": "pgsql://h/a/b",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "",
+     "password": "",
+     "host": "h",
+     "database": "a/b"
+    }
+   }
+  },
+  {
+   "url": "pgsql:///d",
+   "result": {
+    "error": "InvalidArgumentException: The database connection URL 'pgsql:///d' is invalid. The minimum requirement is: 'driver://host/database'"
+   }
+  },
+  {
+   "url": "pgsql://h//d",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "",
+     "password": "",
+     "host": "h",
+     "database": "/d"
+    }
+   }
+  },
+  {
+   "url": "sqlite://localhost/d?module=sqlite",
+   "result": {
+    "info": {
+     "driver": "sqlite",
+     "host": "localhost",
+     "database": "d"
+    }
+   }
+  },
+  {
+   "url": "sqlite://u:p@localhost:3/d#x",
+   "result": {
+    "info": {
+     "driver": "sqlite",
+     "host": "localhost",
+     "database": "d",
+     "prefix": "x"
+    }
+   }
+  },
+  {
+   "url": "sqlite://h",
+   "result": {
+    "error": "InvalidArgumentException: The database connection URL 'sqlite://h' is invalid. The minimum requirement is: 'driver://host/database'"
+   }
+  },
+  {
+   "url": "mysql://h:3306/d?extra=value",
+   "result": {
+    "info": {
+     "driver": "mysql",
+     "username": "",
+     "password": "",
+     "host": "h",
+     "database": "d",
+     "port": 3306
+    }
+   }
+  },
+  {
+   "url": "a://b://h/d",
+   "result": {
+    "error": "UnknownExtensionException: The database_driver Drupal\\a://b\\Driver\\Database\\a://b does not exist."
+   }
+  },
+  {
+   "url": "pgsql://h/d\nx",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "",
+     "password": "",
+     "host": "h",
+     "database": "d_x"
+    }
+   }
+  },
+  {
+   "url": "nodriver://h/d",
+   "result": {
+    "error": "UnknownExtensionException: The database_driver Drupal\\nodriver\\Driver\\Database\\nodriver does not exist."
+   }
+  },
+  {
+   "url": "pgsql://u%40x:p%3A@h/d",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "u%40x",
+     "password": "p%3A",
+     "host": "h",
+     "database": "d"
+    }
+   }
+  },
+  {
+   "url": "pgsql://h/d?module=",
+   "result": {
+    "error": "UnknownExtensionException: The database_driver Drupal\\\\Driver\\Database\\pgsql does not exist."
+   }
+  },
+  {
+   "url": ":///",
+   "result": {
+    "error": "UnknownExtensionException: The database_driver Drupal\\\\Driver\\Database\\ does not exist."
+   }
+  },
+  {
+   "url": "://h/d",
+   "result": {
+    "error": "UnknownExtensionException: The database_driver Drupal\\\\Driver\\Database\\ does not exist."
+   }
+  },
+  {
+   "url": "pgsql:/h/d",
+   "result": {
+    "error": "InvalidArgumentException: Missing scheme in URL 'pgsql:/h/d'"
+   }
+  },
+  {
+   "url": "pgsql://[::1]:5/d",
+   "result": {
+    "info": {
+     "driver": "pgsql",
+     "username": "",
+     "password": "",
+     "host": "[::1]",
+     "database": "d",
+     "port": 5
+    }
+   }
+  },
+  {
+   "url": "foo\npgsql://h/d",
+   "result": {
+    "error": "InvalidArgumentException: Missing scheme in URL 'foo\npgsql://h/d'"
+   }
+  },
+  {
+   "url": "pgsql\n://h/d",
+   "result": {
+    "error": "InvalidArgumentException: Missing scheme in URL 'pgsql\n://h/d'"
+   }
+  }
+ ],
+ "options": [
+  {
+   "options": {
+    "driver": "pgsql",
+    "database": "d"
+   },
+   "result": {
+    "url": "pgsql://localhost/d?module=pgsql"
+   }
+  },
+  {
+   "options": {
+    "driver": "pgsql",
+    "database": "d",
+    "host": "0"
+   },
+   "result": {
+    "url": "pgsql://localhost/d?module=pgsql"
+   }
+  },
+  {
+   "options": {
+    "driver": "pgsql",
+    "database": "d",
+    "username": "u"
+   },
+   "result": {
+    "url": "pgsql://u@localhost/d?module=pgsql"
+   }
+  },
+  {
+   "options": {
+    "driver": "pgsql",
+    "database": "d",
+    "password": "p"
+   },
+   "result": {
+    "url": "pgsql://localhost/d?module=pgsql"
+   }
+  },
+  {
+   "options": {
+    "driver": "pgsql",
+    "database": "d",
+    "username": "u",
+    "password": null
+   },
+   "result": {
+    "url": "pgsql://u@localhost/d?module=pgsql"
+   }
+  },
+  {
+   "options": {
+    "driver": "pgsql",
+    "database": "d",
+    "port": 5432
+   },
+   "result": {
+    "url": "pgsql://localhost:5432/d?module=pgsql"
+   }
+  },
+  {
+   "options": {
+    "driver": "pgsql",
+    "database": "d",
+    "prefix": "0"
+   },
+   "result": {
+    "url": "pgsql://localhost/d?module=pgsql#0"
+   }
+  },
+  {
+   "options": {
+    "driver": "pgsql",
+    "database": "d",
+    "prefix": null
+   },
+   "result": {
+    "url": "pgsql://localhost/d?module=pgsql"
+   }
+  },
+  {
+   "options": {
+    "driver": "pgsql",
+    "database": null
+   },
+   "result": {
+    "error": "InvalidArgumentException: As a minimum, the connection options array must contain at least the 'driver' and 'database' keys"
+   }
+  },
+  {
+   "options": {
+    "driver": "pgsql",
+    "database": ""
+   },
+   "result": {
+    "url": "pgsql://localhost/?module=pgsql"
+   }
+  },
+  {
+   "options": {
+    "driver": "sqlite",
+    "database": "/x/y",
+    "prefix": "p",
+    "username": "u"
+   },
+   "result": {
+    "url": "sqlite://localhost//x/y?module=sqlite#p"
+   }
+  },
+  {
+   "options": {
+    "driver": "mysql",
+    "database": "d",
+    "host": "",
+    "port": "",
+    "username": "",
+    "password": ""
+   },
+   "result": {
+    "url": "mysql://:@localhost:/d?module=mysql"
+   }
+  },
+  {
+   "options": {
+    "driver": "pgsql",
+    "database": "d",
+    "username": true,
+    "port": 1.5
+   },
+   "result": {
+    "url": "pgsql://1@localhost:1.5/d?module=pgsql"
+   }
+  }
+ ]
+}

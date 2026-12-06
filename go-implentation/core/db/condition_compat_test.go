@@ -4,31 +4,15 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
-	"strings"
 	"testing"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db/dialect/pgsql"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
-// pgsqlEscaper is the pgsql driver's escapeField() (Connection's, with double quotes) and
-// mapConditionOperator().
-type pgsqlEscaper struct{}
-
-func (pgsqlEscaper) EscapeField(field string) string {
-	return `"` + strings.ReplaceAll(escapeFieldPattern.ReplaceAllString(field, ""), ".", `"."`) + `"`
-}
-
-func (pgsqlEscaper) MapConditionOperator(op string) *db.Operator {
-	m := map[string]string{"LIKE": "ILIKE", "LIKE BINARY": "LIKE", "NOT LIKE": "NOT ILIKE", "REGEXP": "~*", "NOT REGEXP": "!~*"}
-	if o, ok := m[op]; ok {
-		return &db.Operator{Operator: o}
-	}
-	return nil
-}
-
-// jsonValue turns decoded JSON into the condition's values: arrays become []any.
+// jsonArgs turns decoded JSON where() arguments into a PHP array.
 func jsonArgs(v any) *phparray.Array {
 	out := phparray.New()
 	if m, ok := v.(map[string]any); ok {
@@ -120,7 +104,7 @@ func TestConditionPGSQLPHP(t *testing.T) {
 		cond := db.NewCondition("AND")
 		err := buildCondition(cond, c.Ops)
 		if err == nil {
-			err = cond.Compile(pgsqlEscaper{}, &counterPlaceholder{})
+			err = cond.Compile(pgsql.Dialect{}, &counterPlaceholder{})
 		}
 		if c.Result.Error != "" {
 			if assert.ErrorIs(t, err, db.ErrInvalidQuery, i) {
@@ -140,7 +124,7 @@ func TestConditionPGSQLPHP(t *testing.T) {
 }
 
 // postfixOnly maps LIKE to an entry without an operator, as a driver may.
-type postfixOnly struct{ pgsqlEscaper }
+type postfixOnly struct{ pgsql.Dialect }
 
 func (postfixOnly) MapConditionOperator(op string) *db.Operator {
 	if op == "LIKE" {
@@ -168,11 +152,11 @@ func TestConditionCompileBehaviour(t *testing.T) {
 
 	c = db.NewCondition("AND")
 	_, _ = c.Condition("a", 1, "")
-	assert.NoError(t, c.Compile(pgsqlEscaper{}, &fixedPlaceholder{id: "q1"}))
+	assert.NoError(t, c.Compile(pgsql.Dialect{}, &fixedPlaceholder{id: "q1"}))
 	assert.Same(t, `"a" = :db_condition_placeholder_0`, c.String())
-	assert.NoError(t, c.Compile(pgsqlEscaper{}, &fixedPlaceholder{id: "q1", next: 7}))
+	assert.NoError(t, c.Compile(pgsql.Dialect{}, &fixedPlaceholder{id: "q1", next: 7}))
 	assert.Same(t, `"a" = :db_condition_placeholder_0`, c.String(), "same query: kept")
-	assert.NoError(t, c.Compile(pgsqlEscaper{}, &fixedPlaceholder{id: "q2", next: 7}))
+	assert.NoError(t, c.Compile(pgsql.Dialect{}, &fixedPlaceholder{id: "q2", next: 7}))
 	assert.Same(t, `"a" = :db_condition_placeholder_7`, c.String(), "cloned query: compiled again")
 	_, _ = c.Condition("b", 2, "")
 	assert.Same(t, "", c.String(), "changed: not compiled")

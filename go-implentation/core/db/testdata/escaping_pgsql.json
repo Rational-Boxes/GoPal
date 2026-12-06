@@ -1,0 +1,328 @@
+{
+ "source": "Drupal 11.4.14 on PHP 8.4.28, the reference site's pgsql connection: [escapeField, escapeAlias, escapeTable, escapeDatabase, quoteIdentifiers] per name; [makeComment(list), filterComment(implode('|', list))] per comment list; escapeLike(); [getPrefix(), prefixTables('SELECT {a}, {b.c} FROM {t} x}')] after setPrefix(prefix); preprocessStatement(query, options) with the empty prefix.",
+ "input": {
+  "names": [
+   "",
+   "a",
+   "a.b",
+   "a.b.c",
+   ".a",
+   "a.",
+   "a..b",
+   "n a;m-e",
+   "\"q\"",
+   "[x]",
+   "\u00e4",
+   "0",
+   "_.9",
+   "a b.c d",
+   "x\ny"
+  ],
+  "comments": [
+   [],
+   [
+    ""
+   ],
+   [
+    "a"
+   ],
+   [
+    "a",
+    "b"
+   ],
+   [
+    "*/ x; y"
+   ],
+   [
+    "a;b",
+    "c*d"
+   ],
+   [
+    "/**/"
+   ]
+  ],
+  "likes": [
+   "",
+   "%",
+   "_",
+   "\\",
+   "a%b_c\\d",
+   "100%"
+  ],
+  "prefixes": [
+   "",
+   "p_",
+   "s.p_",
+   "a.b.c_",
+   "{x}",
+   "x}"
+  ],
+  "stmts": [
+   [
+    "SELECT * FROM {t}",
+    {}
+   ],
+   [
+    "SELECT [a] FROM {t};",
+    {}
+   ],
+   [
+    "SELECT 1; ",
+    {}
+   ],
+   [
+    "SELECT 1;",
+    {
+     "allow_delimiter_in_query": true
+    }
+   ],
+   [
+    "SELECT 1; SELECT 2",
+    {}
+   ],
+   [
+    "SELECT 1; SELECT 2",
+    {
+     "allow_delimiter_in_query": true
+    }
+   ],
+   [
+    "SELECT [a]",
+    {
+     "allow_square_brackets": true
+    }
+   ],
+   [
+    "SELECT 1 \t\n\r\u0000\u000b",
+    {}
+   ],
+   [
+    "SELECT 1;;; ;",
+    {}
+   ],
+   [
+    "SELECT 1 ;\u00a0",
+    {}
+   ],
+   [
+    "",
+    {}
+   ],
+   [
+    ";",
+    {}
+   ]
+  ]
+ },
+ "output": {
+  "names": [
+   [
+    "",
+    "\"\"",
+    "",
+    "\"\"",
+    ""
+   ],
+   [
+    "\"a\"",
+    "\"a\"",
+    "a",
+    "\"a\"",
+    "a"
+   ],
+   [
+    "\"a\".\"b\"",
+    "\"ab\"",
+    "a.b",
+    "\"ab\"",
+    "a.b"
+   ],
+   [
+    "\"a\".\"b\".\"c\"",
+    "\"abc\"",
+    "a.b.c",
+    "\"abc\"",
+    "a.b.c"
+   ],
+   [
+    "\"\".\"a\"",
+    "\"a\"",
+    ".a",
+    "\"a\"",
+    ".a"
+   ],
+   [
+    "\"a\".\"\"",
+    "\"a\"",
+    "a.",
+    "\"a\"",
+    "a."
+   ],
+   [
+    "\"a\".\"\".\"b\"",
+    "\"ab\"",
+    "a..b",
+    "\"ab\"",
+    "a..b"
+   ],
+   [
+    "\"name\"",
+    "\"name\"",
+    "name",
+    "\"name\"",
+    "n a;m-e"
+   ],
+   [
+    "\"q\"",
+    "\"q\"",
+    "q",
+    "\"q\"",
+    "\"q\""
+   ],
+   [
+    "\"x\"",
+    "\"x\"",
+    "x",
+    "\"x\"",
+    "\"x\""
+   ],
+   [
+    "\"\"",
+    "\"\"",
+    "",
+    "\"\"",
+    "\u00e4"
+   ],
+   [
+    "\"0\"",
+    "\"0\"",
+    "0",
+    "\"0\"",
+    "0"
+   ],
+   [
+    "\"_\".\"9\"",
+    "\"_9\"",
+    "_.9",
+    "\"_9\"",
+    "_.9"
+   ],
+   [
+    "\"ab\".\"cd\"",
+    "\"abcd\"",
+    "ab.cd",
+    "\"abcd\"",
+    "a b.c d"
+   ],
+   [
+    "\"xy\"",
+    "\"xy\"",
+    "xy",
+    "\"xy\"",
+    "x\ny"
+   ]
+  ],
+  "comments": [
+   [
+    "",
+    ""
+   ],
+   [
+    "/*  */ ",
+    ""
+   ],
+   [
+    "/* a */ ",
+    "a"
+   ],
+   [
+    "/* a. b */ ",
+    "a|b"
+   ],
+   [
+    "/*  * / x. y */ ",
+    " * / x. y"
+   ],
+   [
+    "/* a.b. c * d */ ",
+    "a.b|c * d"
+   ],
+   [
+    "/* / *  * / */ ",
+    "/ *  * /"
+   ]
+  ],
+  "likes": [
+   "",
+   "\\%",
+   "\\_",
+   "\\\\",
+   "a\\%b\\_c\\\\d",
+   "100\\%"
+  ],
+  "prefixes": [
+   [
+    "",
+    "SELECT \"a\", \"b.c\" FROM \"t\" x\""
+   ],
+   [
+    "p_",
+    "SELECT \"p_a\", \"p_b.c\" FROM \"p_t\" x\""
+   ],
+   [
+    "s.p_",
+    "SELECT \"s\".\"p_a\", \"s\".\"p_b.c\" FROM \"s\".\"p_t\" x\""
+   ],
+   [
+    "a.b.c_",
+    "SELECT \"a\".\"b\".\"c_a\", \"a\".\"b\".\"c_b.c\" FROM \"a\".\"b\".\"c_t\" x\""
+   ],
+   [
+    "{x}",
+    "SELECT \"{x\"a\", \"{x\"b.c\" FROM \"{x\"t\" x\""
+   ],
+   [
+    "x}",
+    "SELECT \"x\"a\", \"x\"b.c\" FROM \"x\"t\" x\""
+   ]
+  ],
+  "stmts": [
+   {
+    "sql": "SELECT * FROM \"t\""
+   },
+   {
+    "sql": "SELECT \"a\" FROM \"t\""
+   },
+   {
+    "sql": "SELECT 1"
+   },
+   {
+    "sql": "SELECT 1;"
+   },
+   {
+    "error": "InvalidArgumentException: ; is not supported in SQL strings. Use only one statement at a time."
+   },
+   {
+    "sql": "SELECT 1; SELECT 2"
+   },
+   {
+    "sql": "SELECT [a]"
+   },
+   {
+    "sql": "SELECT 1"
+   },
+   {
+    "sql": "SELECT 1"
+   },
+   {
+    "error": "InvalidArgumentException: ; is not supported in SQL strings. Use only one statement at a time."
+   },
+   {
+    "sql": ""
+   },
+   {
+    "sql": ""
+   }
+  ]
+ }
+}
