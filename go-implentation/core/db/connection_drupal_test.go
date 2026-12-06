@@ -7,6 +7,11 @@ package db_test
 import (
 	"testing"
 
+	"reflect"
+	"regexp"
+	"runtime"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
@@ -41,7 +46,11 @@ func stubQuotes(a testkit.Args, i int) db.Identifiers {
 //	  }
 //	}
 func ConnectionTest_testPrefixRoundTrip(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	connection := newStubConnection(nil)
+	connection.SetPrefix(a.Str(1))
+	for _, p := range a.Map(0) {
+		assert.Equal(t, testkit.ToStr(p.Value), connection.Prefix())
+	}
 }
 
 // ConnectionTest_testPrefixTables ports:
@@ -86,7 +95,22 @@ func ConnectionTest_testPrefixTables(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $connection->getDriverClass($class));
 //	}
 func ConnectionTest_testGetDriverClass(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	registerStubDriverClasses(t)
+	options := phparray.New()
+	if !a.IsNull(1) {
+		options.Set("namespace", a.Str(1))
+	}
+	connection := newStubConnection(options)
+	class := a.Str(2)
+	got, err := connection.DriverClass(class)
+	switch class {
+	case `Install\Tasks`, "ExceptionHandler", "Select", "Insert", "Merge", "Upsert", "Update", "Delete", "Truncate", "Schema", "Condition", "Transaction":
+		assert.ErrorIs(t, err, db.ErrInvalidQuery)
+		assert.ErrorContains(t, err, "Calling Drupal\\Core\\Database\\Connection::getDriverClass() for '"+class+"' is not supported. Use standard autoloading in the methods that return database operations. See https://www.drupal.org/node/3217534")
+		return
+	}
+	assert.NoError(t, err)
+	assert.Equal(t, a.Str(0), got)
 }
 
 // ConnectionTest_testSchema ports:
@@ -195,7 +219,10 @@ func ConnectionTest_testEscapeDatabase(t *testing.T, a testkit.Args) {
 //	  new StubConnection($mock_pdo, [], ['"']);
 //	}
 func ConnectionTest_testIdentifierQuotesAssertCount(t *testing.T) {
-	testkit.TODO(t)
+	// Adapted: Go's type system makes the quotes exactly two strings (db.Identifiers'
+	// Start and End), so PHP's runtime assertion has nothing left to reject.
+	typ := reflect.TypeOf(db.Identifiers{})
+	assert.Equal(t, 2, typ.NumField())
 }
 
 // ConnectionTest_testIdentifierQuotesAssertString ports:
@@ -207,7 +234,11 @@ func ConnectionTest_testIdentifierQuotesAssertCount(t *testing.T) {
 //	  new StubConnection($mock_pdo, [], [0, '1']);
 //	}
 func ConnectionTest_testIdentifierQuotesAssertString(t *testing.T) {
-	testkit.TODO(t)
+	// Adapted: see testIdentifierQuotesAssertCount; both quotes are typed strings.
+	typ := reflect.TypeOf(db.Identifiers{})
+	for i := 0; i < typ.NumField(); i++ {
+		assert.Equal(t, reflect.String, typ.Field(i).Type.Kind())
+	}
 }
 
 // ConnectionTest_testNamespaceDefault ports:
@@ -218,7 +249,8 @@ func ConnectionTest_testIdentifierQuotesAssertString(t *testing.T) {
 //	  $this->assertSame('Drupal\Tests\Core\Database\Stub', $connection->getConnectionOptions()['namespace']);
 //	}
 func ConnectionTest_testNamespaceDefault(t *testing.T) {
-	testkit.TODO(t)
+	connection := newStubConnection(nil)
+	assert.Same(t, stubNamespace, connection.ConnectionOptions().Value("namespace"))
 }
 
 // ConnectionTest_testQueryTrim ports:
@@ -264,7 +296,17 @@ func ConnectionTest_testQueryTrim(t *testing.T, a testkit.Args) {
 //	  ], $result);
 //	}
 func ConnectionTest_testFindCallerFromDebugBacktrace(t *testing.T) {
-	testkit.TODO(t)
+	connection := newStubConnection(nil)
+	result, ok := connection.FindCallerFromDebugBacktrace()
+	_, file, line, _ := runtime.Caller(0)
+	assert.True(t, ok)
+	assert.Equal(t, db.Frame{
+		File:     file,
+		Line:     line - 1,
+		Function: "ConnectionTest_testFindCallerFromDebugBacktrace",
+		Class:    "github.com/Rational-Boxes/GoPal/go-implentation/core/db_test",
+		Args:     []any{},
+	}, result)
 }
 
 // ConnectionTest_testFindCallerFromDebugBacktraceWithMockedBacktrace ports:
@@ -291,7 +333,13 @@ func ConnectionTest_testFindCallerFromDebugBacktrace(t *testing.T) {
 //	  $this->assertEquals($expected_entry, $result);
 //	}
 func ConnectionTest_testFindCallerFromDebugBacktraceWithMockedBacktrace(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	var stack []db.Frame
+	for _, m := range a.List(1) {
+		stack = append(stack, frame(testkit.ToMap(m)))
+	}
+	result, ok := db.CallerFromBacktrace(db.RemoveDatabaseEntriesFromDebugBacktrace(stack, `Drupal\Core\Database`, a.Str(0)))
+	assert.True(t, ok)
+	assert.Equal(t, frame(a.Map(2)), result)
 }
 
 // ConnectionTest_testSupportedLegacyFetchModes ports:
@@ -307,7 +355,9 @@ func ConnectionTest_testFindCallerFromDebugBacktraceWithMockedBacktrace(t *testi
 //	  $statement->setFetchMode($mode);
 //	}
 func ConnectionTest_testSupportedLegacyFetchModes(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// PHP's deprecation notice for integer modes has no Go counterpart.
+	statement := db.NewStatement(newStubConnection(nil), "", false)
+	assert.NoError(t, statement.SetFetchModePDO(pdoMode(t, a, 0), nil, nil))
 }
 
 // ConnectionTest_testSupportedFetchModes ports:
@@ -321,7 +371,10 @@ func ConnectionTest_testSupportedLegacyFetchModes(t *testing.T, a testkit.Args) 
 //	  $statement->setFetchMode($mode);
 //	}
 func ConnectionTest_testSupportedFetchModes(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	statement := db.NewStatement(newStubConnection(nil), "", false)
+	mode := fetchAs(t, a, 0)
+	statement.SetFetchMode(mode, nil, nil)
+	assert.Equal(t, mode, statement.FetchMode())
 }
 
 // ConnectionTest_testUnsupportedFetchModes ports:
@@ -339,5 +392,11 @@ func ConnectionTest_testSupportedFetchModes(t *testing.T, a testkit.Args) {
 //	  $statement->setFetchMode($mode);
 //	}
 func ConnectionTest_testUnsupportedFetchModes(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	statement := db.NewStatement(newStubConnection(nil), "", false)
+	err := statement.SetFetchModePDO(pdoMode(t, a, 0), nil, nil)
+	assert.ErrorIs(t, err, db.ErrFetchMode)
+	if assert.Error(t, err) {
+		pattern := `^Fetch mode FETCH_.* is not supported\. Use supported modes only`
+		assert.Match(t, regexp.MustCompile(pattern).MatchString(err.Error()), pattern, err.Error())
+	}
 }

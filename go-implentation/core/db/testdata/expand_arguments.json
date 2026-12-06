@@ -1,0 +1,303 @@
+{
+ "provider": "pgsql",
+ "cases": [
+  {
+   "input": {
+    "query": "SELECT * FROM t WHERE a IN (:a[])",
+    "args": [
+     [
+      ":a[]",
+      [
+       1,
+       2,
+       3
+      ]
+     ]
+    ]
+   },
+   "want": {
+    "query": "SELECT * FROM t WHERE a IN (:a__0, :a__1, :a__2)",
+    "args": [
+     [
+      ":a__0",
+      1
+     ],
+     [
+      ":a__1",
+      2
+     ],
+     [
+      ":a__2",
+      3
+     ]
+    ],
+    "modified": true
+   }
+  },
+  {
+   "input": {
+    "query": "SELECT :x",
+    "args": [
+     [
+      ":x",
+      5
+     ]
+    ]
+   },
+   "want": {
+    "query": "SELECT :x",
+    "args": [
+     [
+      ":x",
+      5
+     ]
+    ],
+    "modified": false
+   }
+  },
+  {
+   "input": {
+    "query": "a IN (:a[]) AND b IN (:b[])",
+    "args": [
+     [
+      ":a[]",
+      [
+       "x"
+      ]
+     ],
+     [
+      ":b[]",
+      [
+       "y",
+       "z"
+      ]
+     ],
+     [
+      ":c",
+      1
+     ]
+    ]
+   },
+   "want": {
+    "query": "a IN (:a__0) AND b IN (:b__0, :b__1)",
+    "args": [
+     [
+      ":c",
+      1
+     ],
+     [
+      ":a__0",
+      "x"
+     ],
+     [
+      ":b__0",
+      "y"
+     ],
+     [
+      ":b__1",
+      "z"
+     ]
+    ],
+    "modified": true
+   }
+  },
+  {
+   "input": {
+    "query": "a IN (:a[]) OR c IN (:a[])",
+    "args": [
+     [
+      ":a[]",
+      [
+       7,
+       8
+      ]
+     ]
+    ]
+   },
+   "want": {
+    "query": "a IN (:a__0, :a__1) OR c IN (:a__0, :a__1)",
+    "args": [
+     [
+      ":a__0",
+      7
+     ],
+     [
+      ":a__1",
+      8
+     ]
+    ],
+    "modified": true
+   }
+  },
+  {
+   "input": {
+    "query": "a IN (:ba[]) b IN (:a[])",
+    "args": [
+     [
+      ":a[]",
+      [
+       1
+      ]
+     ],
+     [
+      ":ba[]",
+      [
+       2
+      ]
+     ]
+    ]
+   },
+   "want": {
+    "query": "a IN (:ba__0) b IN (:a__0)",
+    "args": [
+     [
+      ":a__0",
+      1
+     ],
+     [
+      ":ba__0",
+      2
+     ]
+    ],
+    "modified": true
+   }
+  },
+  {
+   "input": {
+    "query": "a IN (:a[])",
+    "args": [
+     [
+      ":a[]",
+      {
+       "k": 1,
+       "j": 2
+      }
+     ]
+    ]
+   },
+   "want": {
+    "query": "a IN (:a__0, :a__1)",
+    "args": [
+     [
+      ":a__0",
+      1
+     ],
+     [
+      ":a__1",
+      2
+     ]
+    ],
+    "modified": true
+   }
+  },
+  {
+   "input": {
+    "query": "a IN (:a[])",
+    "args": [
+     [
+      ":a[]",
+      []
+     ]
+    ]
+   },
+   "want": {
+    "query": "a IN ()",
+    "args": [],
+    "modified": true
+   }
+  },
+  {
+   "input": {
+    "query": "a IN (:a[])",
+    "args": [
+     [
+      ":a[]",
+      [
+       1,
+       2
+      ]
+     ],
+     [
+      ":a__0",
+      9
+     ]
+    ]
+   },
+   "want": {
+    "query": "a IN (:a__0, :a__1)",
+    "args": [
+     [
+      ":a__0",
+      9
+     ],
+     [
+      ":a__1",
+      2
+     ]
+    ],
+    "modified": true
+   }
+  },
+  {
+   "input": {
+    "query": "a IN (:a[])",
+    "args": [
+     [
+      ":a[]",
+      1
+     ]
+    ]
+   },
+   "want": {
+    "error": "InvalidArgumentException: Placeholders with a trailing [] can only be expanded with an array of values."
+   }
+  },
+  {
+   "input": {
+    "query": "a = :a",
+    "args": [
+     [
+      ":a",
+      [
+       1
+      ]
+     ]
+    ]
+   },
+   "want": {
+    "error": "InvalidArgumentException: Placeholders must have a trailing [] if they are to be expanded with an array of values."
+   }
+  },
+  {
+   "input": {
+    "query": "a IN (:a[]) AND :b",
+    "args": [
+     [
+      ":b",
+      2
+     ],
+     [
+      ":a[]",
+      [
+       1
+      ]
+     ]
+    ]
+   },
+   "want": {
+    "query": "a IN (:a__0) AND :b",
+    "args": [
+     [
+      ":b",
+      2
+     ],
+     [
+      ":a__0",
+      1
+     ]
+    ],
+    "modified": true
+   }
+  }
+ ]
+}

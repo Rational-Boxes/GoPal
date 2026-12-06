@@ -15,7 +15,20 @@ type Dialect struct{}
 var (
 	_ db.Dialect       = Dialect{}
 	_ db.SelectDialect = Dialect{}
+	_ db.Driver        = Dialect{}
 )
+
+// Name is driver().
+func (Dialect) Name() string { return "pgsql" }
+
+// DatabaseType is databaseType().
+func (Dialect) DatabaseType() string { return "pgsql" }
+
+// Namespace is the driver's namespace, Drupal\pgsql\Driver\Database\pgsql.
+func (Dialect) Namespace() string { return db.DriverNamespace("pgsql", "pgsql") }
+
+// Quotes is $identifierQuotes.
+func (Dialect) Quotes() db.Identifiers { return quotes }
 
 var quotes = db.Identifiers{Start: `"`, End: `"`}
 
