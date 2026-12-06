@@ -6,7 +6,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-// Html is Drupal\Component\Utility\Html. The PHP class keeps static state (seen IDs, the Ajax
+// Html is Drupal\Component\Utility\Html (Escape and DecodeEntities are in php_html.go). The PHP class keeps static state (seen IDs, the Ajax
 // flag); in Gopal that state is per request, in HTMLIDs, so concurrent requests never share it.
 //
 // API SKELETON (Stage 1): signatures only. Bodies return zero values until Stage 2, so the
@@ -56,13 +56,6 @@ func Load(htmlText string) *html.Node { return nil }
 
 // Serialize is Html::serialize(): the inner HTML of the document's body.
 func Serialize(doc *html.Node) string { return "" }
-
-// DecodeEntities is Html::decodeEntities(): all HTML entities (including numerical ones)
-// become UTF-8.
-func DecodeEntities(text string) string { return "" }
-
-// Escape is Html::escape(): htmlspecialchars(ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').
-func Escape(text string) string { return "" }
 
 // TransformRootRelativeURLsToAbsolute is Html::transformRootRelativeUrlsToAbsolute().
 // schemeAndHost must be a scheme and host only (for example "https://example.com");

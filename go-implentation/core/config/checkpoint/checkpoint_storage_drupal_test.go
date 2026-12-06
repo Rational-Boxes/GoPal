@@ -7,8 +7,62 @@ package checkpoint_test
 import (
 	"testing"
 
+	"context"
+	"errors"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/datetime"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/checkpoint"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/configtest"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/kv"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/lock"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/state"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// CheckpointStorageTest's fields, set by setUp().
+var checkpointStorageTest struct {
+	memory  *config.MemoryStorage
+	storage *checkpoint.Storage
+}
+
+// savedConfig is the prophesized Config the event tests use: getOriginal(”, FALSE) gives
+// original (nil for []), getRawData() gives raw and getStorage() gives storage.
+func savedConfig(t *testing.T, storage config.Storage, original, raw *phparray.Array) *config.Config {
+	t.Helper()
+	c := config.NewConfig("test.config", config.Deps{Storage: storage})
+	if original != nil {
+		c.InitWithData(original)
+	}
+	assert.NoError(t, c.SetData(raw))
+	return c
+}
+
+// setRandomFixtureConfig is CheckpointStorageTest::setRandomFixtureConfig(): fixture is
+// collection => names.
+func setRandomFixtureConfig(t *testing.T, fixture *phparray.Array) {
+	t.Helper()
+	ctx := context.Background()
+	memory := checkpointStorageTest.memory
+	// Erase previous fixture.
+	collections, err := memory.AllCollectionNames(ctx)
+	assert.NoError(t, err)
+	for _, c := range append([]string{config.DefaultCollection}, collections...) {
+		_, err := memory.CreateCollection(c).DeleteAll(ctx, "")
+		assert.NoError(t, err)
+	}
+	for c, keys := range fixture.All() {
+		s := memory.CreateCollection(testkit.ToStr(c))
+		for _, key := range testkit.ToStrings(keys) {
+			// Create some random config.
+			_, err := s.Write(ctx, key, configtest.RandomObject())
+			assert.NoError(t, err)
+		}
+	}
+}
 
 // CheckpointStorageTest_setUp ports:
 //
@@ -24,7 +78,15 @@ import (
 //	  $this->storage = new CheckpointStorage($this->memory, $checkpoints, $keyValueMemoryFactory);
 //	}
 func CheckpointStorageTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	testkit.UnitTestCaseSetUp(t)
+	ctx := context.Background()
+	// Set up a memory storage we can manipulate to set fixtures.
+	checkpointStorageTest.memory = config.NewMemoryStorage(config.DefaultCollection)
+	keyValueMemoryFactory := kv.NewMemoryFactory()
+	st := state.New(keyValueMemoryFactory, cache.NewNullBackend("test"), &lock.Null{})
+	checkpoints, err := checkpoint.NewLinearHistory(ctx, st, &datetime.Time{})
+	assert.NoError(t, err)
+	checkpointStorageTest.storage = checkpoint.NewStorage(checkpointStorageTest.memory, checkpoints, keyValueMemoryFactory)
 }
 
 // CheckpointStorageTest_testCheckpointCreation ports:
@@ -78,7 +140,42 @@ func CheckpointStorageTest_setUp(t *testing.T) {
 //	  $this->assertSame($collection->checkpoint('Calling checkpoint on collection'), $checkpoint6);
 //	}
 func CheckpointStorageTest_testCheckpointCreation(t *testing.T) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	storage := checkpointStorageTest.storage
+	cp, err := storage.Checkpoint(ctx, "Test")
+	assert.NoError(t, err)
+	assert.Same(t, "Test", cp.Label)
+	cp2, err := storage.Checkpoint(ctx, "This will not make a checkpoint because nothing has changed")
+	assert.NoError(t, err)
+	assert.True(t, cp2 == cp, "assertSame($checkpoint2, $checkpoint)")
+
+	ev := &config.CrudEvent{Config: savedConfig(t, storage, nil, phparray.Of("foo", "bar"))}
+	assert.NoError(t, storage.OnConfigSaveAndDelete(ctx, ev))
+	cp3, err := storage.Checkpoint(ctx, "Created test.config")
+	assert.NoError(t, err)
+	assert.True(t, cp3 != cp, "assertNotSame($checkpoint3, $checkpoint)")
+	assert.Same(t, "Created test.config", cp3.Label)
+	cp4, err := storage.Checkpoint(ctx, "This will not create a checkpoint either")
+	assert.NoError(t, err)
+	assert.True(t, cp4 == cp3, "assertSame($checkpoint4, $checkpoint3)")
+
+	// Simulate a save with no change.
+	ev = &config.CrudEvent{Config: savedConfig(t, storage, phparray.Of("foo", "bar"), phparray.Of("foo", "bar"))}
+	assert.NoError(t, storage.OnConfigSaveAndDelete(ctx, ev))
+	cp5, err := storage.Checkpoint(ctx, "Save with no change")
+	assert.NoError(t, err)
+	assert.True(t, cp5 == cp3, "assertSame($checkpoint5, $checkpoint3)")
+
+	// Create collection and ensure that checkpoints are kept in sync.
+	collection := storage.CreateCollection("test").(*checkpoint.Storage)
+	ev = &config.CrudEvent{Config: savedConfig(t, collection, phparray.Of("foo", "bar"), phparray.Of("foo", "collection_bar"))}
+	assert.NoError(t, collection.OnConfigSaveAndDelete(ctx, ev))
+	cp6, err := storage.Checkpoint(ctx, "Save in collection")
+	assert.NoError(t, err)
+	assert.True(t, cp6 != cp3, "assertNotSame($checkpoint6, $checkpoint3)")
+	cpc, err := collection.Checkpoint(ctx, "Calling checkpoint on collection")
+	assert.NoError(t, err)
+	assert.True(t, cpc == cp6, "assertSame(collection checkpoint, $checkpoint6)")
 }
 
 // CheckpointStorageTest_testReadOperations ports:
@@ -94,7 +191,18 @@ func CheckpointStorageTest_testCheckpointCreation(t *testing.T) {
 //	  $this->assertEquals($expected, $actual);
 //	}
 func CheckpointStorageTest_testReadOperations(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	method, arguments, fixture := a.Str(0), testkit.ToList(a.Get(1, nil)), testkit.ToArray(a.Get(2, nil))
+	// Create a checkpoint so the checkpoint storage can be read from.
+	_, err := checkpointStorageTest.storage.Checkpoint(ctx, "")
+	assert.NoError(t, err)
+	setRandomFixtureConfig(t, fixture)
+
+	expected, err := configtest.CallStorage(ctx, checkpointStorageTest.memory, method, arguments)
+	assert.NoError(t, err)
+	actual, err := configtest.CallStorage(ctx, checkpointStorageTest.storage, method, arguments)
+	assert.NoError(t, err)
+	assert.Equal(t, expected, actual)
 }
 
 // CheckpointStorageTest_testWriteOperations ports:
@@ -119,7 +227,27 @@ func CheckpointStorageTest_testReadOperations(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($backup, $this->memory);
 //	}
 func CheckpointStorageTest_testWriteOperations(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	method, fixture := a.Str(0), testkit.ToArray(a.Get(2, nil))
+	var arguments []any
+	for _, v := range testkit.ToList(a.Get(1, nil)) {
+		arguments = append(arguments, configtest.PHPArg(t, v))
+	}
+	setRandomFixtureConfig(t, fixture)
+	// Create an independent memory storage as a backup.
+	backup, err := configtest.Contents(ctx, checkpointStorageTest.memory)
+	assert.NoError(t, err)
+
+	_, err = configtest.CallStorage(ctx, checkpointStorageTest.storage, method, arguments)
+	if !errors.Is(err, checkpoint.ErrNotAllowed) {
+		t.Fatalf("exception not thrown: %v", err)
+	}
+	assert.Equal(t, `Drupal\Core\Config\Checkpoint\CheckpointStorage::`+method+"() is not allowed on a CheckpointStorage", err.Error())
+
+	// Assert that the memory storage has not been altered.
+	after, err := configtest.Contents(ctx, checkpointStorageTest.memory)
+	assert.NoError(t, err)
+	assert.Equal(t, backup, after)
 }
 
 // CheckpointStorageTest_testCollections ports:
@@ -170,7 +298,52 @@ func CheckpointStorageTest_testWriteOperations(t *testing.T, a testkit.Args) {
 //	  }
 //	}
 func CheckpointStorageTest_testCollections(t *testing.T) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	storage := checkpointStorageTest.storage
+	// Create some checkpoints so the checkpoint storage can be read from.
+	cp1, err := storage.Checkpoint(ctx, "1")
+	assert.NoError(t, err)
+	ev := &config.CrudEvent{Config: savedConfig(t, storage, nil, phparray.Of("foo", "bar"))}
+	assert.NoError(t, storage.OnConfigSaveAndDelete(ctx, ev))
+	cp2, err := storage.Checkpoint(ctx, "2")
+	assert.NoError(t, err)
+
+	fixture := phparray.Of(
+		config.DefaultCollection, []string{testkit.RandomMachineName(t, 8)},
+		"A", []string{testkit.RandomMachineName(t, 8)},
+		"B", []string{testkit.RandomMachineName(t, 8)},
+		"C", []string{testkit.RandomMachineName(t, 8)},
+	)
+	setRandomFixtureConfig(t, fixture)
+	names, err := storage.AllCollectionNames(ctx)
+	assert.NoError(t, err)
+	assert.Equal(t, []string{"A", "B", "C"}, names)
+
+	// readFrom is the ReflectionProperty read of $readFromCheckpoint.
+	readFrom := func(s config.Storage) string {
+		if c := s.(*checkpoint.Storage).CheckpointToReadFrom(); c != nil {
+			return c.ID
+		}
+		return ""
+	}
+	var previous *checkpoint.Storage
+	for _, k := range fixture.Keys() {
+		collection := testkit.ToStr(k)
+		// Assert that the collection storage is still a checkpoint storage.
+		cs, ok := storage.CreateCollection(collection).(*checkpoint.Storage)
+		assert.True(t, ok, "assertInstanceOf(CheckpointStorage)")
+		assert.Equal(t, collection, cs.CollectionName())
+		// Ensure that $readFromCheckpoint is kept in sync.
+		assert.NoError(t, storage.SetCheckpointToReadFrom(cp2.ID))
+		assert.Same(t, cp2.ID, readFrom(cs.CreateCollection(collection)))
+		if previous != nil {
+			assert.NoError(t, previous.SetCheckpointToReadFrom(cp1.ID))
+			assert.Same(t, cp1.ID, readFrom(cs.CreateCollection(collection)))
+			assert.Same(t, cp1.ID, readFrom(storage.CreateCollection(collection)))
+		}
+		// Save the storage in a variable so we can test use setCheckpointToReadFrom() on it.
+		previous = cs
+	}
 }
 
 // CheckpointStorageTest_testEncodeDecode ports:
@@ -187,5 +360,5 @@ func CheckpointStorageTest_testCollections(t *testing.T) {
 //	  $this->assertEquals($this->memory->decode($string), $this->storage->decode($string));
 //	}
 func CheckpointStorageTest_testEncodeDecode(t *testing.T) {
-	testkit.TODO(t)
+	testkit.Skip(t, "config.Storage has no encode()/decode(); the file storage owns its YAML encoding (see CachedStorageTest)")
 }

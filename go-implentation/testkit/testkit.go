@@ -328,6 +328,13 @@ func ToStrings(v any) []string {
 		for _, p := range x {
 			out = append(out, fmt.Sprint(p.Value))
 		}
+	case []string:
+		out = append([]string{}, x...)
+	case *phparray.Array:
+		out = []string{}
+		for _, e := range x.Values() {
+			out = append(out, fmt.Sprint(e))
+		}
 	}
 	return out
 }

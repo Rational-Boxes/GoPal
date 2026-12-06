@@ -7,8 +7,68 @@ package checkpoint_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"context"
+	"fmt"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/render"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/checkpoint"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/kv"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/lock"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/state"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// checkpointKey is LinearHistoryTest::CHECKPOINT_KEY.
+const checkpointKey = "config.checkpoints"
+
+// fakeState is the prophesized StateInterface: get() returns the given list; set() and
+// delete() are recorded.
+type fakeState struct {
+	value   any
+	sets    int
+	deletes int
+}
+
+func (s *fakeState) Get(context.Context, string, any) (any, error) { return s.value, nil }
+func (s *fakeState) Set(_ context.Context, _ string, v any) error {
+	s.sets++
+	s.value = v
+	return nil
+}
+func (s *fakeState) Delete(context.Context, string) error {
+	s.deletes++
+	s.value = nil
+	return nil
+}
+
+// fakeTime is the prophesized TimeInterface: getCurrentTime() returns the given times in
+// turn.
+type fakeTime struct{ times []int64 }
+
+func (f *fakeTime) CurrentTime() int64 {
+	v := f.times[0]
+	if len(f.times) > 1 {
+		f.times = f.times[1:]
+	}
+	return v
+}
+
+// threeCheckpoints is the test data many methods use.
+func threeCheckpoints() []*checkpoint.Checkpoint {
+	return []*checkpoint.Checkpoint{
+		{ID: "hash1", Label: "One", Timestamp: 1701539510},
+		{ID: "hash2", Label: "Two", Timestamp: 1701539520, Parent: "hash1"},
+		{ID: "hash3", Label: "Three", Timestamp: 1701539530, Parent: "hash2"},
+	}
+}
+
+func newHistory(t *testing.T, s checkpoint.State, tm checkpoint.Time) *checkpoint.LinearHistory {
+	t.Helper()
+	h, err := checkpoint.NewLinearHistory(context.Background(), s, tm)
+	assert.NoError(t, err)
+	return h
+}
 
 // LinearHistoryTest_testAdd ports:
 //
@@ -52,7 +112,34 @@ import (
 //	  }
 //	}
 func LinearHistoryTest_testAdd(t *testing.T) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	checkpoints := newHistory(t, &fakeState{}, &fakeTime{times: []int64{1701539520, 1701539994}})
+	assert.Equal(t, 0, checkpoints.Len())
+	assert.True(t, checkpoints.Active() == nil)
+
+	cp, err := checkpoints.Add(ctx, "hash1", "Label")
+	assert.NoError(t, err)
+	assert.Same(t, "hash1", cp.ID)
+	assert.Same(t, "Label", cp.Label)
+	assert.Same(t, "", cp.Parent)
+	assert.Same(t, int64(1701539520), cp.Timestamp)
+	assert.Equal(t, 1, checkpoints.Len())
+	assert.Same(t, "hash1", checkpoints.Active().ID)
+
+	// Test that on the second call to add the ancestor is set correctly.
+	cp2, err := checkpoints.Add(ctx, "hash2", render.NewFormattableMarkup("Another label", nil).String())
+	assert.NoError(t, err)
+	assert.Same(t, "hash2", cp2.ID)
+	assert.Same(t, "Another label", cp2.Label)
+	assert.Same(t, cp.ID, cp2.Parent)
+	assert.Same(t, int64(1701539994), cp2.Timestamp)
+	assert.Equal(t, 2, checkpoints.Len())
+	assert.Same(t, "hash2", checkpoints.Active().ID)
+
+	// Test that the checkpoints object can be iterated over.
+	for i, v := range checkpoints.All() {
+		assert.Same(t, fmt.Sprintf("hash%d", i+1), v.ID)
+	}
 }
 
 // LinearHistoryTest_testAddException ports:
@@ -72,7 +159,14 @@ func LinearHistoryTest_testAdd(t *testing.T) {
 //	  $checkpoints->add('hash1', 'Label');
 //	}
 func LinearHistoryTest_testAddException(t *testing.T) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	checkpoints := newHistory(t, &fakeState{}, &fakeTime{times: []int64{1701539520, 1701539994}})
+	_, err := checkpoints.Add(ctx, "hash1", "Label")
+	assert.NoError(t, err)
+	// Add another checkpoint with the same ID and an exception should be triggered.
+	_, err = checkpoints.Add(ctx, "hash1", "Label")
+	assert.ErrorIs(t, err, checkpoint.ErrCheckpointExists)
+	assert.ErrorContains(t, err, `Cannot create a checkpoint with the ID "hash1" as it already exists`)
 }
 
 // LinearHistoryTest_testDeleteAll ports:
@@ -95,7 +189,14 @@ func LinearHistoryTest_testAddException(t *testing.T) {
 //	  $this->assertNull($checkpoints->getActiveCheckpoint());
 //	}
 func LinearHistoryTest_testDeleteAll(t *testing.T) {
-	testkit.TODO(t)
+	st := &fakeState{value: threeCheckpoints()}
+	checkpoints := newHistory(t, st, &fakeTime{})
+	assert.Equal(t, 3, checkpoints.Len())
+	assert.Same(t, "hash3", checkpoints.Active().ID)
+	assert.NoError(t, checkpoints.DeleteAll(context.Background()))
+	assert.Equal(t, 0, checkpoints.Len())
+	assert.True(t, checkpoints.Active() == nil)
+	assert.Equal(t, 1, st.deletes, "state delete() called")
 }
 
 // LinearHistoryTest_testDelete ports:
@@ -130,7 +231,32 @@ func LinearHistoryTest_testDeleteAll(t *testing.T) {
 //	  $this->assertNull($state->get(self::CHECKPOINT_KEY));
 //	}
 func LinearHistoryTest_testDelete(t *testing.T) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	// Create a real State object so that we can manipulate it.
+	st := state.New(kv.NewMemoryFactory(), cache.NewNullBackend(""), &lock.Null{})
+	assert.NoError(t, st.Set(ctx, checkpointKey, threeCheckpoints()))
+	checkpoints := newHistory(t, st, &fakeTime{})
+	assert.Equal(t, 3, checkpoints.Len())
+	assert.Same(t, "hash3", checkpoints.Active().ID)
+
+	assert.NoError(t, checkpoints.Delete(ctx, "hash2"))
+	assert.Equal(t, 1, checkpoints.Len())
+	assert.Same(t, "hash3", checkpoints.Active().ID)
+	// We can call getParents without an exception.
+	parents, err := checkpoints.Parents("hash3")
+	assert.NoError(t, err)
+	for _, p := range parents {
+		t.Errorf("Checkpoint should not have a parent %s", p.ID)
+	}
+	assert.Same(t, "", checkpoints.Active().Parent)
+
+	// Now if we delete also the third one, the active one will be null.
+	assert.NoError(t, checkpoints.Delete(ctx, "hash3"))
+	assert.Equal(t, 0, checkpoints.Len())
+	assert.True(t, checkpoints.Active() == nil)
+	v, err := st.Get(ctx, checkpointKey, nil)
+	assert.NoError(t, err)
+	assert.Nil(t, v)
 }
 
 // LinearHistoryTest_testDeleteException ports:
@@ -147,7 +273,10 @@ func LinearHistoryTest_testDelete(t *testing.T) {
 //	  $checkpoints->delete('foo');
 //	}
 func LinearHistoryTest_testDeleteException(t *testing.T) {
-	testkit.TODO(t)
+	checkpoints := newHistory(t, &fakeState{}, &fakeTime{})
+	err := checkpoints.Delete(context.Background(), "foo")
+	assert.ErrorIs(t, err, checkpoint.ErrUnknownCheckpoint)
+	assert.ErrorContains(t, err, `Cannot delete a checkpoint with the ID "foo" as it does not exist`)
 }
 
 // LinearHistoryTest_testGetParents ports:
@@ -168,7 +297,18 @@ func LinearHistoryTest_testDeleteException(t *testing.T) {
 //	  $this->assertSame([], iterator_to_array($checkpoints->getParents('hash1')));
 //	}
 func LinearHistoryTest_testGetParents(t *testing.T) {
-	testkit.TODO(t)
+	data := threeCheckpoints()
+	checkpoints := newHistory(t, &fakeState{value: data}, &fakeTime{})
+	parents, err := checkpoints.Parents("hash3")
+	assert.NoError(t, err)
+	assert.Equal(t, []*checkpoint.Checkpoint{data[1], data[0]}, parents)
+	assert.True(t, parents[0] == data[1] && parents[1] == data[0], "assertSame: the same objects")
+	parents, err = checkpoints.Parents("hash2")
+	assert.NoError(t, err)
+	assert.Equal(t, []*checkpoint.Checkpoint{data[0]}, parents)
+	parents, err = checkpoints.Parents("hash1")
+	assert.NoError(t, err)
+	assert.Equal(t, 0, len(parents))
 }
 
 // LinearHistoryTest_testGetParentsException ports:
@@ -188,5 +328,8 @@ func LinearHistoryTest_testGetParents(t *testing.T) {
 //	  iterator_to_array($checkpoints->getParents('hash3'));
 //	}
 func LinearHistoryTest_testGetParentsException(t *testing.T) {
-	testkit.TODO(t)
+	checkpoints := newHistory(t, &fakeState{value: threeCheckpoints()[:2]}, &fakeTime{})
+	_, err := checkpoints.Parents("hash3")
+	assert.ErrorIs(t, err, checkpoint.ErrUnknownCheckpoint)
+	assert.ErrorContains(t, err, `The checkpoint "hash3" does not exist`)
 }
