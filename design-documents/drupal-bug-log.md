@@ -2,7 +2,7 @@
 
 This log lists defects found in Drupal 11.4.14 and its PHP stack while porting Gopal and comparing it against the reference site (PHP 8.4.28, PostgreSQL 16.16). Each entry gives enough detail for an upstream bug report: where the problem is, a reproduction and what Gopal does instead. New findings are added as they turn up.
 
-Failing tests for every entry are in `drupal-bug-tests/` (see its README).
+Failing tests for every entry are in `drupal-bug-tests/` (see its README). Each entry also has numbered manual reproduction steps, with a standalone script in `drupal-bug-tests/manual/` and its output with and without the bug. Every script was run on the reference site; outputs "without the bug" are what Drupal's code intends, and where a script could show it (bugs 6 and 8), they come from a run with the bug avoided.
 
 Status values: **confirmed** (reproduced on the reference site), **suspected** (seen in the source, not yet reproduced), **reported** (an upstream issue exists; add its link).
 
@@ -41,6 +41,23 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
   ```
 
   A real exclusion constraint does the same, for example `CREATE TABLE t (r int4range, EXCLUDE USING gist (r WITH &&))` with two overlapping rows inserted (this needs the `btree_gist` extension, or a range type as here).
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug1-exclusion-violation.php`):
+  1. Use a Drupal 11.4.14 site using PostgreSQL (the pgsql driver), with Drush.
+  2. Copy the script into the site, for example to `/tmp/bug1-exclusion-violation.php`.
+  3. Run `drush php:script /tmp/bug1-exclusion-violation.php` from the site's web root. The script creates and drops its own `bug_repro_*` tables.
+  4. Without the bug, the output would be:
+
+     ```
+     Control (23505): Drupal\Core\Database\IntegrityConstraintViolationException
+     Bug (23P01): Drupal\Core\Database\IntegrityConstraintViolationException: SQLSTATE[23P01]: Exclusion violation: …
+     ```
+
+     On Drupal 11.4.14 / PHP 8.4.28 / PostgreSQL 16.16 it is:
+
+     ```
+     Control (23505): Drupal\Core\Database\IntegrityConstraintViolationException
+     Bug (23P01): TypeError: Exception::__construct(): Argument #2 ($code) must be of type int, string given
+     ```
 - **Suggested fix:** pass `(int) $exception->getCode()` or `0`, and keep the SQLSTATE elsewhere. Alternatively, give `IntegrityConstraintViolationException` a string SQLSTATE property.
 - **Tests:** `drupal-bug-tests/core/tests/Drupal/Tests/Core/Database/ExceptionHandlerSqlStateTest.php` (unit) and `drupal-bug-tests/core/modules/pgsql/tests/src/Kernel/pgsql/ExclusionConstraintViolationTest.php` (kernel; a real `EXCLUDE USING gist` on `int4range`). Both fail with the TypeError.
 - **Gopal:** raises `ErrIntegrityConstraintViolation` with the SQLSTATE in `DatabaseError.Code`.
@@ -64,6 +81,33 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
   // string(17) " for sequence seq"
   ```
 
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug2-last-insert-id-message.php`):
+  1. Use PHP 8 on the command line (no Drupal site needed).
+  2. Copy the script into the site, for example to `/tmp/bug2-last-insert-id-message.php`.
+  3. Run `php /tmp/bug2-last-insert-id-message.php`. It touches no database.
+  4. Without the bug, the output would be:
+
+     ```
+     name NULL
+       as written: 'Could not determine last insert id'
+       intended:   'Could not determine last insert id'
+     name 'node_nid_seq'
+       as written: 'Could not determine last insert id for sequence node_nid_seq'
+       intended:   'Could not determine last insert id for sequence node_nid_seq'
+     ```
+
+     On Drupal 11.4.14 / PHP 8.4.28 / PostgreSQL 16.16 it is:
+
+     ```
+     name NULL
+       as written: ' for sequence '
+       intended:   'Could not determine last insert id'
+     name 'node_nid_seq'
+       as written: ' for sequence node_nid_seq'
+       intended:   'Could not determine last insert id for sequence node_nid_seq'
+     ```
+
+  The script evaluates the expression from `lastInsertId()` ("as written") next to the parenthesised one. To see it in Drupal itself, the unit test below makes `lastInsertId()` fail through a PDO mock.
 - **Suggested fix:** `"Could not determine last insert id" . ($name === NULL ? '' : " for sequence $name")`.
 - **Test:** `drupal-bug-tests/core/tests/Drupal/Tests/Core/Database/ConnectionLastInsertIdTest.php` (unit).
 - **Gopal:** not ported yet. The intended message will be used.
@@ -80,6 +124,27 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
   // SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near ":"  LINE 2: , :x AS b
   ```
 
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug3-comment-cr.php`):
+  1. Use a Drupal 11.4.14 site using PostgreSQL (the pgsql driver), with Drush.
+  2. Copy the script into the site, for example to `/tmp/bug3-comment-cr.php`.
+  3. Run `drush php:script /tmp/bug3-comment-cr.php` from the site's web root. The script creates and drops its own `bug_repro_*` tables.
+  4. Without the bug, the output would be:
+
+     ```
+     LF (control): {"a":"p","b":"p"}
+     CRLF (control): {"a":"p","b":"p"}
+     CR (bug): {"a":"p","b":"p"}
+     ```
+
+     On Drupal 11.4.14 / PHP 8.4.28 / PostgreSQL 16.16 it is:
+
+     ```
+     LF (control): {"a":"p","b":"p"}
+     CRLF (control): {"a":"p","b":"p"}
+     CR (bug): PDOException: SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near ":" LINE 2: , :x AS b           ^
+     ```
+
+  The script uses Drupal's PDO connection only because it has emulated prepares on; any `new PDO('pgsql:…')` with `PDO::ATTR_EMULATE_PREPARES => TRUE` shows the same.
 - **Test:** `drupal-bug-tests/php-src/ext/pdo_pgsql/tests/emulated_prepares_comment_cr.phpt`. Its `\n` and `\r\n` cases pass; the `\r` case fails.
 - **Gopal:** matches PHP, so results stay identical to Drupal (`core/db/dialect/pgsql/pdo.go`).
 
@@ -109,6 +174,23 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
 
   Outside a transaction, the earlier statements of the change have already run: the column has lost its default and its check constraints, and its type has been altered. The table is left half-changed.
 - **Reproduce:** create a table with `'id' => ['type' => 'int', 'not null' => TRUE]`, then call `$schema->changeField('t', 'id', 'new_id', ['type' => 'serial', 'not null' => TRUE])`. The same call with `'id'` as the new name works.
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug4-change-field-serial-rename.php`):
+  1. Use a Drupal 11.4.14 site using PostgreSQL (the pgsql driver), with Drush.
+  2. Copy the script into the site, for example to `/tmp/bug4-change-field-serial-rename.php`.
+  3. Run `drush php:script /tmp/bug4-change-field-serial-rename.php` from the site's web root. The script creates and drops its own `bug_repro_*` tables.
+  4. Without the bug, the output would be:
+
+     ```
+     Control (no rename): OK
+     Bug case (rename): OK
+     ```
+
+     On Drupal 11.4.14 / PHP 8.4.28 / PostgreSQL 16.16 it is:
+
+     ```
+     Control (no rename): OK
+     Bug case (rename): Drupal\Core\Database\DatabaseExceptionWrapper: SQLSTATE[42703]: Undefined column: 7 ERROR:  column "new_id" of relation "bug_repro_4" does not exist: CREATE SEQUENCE bug_repro_4_new_id_seq OWNED BY "bug_repro_4"."new_id"; Array ( )
+     ```
 - **Suggested fix:** use `OWNED BY {table}.[field]`. The later `RENAME` carries the ownership. Alternatively, move the serial block after the rename and use `[field_new]` throughout, including in `setval()` and `SET DEFAULT`.
 - **Test:** `drupal-bug-tests/core/modules/pgsql/tests/src/Kernel/pgsql/ChangeFieldToSerialWithRenameTest.php` (kernel). The rename case fails; the no-rename control passes.
 - **Gopal:** the pgsql Schema port reproduces this for now. It will follow the upstream fix, or the suggested fix if the project decides to diverge.
@@ -127,6 +209,23 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
 
 - **Problem:** PostgreSQL's `text` takes no length. `ALTER … TYPE text(100) USING "t"::text(100)` fails with `SQLSTATE[42601]: … type modifier is not allowed for type "text"`. `createFieldSql()` applies the length only to `varchar` and `character`, so `createTable()` and `addField()` accept the same spec. Only `changeField()` fails, for example when a `varchar` field with a length is converted to `text` without dropping `length` from the spec. MySQL ignores a length on `text`, so specs written against MySQL can include one.
 - **Reproduce:** create a table with `'t' => ['type' => 'varchar', 'length' => 50]`, then call `$schema->changeField('t_table', 't', 't', ['type' => 'text', 'length' => 100])`.
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug5-change-field-text-length.php`):
+  1. Use a Drupal 11.4.14 site using PostgreSQL (the pgsql driver), with Drush.
+  2. Copy the script into the site, for example to `/tmp/bug5-change-field-text-length.php`.
+  3. Run `drush php:script /tmp/bug5-change-field-text-length.php` from the site's web root. The script creates and drops its own `bug_repro_*` tables.
+  4. Without the bug, the output would be:
+
+     ```
+     Control (addField with the same spec): OK
+     Bug case (changeField): OK
+     ```
+
+     On Drupal 11.4.14 / PHP 8.4.28 / PostgreSQL 16.16 it is:
+
+     ```
+     Control (addField with the same spec): OK
+     Bug case (changeField): Drupal\Core\Database\DatabaseExceptionWrapper: SQLSTATE[42601]: Syntax error: 7 ERROR:  type modifier is not allowed for type "text" LINE 1: … ALTER TABLE "bug_repro_5" ALTER "t" TYPE text(100) USING "t"::text(100); Array ( )
+     ```
 - **Suggested fix:** remove `'text'` from the list, matching `createFieldSql()`.
 - **Test:** `drupal-bug-tests/core/modules/pgsql/tests/src/Kernel/pgsql/ChangeFieldTextWithLengthTest.php` (kernel). The `changeField` case fails; the `createTable`/`addField` control passes.
 - **Gopal:** the pgsql Schema port reproduces this for now (pinned in `core/db/dialect/pgsql/testdata/schema_php.json`).
@@ -160,6 +259,25 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
   ```
 
   The same values inserted by two single-row queries work, since each `setval()` then sees the earlier row in `MAX()`.
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug6-multi-row-serial.php`):
+  1. Use a Drupal 11.4.14 site using PostgreSQL (the pgsql driver), with Drush.
+  2. Copy the script into the site, for example to `/tmp/bug6-multi-row-serial.php`.
+  3. Run `drush php:script /tmp/bug6-multi-row-serial.php` from the site's web root. The script creates and drops its own `bug_repro_*` tables.
+  4. Without the bug, the output would be:
+
+     ```
+     Control (two queries): next id is 101
+     Bug case (one query): next id is 101
+     Bug case (10, 9): OK
+     ```
+
+     (This is what the script prints with each multi-row insert's rows in ascending id order, which the current code already handles.) On Drupal 11.4.14 / PHP 8.4.28 / PostgreSQL 16.16 it is:
+
+     ```
+     Control (two queries): next id is 101
+     Bug case (one query): next id is 51
+     Bug case (10, 9): Drupal\Core\Database\IntegrityConstraintViolationException: SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value violates unique constraint "bug_repro_6____pkey"
+     ```
 - **Suggested fix:** compute the largest explicit value over all rows and call `setval()` once, or call it once after the statement with `GREATEST(MAX(field), :largest)`.
 - **Test:** `drupal-bug-tests/core/modules/pgsql/tests/src/Kernel/pgsql/InsertMultipleSerialValuesTest.php` (kernel). The multi-row cases fail (`Failed asserting that 51 is greater than 100.`, and the duplicate key above); the separate-inserts control passes.
 - **Gopal:** the pgsql Insert port reproduces this for now (pinned in `go-implentation/core/db/kernel/testdata/write_php.json`, scenario `serials`).
@@ -179,6 +297,23 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
 
 - **Problem:** the comment matches `Insert::preExecute()`, which returns FALSE when fields are named but no values were added. `Upsert` returns TRUE in exactly that case, because `$this->insertFields` is non-empty. The driver then builds `INSERT INTO … ("job") VALUES () ON CONFLICT …`, a syntax error on PostgreSQL. MySQL and SQLite also reject an empty `VALUES` list when columns are named. Values added conditionally, as the comment describes, thus fail when none get added.
 - **Reproduce:** `$connection->upsert('test_people')->key('job')->fields(['job'])->execute();` fails with `SQLSTATE[42601]: Syntax error … syntax error at or near ")"`. The same `insert()` returns NULL.
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug7-upsert-without-values.php`):
+  1. Use a Drupal 11.4.14 site with Drush (any database driver; seen on PostgreSQL).
+  2. Copy the script into the site, for example to `/tmp/bug7-upsert-without-values.php`.
+  3. Run `drush php:script /tmp/bug7-upsert-without-values.php` from the site's web root. The script creates and drops its own `bug_repro_*` tables.
+  4. Without the bug, the output would be:
+
+     ```
+     Control (insert): returned NULL
+     Bug case (upsert): returned NULL
+     ```
+
+     On Drupal 11.4.14 / PHP 8.4.28 / PostgreSQL 16.16 it is:
+
+     ```
+     Control (insert): returned NULL
+     Bug case (upsert): Drupal\Core\Database\DatabaseExceptionWrapper: SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near ")"
+     ```
 - **Suggested fix:** use `Insert`'s test: return FALSE when `!isset($this->insertValues[0]) && count($this->insertFields) > 0`.
 - **Test:** `drupal-bug-tests/core/tests/Drupal/KernelTests/Core/Database/UpsertFieldsWithoutValuesTest.php` (kernel, any driver). The upsert case fails; the insert control passes.
 - **Gopal:** reproduced for now (pinned in `write_php.json`, scenario `upsert`).
@@ -203,6 +338,35 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
   pgsql's `Insert`, `Update` and `Upsert` bind their values with `bindParam()` and call `$stmt->execute(NULL)`. The generic `Delete` and `Truncate` call `$stmt->execute($values)`. None of them goes through `query()`.
 - **Problem:** in Insert, Update, Upsert, Merge and Delete, FALSE (as a value or as a condition value) reaches PostgreSQL as `''`. For an integer column the query fails: `SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type bigint: ""`. TRUE is sent as `'1'` and works. A select with the same condition succeeds, because Select runs through `query()`. So `->condition('status', FALSE)` works in a select and fails in an update or delete on the same table.
 - **Reproduce:** `$connection->update('test')->fields(['age' => FALSE])->condition('name', 'John')->execute();`, or `$connection->delete('test')->condition('age', FALSE)->execute();`.
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug8-write-query-false.php`):
+  1. Use a Drupal 11.4.14 site using PostgreSQL (the pgsql driver), with Drush.
+  2. Copy the script into the site, for example to `/tmp/bug8-write-query-false.php`.
+  3. Run `drush php:script /tmp/bug8-write-query-false.php` from the site's web root. The script creates and drops its own `bug_repro_*` tables.
+  4. Without the bug, the output would be:
+
+     ```
+     Control: select with condition FALSE: returned '0'
+     Control: query() with FALSE argument: returned '0'
+     Bug: insert with value FALSE: returned NULL
+     Bug: update with value FALSE: returned 1
+     Bug: update with condition FALSE: returned 2
+     Bug: delete with condition FALSE: returned 0
+     Bug: upsert with value FALSE: returned 1
+     Bug: merge with value FALSE: returned 1
+     ```
+
+     (This is the script's output with each FALSE replaced by `0`, which is what `query()`'s cast would send.) On Drupal 11.4.14 / PHP 8.4.28 / PostgreSQL 16.16 it is:
+
+     ```
+     Control: select with condition FALSE: returned '0'
+     Control: query() with FALSE argument: returned '0'
+     Bug: insert with value FALSE: Drupal\Core\Database\DatabaseExceptionWrapper: SQLSTATE[22P02]: Invalid text representation: 7 ERROR:  invalid input syntax for type integer: ""
+     Bug: update with value FALSE: (the same error)
+     Bug: update with condition FALSE: (the same error)
+     Bug: delete with condition FALSE: (the same error)
+     Bug: upsert with value FALSE: (the same error)
+     Bug: merge with value FALSE: (the same error)
+     ```
 - **Suggested fix:** apply the same cast to the values the write queries bind, for example in a shared helper used by `Insert`, `Update` and `Upsert`, and by `Delete` through `query()` or the same helper.
 - **Test:** `drupal-bug-tests/core/modules/pgsql/tests/src/Kernel/pgsql/WriteQueryBooleanValuesTest.php` (kernel). The insert, update, update-condition, delete and upsert cases fail; the select control passes.
 - **Gopal:** reproduced for now (pinned in `write_php.json`, scenarios `insert_values`, `update`, `upsert`, `merge`, `delete_truncate`).

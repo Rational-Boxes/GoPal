@@ -7,8 +7,185 @@ package kernel_test
 import (
 	"testing"
 
+	"context"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db/dialect/pgsql"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// TransactionTest's state: $postTransactionCallbackAction, and executeDDLStatement()'s
+// static $count (per test, as each runs in its own PHP process).
+var (
+	postTransactionCallbackAction any
+	ddlCount                      int
+)
+
+// noErr panics on err, as an uncaught PHP exception would fail the test.
+func noErr(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func stackDepth() int { return connection.TransactionManager(ctx).StackDepth() }
+
+// startTransaction is $this->connection->startTransaction($name).
+func startTransaction(name string) *db.Transaction {
+	_, tx, err := connection.StartTransaction(ctx, name)
+	noErr(err)
+	return tx
+}
+
+// createRootTransaction ports TransactionTest::createRootTransaction().
+func createRootTransaction(t *testing.T, name string, insert bool) *db.Transaction {
+	t.Helper()
+	assert.False(t, connection.InTransaction(ctx))
+	assert.Same(t, 0, stackDepth())
+	transaction := startTransaction(name)
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 1, stackDepth())
+	if insert {
+		insertRow("David")
+		assertRowPresent(t, "David")
+	}
+	return transaction
+}
+
+// createFirstSavepointTransaction ports TransactionTest::createFirstSavepointTransaction().
+func createFirstSavepointTransaction(t *testing.T, name string, insert bool) *db.Transaction {
+	t.Helper()
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 1, stackDepth())
+	savepoint := startTransaction(name)
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 2, stackDepth())
+	if insert {
+		insertRow("Roger")
+		assertRowPresent(t, "Roger")
+	}
+	return savepoint
+}
+
+// transactionOuterLayer ports TransactionTest::transactionOuterLayer(); its $txn ends
+// with the function.
+func transactionOuterLayer(t *testing.T, suffix string) {
+	t.Helper()
+	txn := startTransaction("")
+	defer txn.Close() //nolint:errcheck // the handle going out of scope
+	must(connection.Insert("test", nil).Fields(arr("name", "David"+suffix, "age", "24"), nil).Execute(ctx))
+	assert.True(t, connection.InTransaction(ctx), "In transaction before calling nested transaction.")
+	transactionInnerLayer(t, suffix)
+	assert.True(t, connection.InTransaction(ctx), "In transaction after calling nested transaction.")
+	noErr(txn.CommitOrRelease())
+}
+
+// transactionInnerLayer ports TransactionTest::transactionInnerLayer().
+func transactionInnerLayer(t *testing.T, suffix string) {
+	t.Helper()
+	depth := stackDepth()
+	txn := startTransaction("")
+	defer txn.Close() //nolint:errcheck // the handle going out of scope
+	depth2 := stackDepth()
+	assert.Same(t, depth+1, depth2, "Transaction depth has increased with new transaction.")
+	must(connection.Insert("test", nil).Fields(arr("name", "Daniel"+suffix, "age", "19"), nil).Execute(ctx))
+	assert.True(t, connection.InTransaction(ctx), "In transaction inside nested transaction.")
+	noErr(txn.CommitOrRelease())
+}
+
+// insertRow ports TransactionTest::insertRow().
+func insertRow(name string) {
+	must(connection.Insert("test", nil).Fields(arr("name", name), nil).Execute(ctx))
+}
+
+// executeDDLStatement ports TransactionTest::executeDDLStatement().
+func executeDDLStatement() {
+	ddlCount++
+	table := arr(
+		"fields", arr("id", arr("type", "serial", "unsigned", true, "not null", true)),
+		"primary key", list("id"),
+	)
+	noErr(connection.Schema().CreateTable(ctx, "database_test_"+strconv.Itoa(ddlCount), table))
+}
+
+// cleanUp ports TransactionTest::cleanUp().
+func cleanUp(t *testing.T) {
+	t.Helper()
+	must(connection.Truncate("test", nil).Execute(ctx))
+	postTransactionCallbackAction = nil
+	assert.Same(t, 0, stackDepth())
+}
+
+func rowPresent(name string) bool {
+	st := must(connection.Query(ctx, "SELECT 1 FROM {test} WHERE [name] = :name", arr(":name", name), nil))
+	v, _, err := st.FetchField(0)
+	return phparray.ToBool(must(v, err))
+}
+
+// assertRowPresent ports TransactionTest::assertRowPresent().
+func assertRowPresent(t *testing.T, name string) {
+	t.Helper()
+	assert.True(t, rowPresent(name), "Row '", name, "' should be present, but it actually does not exist.")
+}
+
+// assertRowAbsent ports TransactionTest::assertRowAbsent().
+func assertRowAbsent(t *testing.T, name string) {
+	t.Helper()
+	assert.False(t, rowPresent(name), "Row '", name, "' should be absent, but it actually exists.")
+}
+
+// rootTransactionCallback ports TransactionTest::rootTransactionCallback().
+func rootTransactionCallback(_ context.Context, success bool) {
+	action := "rtcRollback"
+	if success {
+		action = "rtcCommit"
+	}
+	postTransactionCallbackAction = action
+	insertRow(action)
+}
+
+// expectException is expectException($class) with expectExceptionMessageMatches($re).
+func expectException(t *testing.T, err, class error, re string) {
+	t.Helper()
+	if assert.ErrorIs(t, err, class) {
+		assert.True(t, regexp.MustCompile(re).MatchString(err.Error()), "message ", err.Error(), " does not match ", re)
+	}
+}
+
+// ddlCommitWarning is the warning a commit gives after DDL ended a transaction on a
+// database without transactional DDL.
+const ddlCommitWarning = "Transaction::commitOrRelease() was not processed because a prior execution of a DDL statement already committed the transaction."
+
+// commitAfterDDL is the tests' commit after a DDL statement: plain with transactional DDL,
+// otherwise expecting ddlCommitWarning (PHP turns it into an ErrorException).
+func commitAfterDDL(t *testing.T, transaction *db.Transaction) {
+	t.Helper()
+	if connection.SupportsTransactionalDDL() {
+		noErr(transaction.CommitOrRelease())
+		return
+	}
+	expectWarning(t, ddlCommitWarning, transaction.CommitOrRelease)
+}
+
+// expectWarning runs fn with the manager's warnings captured, as set_error_handler() does,
+// and checks the warning given.
+func expectWarning(t *testing.T, want string, fn func() error) {
+	t.Helper()
+	m := connection.TransactionManager(ctx)
+	saved := m.Warn
+	var got []string
+	m.Warn = func(msg string) { got = append(got, msg) }
+	defer func() { m.Warn = saved }()
+	noErr(fn())
+	if assert.True(t, len(got) > 0, "no warning") {
+		assert.Same(t, want, got[0])
+	}
+}
 
 // TransactionTest_setUp ports:
 //
@@ -19,7 +196,13 @@ import (
 //	  $this->connection->transactionManager()->triggerWarningWhenUnpilingOnVoidTransaction = TRUE;
 //	}
 func TransactionTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	DatabaseTestBase_setUp(t)
+	m := connection.TransactionManager(ctx)
+	m.TriggerWarningWhenUnpilingOnVoidTransaction = true
+	// Drupal's phpunit.xml.dist sets failOnWarning.
+	m.Warn = func(msg string) { t.Errorf("warning: %s", msg) }
+	postTransactionCallbackAction = nil
+	ddlCount = 0
 }
 
 // TransactionTest_testRollbackRoot ports:
@@ -35,7 +218,11 @@ func TransactionTest_setUp(t *testing.T) {
 //	  $this->assertSame(0, $this->connection->transactionManager()->stackDepth());
 //	}
 func TransactionTest_testRollbackRoot(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", true)
+	noErr(transaction.Rollback())
+	assertRowAbsent(t, "David")
+	assert.False(t, connection.InTransaction(ctx))
+	assert.Same(t, 0, stackDepth())
 }
 
 // TransactionTest_testRollbackRootAfterSavepointRollback ports:
@@ -60,7 +247,18 @@ func TransactionTest_testRollbackRoot(t *testing.T) {
 //	  $this->assertSame(0, $this->connection->transactionManager()->stackDepth());
 //	}
 func TransactionTest_testRollbackRootAfterSavepointRollback(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", true)
+	savepoint := createFirstSavepointTransaction(t, "", true)
+	noErr(savepoint.Rollback())
+	assertRowPresent(t, "David")
+	assertRowAbsent(t, "Roger")
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 1, stackDepth())
+	noErr(transaction.Rollback())
+	assertRowAbsent(t, "David")
+	assertRowAbsent(t, "Roger")
+	assert.False(t, connection.InTransaction(ctx))
+	assert.Same(t, 0, stackDepth())
 }
 
 // TransactionTest_testRollbackRootWithActiveSavepoint ports:
@@ -76,7 +274,9 @@ func TransactionTest_testRollbackRootAfterSavepointRollback(t *testing.T) {
 //	  $transaction->rollBack();
 //	}
 func TransactionTest_testRollbackRootWithActiveSavepoint(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", true)
+	createFirstSavepointTransaction(t, "", true)
+	expectException(t, transaction.Rollback(), db.ErrTransactionOutOfOrder, `^Error attempting rollback of .*\\drupal_transaction\. Active stack: .*\\drupal_transaction > .*\\savepoint_1`)
 }
 
 // TransactionTest_testRollbackSavepoint ports:
@@ -105,7 +305,20 @@ func TransactionTest_testRollbackRootWithActiveSavepoint(t *testing.T) {
 //	  $this->assertSame(0, $this->connection->transactionManager()->stackDepth());
 //	}
 func TransactionTest_testRollbackSavepoint(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", true)
+	savepoint := createFirstSavepointTransaction(t, "", true)
+	noErr(savepoint.Rollback())
+	assertRowPresent(t, "David")
+	assertRowAbsent(t, "Roger")
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 1, stackDepth())
+	insertRow("Syd")
+	noErr(transaction.CommitOrRelease())
+	assertRowPresent(t, "David")
+	assertRowAbsent(t, "Roger")
+	assertRowPresent(t, "Syd")
+	assert.False(t, connection.InTransaction(ctx))
+	assert.Same(t, 0, stackDepth())
 }
 
 // TransactionTest_testCommitAfterRollbackSameSavepoint ports:
@@ -149,7 +362,26 @@ func TransactionTest_testRollbackSavepoint(t *testing.T) {
 //	  $this->assertSame(0, $this->connection->transactionManager()->stackDepth());
 //	}
 func TransactionTest_testCommitAfterRollbackSameSavepoint(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", true)
+	savepoint := createFirstSavepointTransaction(t, "", true)
+	noErr(savepoint.Rollback())
+	assertRowPresent(t, "David")
+	assertRowAbsent(t, "Roger")
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 1, stackDepth())
+	insertRow("Syd")
+	expectException(t, savepoint.CommitOrRelease(), db.ErrTransactionOutOfOrder, `^Error attempting commit of .*\\savepoint_1\. Active stack: .*\\drupal_transaction`)
+	assertRowPresent(t, "David")
+	assertRowAbsent(t, "Roger")
+	assertRowPresent(t, "Syd")
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 1, stackDepth())
+	noErr(transaction.CommitOrRelease())
+	assertRowPresent(t, "David")
+	assertRowAbsent(t, "Roger")
+	assertRowPresent(t, "Syd")
+	assert.False(t, connection.InTransaction(ctx))
+	assert.Same(t, 0, stackDepth())
 }
 
 // TransactionTest_testRollbackAfterCommitSameSavepoint ports:
@@ -192,7 +424,26 @@ func TransactionTest_testCommitAfterRollbackSameSavepoint(t *testing.T) {
 //	  $this->assertSame(0, $this->connection->transactionManager()->stackDepth());
 //	}
 func TransactionTest_testRollbackAfterCommitSameSavepoint(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", true)
+	savepoint := createFirstSavepointTransaction(t, "", true)
+	noErr(savepoint.CommitOrRelease())
+	assertRowPresent(t, "David")
+	assertRowPresent(t, "Roger")
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 1, stackDepth())
+	insertRow("Syd")
+	expectException(t, savepoint.Rollback(), db.ErrTransactionOutOfOrder, `^Error attempting rollback of .*\\savepoint_1\. Active stack: .*\\drupal_transaction`)
+	assertRowPresent(t, "David")
+	assertRowPresent(t, "Roger")
+	assertRowPresent(t, "Syd")
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 1, stackDepth())
+	noErr(transaction.CommitOrRelease())
+	assertRowPresent(t, "David")
+	assertRowPresent(t, "Roger")
+	assertRowPresent(t, "Syd")
+	assert.False(t, connection.InTransaction(ctx))
+	assert.Same(t, 0, stackDepth())
 }
 
 // TransactionTest_testRollbackTwiceSameSavepoint ports:
@@ -229,7 +480,20 @@ func TransactionTest_testRollbackAfterCommitSameSavepoint(t *testing.T) {
 //	  $this->assertSame(1, $this->connection->transactionManager()->stackDepth());
 //	}
 func TransactionTest_testRollbackTwiceSameSavepoint(t *testing.T) {
-	testkit.TODO(t)
+	createRootTransaction(t, "", true)
+	savepoint := createFirstSavepointTransaction(t, "", true)
+	noErr(savepoint.Rollback())
+	assertRowPresent(t, "David")
+	assertRowAbsent(t, "Roger")
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 1, stackDepth())
+	insertRow("Syd")
+	expectException(t, savepoint.Rollback(), db.ErrTransactionOutOfOrder, `^Error attempting rollback of .*\\savepoint_1\. Active stack: .*\\drupal_transaction`)
+	assertRowPresent(t, "David")
+	assertRowAbsent(t, "Roger")
+	assertRowPresent(t, "Syd")
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 1, stackDepth())
 }
 
 // TransactionTest_testRollbackSavepointWithLaterSavepoint ports:
@@ -258,7 +522,16 @@ func TransactionTest_testRollbackTwiceSameSavepoint(t *testing.T) {
 //	  $savepoint1->rollBack();
 //	}
 func TransactionTest_testRollbackSavepointWithLaterSavepoint(t *testing.T) {
-	testkit.TODO(t)
+	createRootTransaction(t, "", true)
+	savepoint1 := createFirstSavepointTransaction(t, "", true)
+	startTransaction("")
+	assert.True(t, connection.InTransaction(ctx))
+	assert.Same(t, 3, stackDepth())
+	insertRow("Syd")
+	assertRowPresent(t, "David")
+	assertRowPresent(t, "Roger")
+	assertRowPresent(t, "Syd")
+	expectException(t, savepoint1.Rollback(), db.ErrTransactionOutOfOrder, `^Error attempting rollback of .*\\savepoint_1\. Active stack: .*\\drupal_transaction > .*\\savepoint_1 > .*\\savepoint_2`)
 }
 
 // TransactionTest_testCommitAfterDdl ports:
@@ -324,7 +597,31 @@ func TransactionTest_testRollbackSavepointWithLaterSavepoint(t *testing.T) {
 //	  $this->assertFalse($this->connection->inTransaction());
 //	}
 func TransactionTest_testCommitAfterDdl(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", true)
+	savepoint := createFirstSavepointTransaction(t, "", true)
+	executeDDLStatement()
+	assertRowPresent(t, "David")
+	assertRowPresent(t, "Roger")
+	if connection.SupportsTransactionalDDL() {
+		assert.True(t, connection.InTransaction(ctx))
+		assert.Same(t, 2, stackDepth())
+	} else {
+		assert.False(t, connection.InTransaction(ctx))
+	}
+	assertRowPresent(t, "David")
+	assertRowPresent(t, "Roger")
+	if connection.SupportsTransactionalDDL() {
+		noErr(savepoint.CommitOrRelease())
+		assert.True(t, connection.InTransaction(ctx))
+		assert.Same(t, 1, stackDepth())
+	} else {
+		expectWarning(t, ddlCommitWarning, savepoint.CommitOrRelease)
+		assert.False(t, connection.InTransaction(ctx))
+	}
+	commitAfterDDL(t, transaction)
+	assertRowPresent(t, "David")
+	assertRowPresent(t, "Roger")
+	assert.False(t, connection.InTransaction(ctx))
 }
 
 // TransactionTest_testCommittedTransaction ports:
@@ -340,7 +637,9 @@ func TransactionTest_testCommitAfterDdl(t *testing.T) {
 //	  $this->assertSame('19', $saved_age, 'Can retrieve DanielA row after commit.');
 //	}
 func TransactionTest_testCommittedTransaction(t *testing.T) {
-	testkit.TODO(t)
+	transactionOuterLayer(t, "A")
+	assert.Same(t, "24", fetchField(t, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "DavidA")), "Can retrieve DavidA row after commit.")
+	assert.Same(t, "19", fetchField(t, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "DanielA")), "Can retrieve DanielA row after commit.")
 }
 
 // TransactionTest_testTransactionWithDdlStatement ports:
@@ -498,7 +797,81 @@ func TransactionTest_testCommittedTransaction(t *testing.T) {
 //	  }
 //	}
 func TransactionTest_testTransactionWithDdlStatement(t *testing.T) {
-	testkit.TODO(t)
+	// Only a DDL statement in a transaction.
+	transaction := createRootTransaction(t, "", false)
+	insertRow("row")
+	executeDDLStatement()
+	commitAfterDDL(t, transaction)
+	assertRowPresent(t, "row")
+	noErr(transaction.Close())
+	cleanUp(t)
+
+	// A DDL statement before a regular one.
+	transaction = createRootTransaction(t, "", false)
+	executeDDLStatement()
+	insertRow("row")
+	commitAfterDDL(t, transaction)
+	assertRowPresent(t, "row")
+	noErr(transaction.Close())
+	cleanUp(t)
+
+	// A savepoint committed after DDL, a later savepoint committed.
+	transaction = createRootTransaction(t, "", false)
+	transaction2 := createFirstSavepointTransaction(t, "", false)
+	executeDDLStatement()
+	commitAfterDDL(t, transaction2)
+	transaction3 := startTransaction("")
+	insertRow("row")
+	noErr(transaction3.CommitOrRelease())
+	noErr(transaction.CommitOrRelease())
+	assertRowPresent(t, "row")
+	noErr(transaction.Close())
+	noErr(transaction2.Close())
+	noErr(transaction3.Close())
+	cleanUp(t)
+
+	// A savepoint committed after DDL, a later savepoint rolled back.
+	transaction = createRootTransaction(t, "", false)
+	transaction2 = createFirstSavepointTransaction(t, "", false)
+	executeDDLStatement()
+	commitAfterDDL(t, transaction2)
+	transaction3 = startTransaction("")
+	insertRow("row")
+	noErr(transaction3.Rollback())
+	if connection.SupportsTransactionalDDL() {
+		noErr(transaction.CommitOrRelease())
+	} else {
+		assert.ErrorIs(t, transaction.CommitOrRelease(), db.ErrTransactionOutOfOrder, "TransactionOutOfOrderException was expected, but did not throw.")
+	}
+	assertRowAbsent(t, "row")
+	noErr(transaction.Close())
+	noErr(transaction2.Close())
+	noErr(transaction3.Close())
+	cleanUp(t)
+
+	if connection.SupportsTransactionalDDL() {
+		// Rollback after DDL.
+		transaction = createRootTransaction(t, "", false)
+		insertRow("row")
+		executeDDLStatement()
+		noErr(transaction.Rollback())
+		assertRowAbsent(t, "row")
+		cleanUp(t)
+
+		// A savepoint after DDL, then a root rollback.
+		previous := transaction
+		transaction = createRootTransaction(t, "", false)
+		noErr(previous.Close()) // the assignment destructs the old handle
+		transaction2 = createFirstSavepointTransaction(t, "", false)
+		executeDDLStatement()
+		noErr(transaction2.CommitOrRelease())
+		transaction3 = startTransaction("")
+		insertRow("row")
+		noErr(transaction3.CommitOrRelease())
+		assertRowPresent(t, "row")
+		noErr(transaction.Rollback())
+		assertRowAbsent(t, "row")
+	}
 }
 
 // TransactionTest_testRollbackAfterDdlStatementForNonTransactionalDdlDatabase ports:
@@ -551,7 +924,10 @@ func TransactionTest_testTransactionWithDdlStatement(t *testing.T) {
 //	  $this->assertRowPresent('row');
 //	}
 func TransactionTest_testRollbackAfterDdlStatementForNonTransactionalDdlDatabase(t *testing.T) {
-	testkit.TODO(t)
+	if connection.SupportsTransactionalDDL() {
+		t.Skip("This test only works for database that do not support transactional DDL.")
+	}
+	t.Fatal("Gopal has no driver without transactional DDL yet")
 }
 
 // TransactionTest_testTransactionStacking ports:
@@ -589,7 +965,35 @@ func TransactionTest_testRollbackAfterDdlStatementForNonTransactionalDdlDatabase
 //	  $this->assertRowPresent('outer-after-inner-rollback');
 //	}
 func TransactionTest_testTransactionStacking(t *testing.T) {
-	testkit.TODO(t)
+	// Standard case: popped in reverse order.
+	transaction := createRootTransaction(t, "", false)
+	insertRow("outer")
+	transaction2 := createFirstSavepointTransaction(t, "", false)
+	insertRow("inner")
+	noErr(transaction2.CommitOrRelease())
+	assert.True(t, connection.InTransaction(ctx), "Still in a transaction after popping the inner transaction")
+	noErr(transaction.CommitOrRelease())
+	assert.False(t, connection.InTransaction(ctx), "Transaction closed after popping the outer transaction")
+	assertRowPresent(t, "outer")
+	assertRowPresent(t, "inner")
+
+	// Rollback the inner transaction.
+	cleanUp(t)
+	previous, previous2 := transaction, transaction2
+	transaction = createRootTransaction(t, "", false)
+	noErr(previous.Close()) // the assignments destruct the old handles
+	insertRow("outer")
+	transaction2 = createFirstSavepointTransaction(t, "", false)
+	noErr(previous2.Close())
+	insertRow("inner")
+	noErr(transaction2.Rollback())
+	assert.True(t, connection.InTransaction(ctx), "Still in a transaction after popping the outer transaction")
+	insertRow("outer-after-inner-rollback")
+	noErr(transaction.CommitOrRelease())
+	assert.False(t, connection.InTransaction(ctx), "Transaction closed after popping the inner transaction")
+	assertRowPresent(t, "outer")
+	assertRowAbsent(t, "inner")
+	assertRowPresent(t, "outer-after-inner-rollback")
 }
 
 // TransactionTest_testQueryFailureInTransaction ports:
@@ -725,7 +1129,35 @@ func TransactionTest_testTransactionStacking(t *testing.T) {
 //	  $this->assertEquals('24', $saved_age);
 //	}
 func TransactionTest_testQueryFailureInTransaction(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "test_transaction", false)
+	must(connection.Schema().DropTable(ctx, "test"))
+
+	// Each of these queries fails: the table is gone.
+	_, err := connection.Query(ctx, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "David"), nil)
+	assert.Error(t, err, "Using the query method should have failed.")
+	_, err = connection.Select("test", "", nil).AddFields("test", "name").Execute(ctx)
+	assert.Error(t, err, "Select query should have failed.")
+	_, err = connection.Insert("test", nil).Fields(arr("name", "David", "age", "24"), nil).Execute(ctx)
+	assert.Error(t, err, "Insert query should have failed.")
+	update := connection.Update("test", nil).Fields(arr("name", "Tiffany"))
+	must(update.AddCondition("id", int64(1), ""))
+	_, err = update.Execute(ctx)
+	assert.Error(t, err, "Update query should have failed.")
+	del := connection.Delete("test", nil)
+	must(del.AddCondition("id", int64(1), ""))
+	_, err = del.Execute(ctx)
+	assert.Error(t, err, "Delete query should have failed.")
+	_, err = must(connection.Merge("test", nil).Key("job", "Presenter")).Fields(arr("age", "31", "name", "Tiffany"), nil).Execute(ctx)
+	assert.Error(t, err, "Merge query should have failed.")
+	_, err = connection.Upsert("test", nil).SetKey("job").Fields(list("job", "age", "name"), nil).
+		Values(arr("job", "Presenter", "age", int64(31), "name", "Tiffany")).Execute(ctx)
+	assert.Error(t, err, "Upsert query should have failed.")
+
+	// The transaction is still usable.
+	installSchema(t, "database_test", "test")
+	must(connection.Insert("test", nil).Fields(arr("name", "David", "age", "24"), nil).Execute(ctx))
+	commitAfterDDL(t, transaction)
+	assert.Equal[any](t, "24", fetchField(t, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "David")))
 }
 
 // TransactionTest_testReleaseIntermediateSavepoint ports:
@@ -767,7 +1199,23 @@ func TransactionTest_testQueryFailureInTransaction(t *testing.T) {
 //	  $this->assertRowPresent('row');
 //	}
 func TransactionTest_testReleaseIntermediateSavepoint(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", true)
+	savepoint1 := createFirstSavepointTransaction(t, "", false)
+	savepoint2 := startTransaction("")
+	assert.Same(t, 3, stackDepth())
+	startTransaction("")
+	assert.Same(t, 4, stackDepth())
+	startTransaction("")
+	assert.Same(t, 5, stackDepth())
+	insertRow("row")
+	// Commit a savepoint transaction: it and the later ones are released.
+	noErr(savepoint2.CommitOrRelease())
+	assert.Same(t, 2, stackDepth())
+	assertRowPresent(t, "row")
+	noErr(savepoint1.CommitOrRelease())
+	noErr(transaction.CommitOrRelease())
+	assert.False(t, connection.InTransaction(ctx))
+	assertRowPresent(t, "row")
 }
 
 // TransactionTest_testCommitWithActiveSavepoint ports:
@@ -798,7 +1246,19 @@ func TransactionTest_testReleaseIntermediateSavepoint(t *testing.T) {
 //	  $savepoint2->commitOrRelease();
 //	}
 func TransactionTest_testCommitWithActiveSavepoint(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", true)
+	// Starting a savepoint transaction: depth 2.
+	createFirstSavepointTransaction(t, "", false)
+	savepoint2 := startTransaction("")
+	assert.Same(t, 3, stackDepth())
+	insertRow("row")
+	// Commit the root transaction: the stack is emptied.
+	noErr(transaction.CommitOrRelease())
+	assert.Same(t, 0, stackDepth())
+	assert.False(t, connection.InTransaction(ctx))
+	assertRowPresent(t, "row")
+	// Trying to release the inner (voided) transaction is a no-op.
+	noErr(savepoint2.CommitOrRelease())
 }
 
 // TransactionTest_testTransactionName ports:
@@ -815,7 +1275,14 @@ func TransactionTest_testCommitWithActiveSavepoint(t *testing.T) {
 //	  $this->connection->startTransaction('savepoint_1');
 //	}
 func TransactionTest_testTransactionName(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", false)
+	assert.Same(t, "drupal_transaction", transaction.Name())
+	savepoint1 := createFirstSavepointTransaction(t, "", false)
+	assert.Same(t, "savepoint_1", savepoint1.Name())
+	_, _, err := connection.StartTransaction(ctx, "savepoint_1")
+	if assert.ErrorIs(t, err, db.ErrTransactionNameNonUnique) {
+		assert.Contains(t, "savepoint_1 is already in use.", err.Error())
+	}
 }
 
 // TransactionTest_testArbitraryTransactionNames ports:
@@ -834,7 +1301,16 @@ func TransactionTest_testTransactionName(t *testing.T) {
 //	  $this->connection->startTransaction('Dipsy');
 //	}
 func TransactionTest_testArbitraryTransactionNames(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "TinkyWinky", false)
+	// Despite setting a name, the root transaction is always named
+	// 'drupal_transaction'.
+	assert.Same(t, "drupal_transaction", transaction.Name())
+	savepoint1 := createFirstSavepointTransaction(t, "Dipsy", false)
+	assert.Same(t, "Dipsy", savepoint1.Name())
+	_, _, err := connection.StartTransaction(ctx, "Dipsy")
+	if assert.ErrorIs(t, err, db.ErrTransactionNameNonUnique) {
+		assert.Contains(t, "Dipsy is already in use.", err.Error())
+	}
 }
 
 // TransactionTest_testRootTransactionEndCallbackAddedWithoutTransaction ports:
@@ -844,7 +1320,8 @@ func TransactionTest_testArbitraryTransactionNames(t *testing.T) {
 //	  $this->connection->transactionManager()->addPostTransactionCallback([$this, 'rootTransactionCallback']);
 //	}
 func TransactionTest_testRootTransactionEndCallbackAddedWithoutTransaction(t *testing.T) {
-	testkit.TODO(t)
+	err := connection.TransactionManager(ctx).AddPostTransactionCallback(rootTransactionCallback)
+	assert.ErrorIs(t, err, db.ErrNoActiveTransaction)
 }
 
 // TransactionTest_testRootTransactionEndCallbackCalledOnCommit ports:
@@ -873,7 +1350,20 @@ func TransactionTest_testRootTransactionEndCallbackAddedWithoutTransaction(t *te
 //	  $this->assertRowPresent('rtcCommit');
 //	}
 func TransactionTest_testRootTransactionEndCallbackCalledOnCommit(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", false)
+	noErr(connection.TransactionManager(ctx).AddPostTransactionCallback(rootTransactionCallback))
+	insertRow("row")
+	assert.Nil(t, postTransactionCallbackAction)
+	assertRowAbsent(t, "rtcCommit")
+	// Callbacks are only called once the transaction handle is destructed.
+	noErr(transaction.CommitOrRelease())
+	assert.Nil(t, postTransactionCallbackAction)
+	assertRowPresent(t, "row")
+	assertRowAbsent(t, "rtcCommit")
+	noErr(transaction.Close())
+	assert.Same(t, "rtcCommit", postTransactionCallbackAction)
+	assertRowPresent(t, "row")
+	assertRowPresent(t, "rtcCommit")
 }
 
 // TransactionTest_testRootTransactionEndCallbackCalledAfterRollbackAndDestruction ports:
@@ -903,7 +1393,21 @@ func TransactionTest_testRootTransactionEndCallbackCalledOnCommit(t *testing.T) 
 //	  $this->assertRowAbsent('row');
 //	}
 func TransactionTest_testRootTransactionEndCallbackCalledAfterRollbackAndDestruction(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", false)
+	noErr(connection.TransactionManager(ctx).AddPostTransactionCallback(rootTransactionCallback))
+	insertRow("row")
+	assert.Nil(t, postTransactionCallbackAction)
+	// Callbacks are only called once the transaction handle is destructed.
+	noErr(transaction.Rollback())
+	assert.Nil(t, postTransactionCallbackAction)
+	assertRowAbsent(t, "rtcCommit")
+	assertRowAbsent(t, "rtcRollback")
+	assertRowAbsent(t, "row")
+	noErr(transaction.Close())
+	assert.Same(t, "rtcRollback", postTransactionCallbackAction)
+	assertRowAbsent(t, "rtcCommit")
+	assertRowPresent(t, "rtcRollback")
+	assertRowAbsent(t, "row")
 }
 
 // TransactionTest_testRootTransactionEndCallbackCalledAfterDdlAndDestruction ports:
@@ -955,7 +1459,23 @@ func TransactionTest_testRootTransactionEndCallbackCalledAfterRollbackAndDestruc
 //	  $this->assertRowPresent('row');
 //	}
 func TransactionTest_testRootTransactionEndCallbackCalledAfterDdlAndDestruction(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", false)
+	noErr(connection.TransactionManager(ctx).AddPostTransactionCallback(rootTransactionCallback))
+	insertRow("row")
+	assert.Nil(t, postTransactionCallbackAction)
+	// Callbacks are processed only when destructing the transaction.
+	// Executing a DDL statement is not sufficient itself.
+	must(connection.Schema().DropTable(ctx, "test_people"))
+	assert.Nil(t, postTransactionCallbackAction)
+	assertRowAbsent(t, "rtcCommit")
+	assertRowAbsent(t, "rtcRollback")
+	assertRowPresent(t, "row")
+	commitAfterDDL(t, transaction)
+	noErr(transaction.Close())
+	assert.Same(t, "rtcCommit", postTransactionCallbackAction)
+	assertRowPresent(t, "rtcCommit")
+	assertRowAbsent(t, "rtcRollback")
+	assertRowPresent(t, "row")
 }
 
 // TransactionTest_testRootTransactionEndCallbackCalledAfterDdlAndRollbackForTransactionalDdlDatabase ports:
@@ -1000,7 +1520,28 @@ func TransactionTest_testRootTransactionEndCallbackCalledAfterDdlAndDestruction(
 //	  $this->assertRowAbsent('row');
 //	}
 func TransactionTest_testRootTransactionEndCallbackCalledAfterDdlAndRollbackForTransactionalDdlDatabase(t *testing.T) {
-	testkit.TODO(t)
+	if !connection.SupportsTransactionalDDL() {
+		t.Skip("This test only works for database supporting transactional DDL.")
+	}
+	transaction := createRootTransaction(t, "", false)
+	noErr(connection.TransactionManager(ctx).AddPostTransactionCallback(rootTransactionCallback))
+	insertRow("row")
+	assert.Nil(t, postTransactionCallbackAction)
+	must(connection.Schema().DropTable(ctx, "test_people"))
+	assert.Nil(t, postTransactionCallbackAction)
+	assertRowAbsent(t, "rtcCommit")
+	assertRowAbsent(t, "rtcRollback")
+	assertRowPresent(t, "row")
+	noErr(transaction.Rollback())
+	assert.Nil(t, postTransactionCallbackAction)
+	assertRowAbsent(t, "rtcCommit")
+	assertRowAbsent(t, "rtcRollback")
+	assertRowAbsent(t, "row")
+	noErr(transaction.Close())
+	assert.Same(t, "rtcRollback", postTransactionCallbackAction)
+	assertRowAbsent(t, "rtcCommit")
+	assertRowPresent(t, "rtcRollback")
+	assertRowAbsent(t, "row")
 }
 
 // TransactionTest_testRootTransactionEndCallbackFailureUponDdlAndRollbackForNonTransactionalDdlDatabase ports:
@@ -1053,7 +1594,10 @@ func TransactionTest_testRootTransactionEndCallbackCalledAfterDdlAndRollbackForT
 //	  $this->assertRowPresent('row');
 //	}
 func TransactionTest_testRootTransactionEndCallbackFailureUponDdlAndRollbackForNonTransactionalDdlDatabase(t *testing.T) {
-	testkit.TODO(t)
+	if connection.SupportsTransactionalDDL() {
+		t.Skip("This test only works for database that do not support transactional DDL.")
+	}
+	t.Fatal("Gopal has no driver without transactional DDL yet")
 }
 
 // TransactionTest_testPostTransactionsAlwaysExecutedBeforeConnectionIsDestroyed ports:
@@ -1079,7 +1623,27 @@ func TransactionTest_testRootTransactionEndCallbackFailureUponDdlAndRollbackForN
 //	  $this->assertRowPresent('rtcCommit');
 //	}
 func TransactionTest_testPostTransactionsAlwaysExecutedBeforeConnectionIsDestroyed(t *testing.T) {
-	testkit.TODO(t)
+	transaction := createRootTransaction(t, "", false)
+	noErr(connection.TransactionManager(ctx).AddPostTransactionCallback(rootTransactionCallback))
+	insertRow("row")
+	assert.Nil(t, postTransactionCallbackAction)
+	assertRowAbsent(t, "rtcCommit")
+
+	// Database::closeConnection() calls commitAll() on the connection before dropping it.
+	// In Gopal transactions belong to the context, so its manager commits them, and then
+	// the connection is closed.
+	if connection.InTransaction(ctx) {
+		noErr(connection.TransactionManager(ctx).CommitAll(ctx))
+	}
+	connection.Close()
+	noErr(transaction.Close())
+	connection = must(pgsql.Open(context.Background(), connectionInfo))
+	t.Cleanup(connection.Close)
+	ctx = connection.WithTransactionManager(context.Background())
+
+	assert.Same(t, "rtcCommit", postTransactionCallbackAction)
+	assertRowPresent(t, "row")
+	assertRowPresent(t, "rtcCommit")
 }
 
 // TransactionTest_testTransactionManagerFailureOnPendingStackItems ports:
@@ -1118,7 +1682,20 @@ func TransactionTest_testPostTransactionsAlwaysExecutedBeforeConnectionIsDestroy
 //	  Database::closeConnection('test_fail');
 //	}
 func TransactionTest_testTransactionManagerFailureOnPendingStackItems(t *testing.T) {
-	testkit.TODO(t)
+	// Database::addConnectionInfo('default', 'test_fail', …) and getConnection('test_fail').
+	testConnection := must(pgsql.Open(context.Background(), connectionInfo))
+	defer testConnection.Close()
+	manager := testConnection.TransactionManager(testConnection.WithTransactionManager(context.Background()))
+
+	// Ensure that a pending stack item causes an assertion failure on destruction. PHP also
+	// sets the connection's state to Active by reflection; Destruct() does not read it.
+	manager.AddStackItem("bar", db.StackItem{Name: "qux", Type: db.StackItemRoot})
+	err := manager.Destruct()
+	if assert.ErrorIs(t, err, db.ErrAssertion, "Expected AssertionError error not thrown") {
+		assert.True(t, strings.HasPrefix(err.Error(), `Transaction $stack was not empty. Active stack: bar\qux`), err.Error())
+	}
+	// PHP empties the stack by reflection so that the real destructor passes; a Go manager
+	// is never destructed implicitly.
 }
 
 // TransactionTest_testMockTransaction ports:
@@ -1133,7 +1710,7 @@ func TransactionTest_testTransactionManagerFailureOnPendingStackItems(t *testing
 //	  $this->assertTrue(TRUE);
 //	}
 func TransactionTest_testMockTransaction(t *testing.T) {
-	testkit.TODO(t)
+	testkit.Skip(t, "it builds PHPUnit mocks of Connection and Transaction to check the constructor; a Go Transaction is made only by StartTransaction")
 }
 
 // TransactionTest_testTransactionGadgetChain ports:
@@ -1151,5 +1728,5 @@ func TransactionTest_testMockTransaction(t *testing.T) {
 //	  unserialize($payload);
 //	}
 func TransactionTest_testTransactionGadgetChain(t *testing.T) {
-	testkit.TODO(t)
+	testkit.Skip(t, "it checks that unserialize() refuses a Transaction (a PHP object-injection gadget chain); Go has no unserialize() of Transaction values")
 }

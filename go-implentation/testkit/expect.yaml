@@ -134,7 +134,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestSelectTest: p
 github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestSerializeQueryTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestStatementTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestTaggingTest: ported_failing
-github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestTransactionTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestTransactionTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestUpdateComplexTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestUpdateLobTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestUpdateTest: passing

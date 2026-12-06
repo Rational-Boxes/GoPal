@@ -19,6 +19,8 @@ Every test fails on Drupal 11.4.14 / PHP 8.4.28. A fixed version should make it 
 | 7. Upsert with fields but no values | `core/tests/Drupal/KernelTests/Core/Database/UpsertFieldsWithoutValuesTest.php` (kernel) | `SQLSTATE[42601] … syntax error at or near ")"` (`VALUES ()`); the insert control passes |
 | 8. FALSE in pgsql write queries | `core/modules/pgsql/tests/src/Kernel/pgsql/WriteQueryBooleanValuesTest.php` (kernel, pgsql) | `SQLSTATE[22P02] … invalid input syntax for type bigint: ""` in the insert, update, update-condition, delete and upsert cases; the select control passes |
 
+Each bug also has a standalone script for checking it by hand, in `manual/` (see `manual/README.md`); the steps and the expected and actual output are in the log entry.
+
 ## Running them on the reference site
 
 The `drupal` container sets `SIMPLETEST_DB=pgsql://drupal:drupal@db:5432/drupal_test`, so kernel tests use a separate database. Copy a test into the Drupal tree, run it, then delete it:

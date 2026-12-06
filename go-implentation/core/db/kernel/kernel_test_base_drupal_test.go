@@ -8,6 +8,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db/dialect/pgsql"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/pgtest"
@@ -18,6 +19,8 @@ import (
 var (
 	connection *db.Connection
 	ctx        context.Context
+	// connectionInfo is the test site's connection info (Database::getConnectionInfo()).
+	connectionInfo *phparray.Array
 )
 
 // kernelTestPrefix is the table prefix of the test site (Drupal's is "test" and eight
@@ -48,6 +51,7 @@ func KernelTestBase_setUp(t *testing.T) {
 	t.Helper()
 	opts := pgtest.Options(t)
 	opts.Set("prefix", kernelTestPrefix)
+	connectionInfo = opts
 	conn, err := pgsql.Open(context.Background(), opts)
 	if err != nil {
 		t.Fatal(err)

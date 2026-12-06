@@ -25,6 +25,9 @@ var (
 	// ErrNoActiveTransaction is the LogicException of addPostTransactionCallback()
 	// without a transaction.
 	ErrNoActiveTransaction = errors.New("no active transaction")
+	// ErrAssertion is PHP's \AssertionError, raised by a failed assert() (tests run with
+	// zend.assertions on).
+	ErrAssertion = errors.New("assertion failed")
 )
 
 type transactionError struct {
@@ -34,7 +37,7 @@ type transactionError struct {
 
 func (e *transactionError) Error() string { return e.msg }
 func (e *transactionError) Is(target error) bool {
-	return target == e.kind || (target == ErrTransaction && e.kind != ErrNoActiveTransaction)
+	return target == e.kind || (target == ErrTransaction && e.kind != ErrNoActiveTransaction && e.kind != ErrAssertion)
 }
 
 func transactionErr(kind error, format string, args ...any) error {
@@ -273,6 +276,16 @@ func (m *TransactionManager) AddStackItem(id string, item StackItem) {
 		return
 	}
 	m.stack = append(m.stack, stackEntry{id, item})
+}
+
+// Destruct is __destruct(): assert($this->stack === []). Go managers have no destructor,
+// so code that ends a manager's life (a request) calls it; it reports a non-empty stack
+// as an ErrAssertion.
+func (m *TransactionManager) Destruct() error {
+	if len(m.stack) == 0 {
+		return nil
+	}
+	return &transactionError{kind: ErrAssertion, msg: "Transaction $stack was not empty. Active stack: " + m.DumpStackItemsAsString()}
 }
 
 func (m *TransactionManager) removeStackItem(id string) {
