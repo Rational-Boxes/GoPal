@@ -5,10 +5,25 @@
 package entity_test
 
 import (
+	"context"
+	"slices"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	coreentity "github.com/Rational-Boxes/GoPal/go-implentation/core/entity"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/entity/display"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// The test's properties.
+var displayModeTest struct {
+	entityType        string
+	entityInfo        coreentity.EntityTypeInterface
+	entityTypeManager *fakeEntityTypeManager
+	uuid              *fakeUUID
+	services          *coreentity.Services
+}
 
 // EntityDisplayModeBaseUnitTest_setUp ports:
 //
@@ -33,7 +48,14 @@ import (
 //	  \Drupal::setContainer($container);
 //	}
 func EntityDisplayModeBaseUnitTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	testkit.UnitTestCaseSetUp(t)
+	d := &displayModeTest
+	d.entityType = testkit.RandomMachineName(t, 8)
+	d.entityInfo = mustEntityType(t, phparray.Of("id", d.entityType, "provider", "entity"))
+	d.entityTypeManager = &fakeEntityTypeManager{defs: map[string]coreentity.EntityTypeInterface{}}
+	d.uuid = &fakeUUID{}
+	// adapt: the container becomes the entity's Services.
+	d.services = &coreentity.Services{EntityTypeManager: d.entityTypeManager, UUID: d.uuid}
 }
 
 // EntityDisplayModeBaseUnitTest_testCalculateDependencies ports:
@@ -59,7 +81,25 @@ func EntityDisplayModeBaseUnitTest_setUp(t *testing.T) {
 //	  $this->assertContains('test_module', $dependencies['module']);
 //	}
 func EntityDisplayModeBaseUnitTest_testCalculateDependencies(t *testing.T) {
-	testkit.TODO(t)
+	d := &displayModeTest
+	targetEntityTypeID := testkit.RandomMachineName(t, 16)
+	targetEntityType := mustEntityType(t, phparray.Of("id", targetEntityTypeID, "provider", "test_module"))
+	values := phparray.Of("targetEntityType", targetEntityTypeID)
+	d.entityTypeManager.defs[targetEntityTypeID] = targetEntityType
+	d.entityTypeManager.defs[d.entityType] = d.entityInfo
+	d.entityTypeManager.definitionCalls = 0
+	t.Cleanup(func() {
+		assert.Equal(t, 2, d.entityTypeManager.definitionCalls, "getDefinition() expects exactly(2)")
+	})
+
+	e := display.NewEntityDisplayModeBase(values, d.entityType, d.services)
+	_, err := e.CalculateDependencies(context.Background())
+	if !assert.NoError(t, err) {
+		return
+	}
+	dependencies := e.Dependencies()
+	modules, _ := dependencies.Value("module").(*phparray.Array)
+	assert.True(t, modules != nil && slices.Contains(modules.Values(), any("test_module")), "assertContains('test_module', $dependencies['module'])")
 }
 
 // EntityDisplayModeBaseUnitTest_testSetTargetType ports:
@@ -88,7 +128,14 @@ func EntityDisplayModeBaseUnitTest_testCalculateDependencies(t *testing.T) {
 //	  $this->assertEquals($target, $property->getValue($mock));
 //	}
 func EntityDisplayModeBaseUnitTest_testSetTargetType(t *testing.T) {
-	testkit.TODO(t)
+	mock := display.NewEntityDisplayModeBase(phparray.Of("something", "nothing"), "test_type", displayModeTest.services)
+	badTarget := "uninitialized"
+	target := "test_target_type"
+	// adapt: ReflectionProperty access to targetEntityType is SetProperty()/Property().
+	mock.SetProperty("targetEntityType", badTarget)
+	mock.SetTargetType(target)
+	assert.NotEqual(t, any(badTarget), mock.Property("targetEntityType"))
+	assert.Equal(t, any(target), mock.Property("targetEntityType"))
 }
 
 // EntityDisplayModeBaseUnitTest_testGetTargetType ports:
@@ -115,5 +162,10 @@ func EntityDisplayModeBaseUnitTest_testSetTargetType(t *testing.T) {
 //	  $this->assertEquals($value, $property->getValue($mock));
 //	}
 func EntityDisplayModeBaseUnitTest_testGetTargetType(t *testing.T) {
-	testkit.TODO(t)
+	mock := display.NewEntityDisplayModeBase(phparray.Of("something", "nothing"), "test_type", displayModeTest.services)
+	target := "test_target_type"
+	// adapt: ReflectionProperty access to targetEntityType is SetProperty()/Property().
+	mock.SetProperty("targetEntityType", target)
+	value := mock.TargetType()
+	assert.Equal(t, any(value), mock.Property("targetEntityType"))
 }

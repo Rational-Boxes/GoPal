@@ -5,10 +5,96 @@
 package entity_test
 
 import (
+	"context"
+	"fmt"
+	"slices"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity"
+	coreentity "github.com/Rational-Boxes/GoPal/go-implentation/core/entity"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/language"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// cest holds the test's properties.
+var cest struct {
+	entityTypeID         string
+	entityType           *entity.ConfigEntityType
+	moduleHandler        *fakeModuleHandler
+	uuidService          *fakeUUID
+	languageManager      *fakeLanguageManager
+	configFactory        *fakeConfigFactory
+	entityQuery          *fakeQuery
+	entityStorage        *entity.ConfigEntityStorage
+	cacheTagsInvalidator *fakeInvalidator
+	configManager        *fakeConfigManager
+	// container is \Drupal's container. adapt: entities keep the Services they were created
+	// with, so setUp refills one value in place, as \Drupal::setContainer() replaces the
+	// container entities from an earlier test (#[Depends]) see.
+	container *coreentity.Services
+}
+
+// getMockEntity is getMockEntity(): `new StubConfigEntity($values, 'test_entity_type')`.
+func getMockEntity(t *testing.T, values *phparray.Array) *entity.StubConfigEntity {
+	if values == nil {
+		values = phparray.New()
+	}
+	e, err := coreentity.NewEntity(classStubConfigEntity, values, "test_entity_type", cest.container)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e.(*entity.StubConfigEntity)
+}
+
+// expectNoInvalidation is invalidateTags(Argument::cetera())->shouldNotBeCalled().
+func expectNoInvalidation(t *testing.T) {
+	inv := cest.cacheTagsInvalidator
+	t.Cleanup(func() { assert.Equal(t, 0, len(inv.calls), "invalidateTags() shouldNotBeCalled()") })
+}
+
+// expectListInvalidation is invalidateTags([$this->entityTypeId . '_list'])->shouldBeCalled().
+func expectListInvalidation(t *testing.T) {
+	inv, want := cest.cacheTagsInvalidator, []string{cest.entityTypeID + "_list"}
+	t.Cleanup(func() {
+		assert.True(t, len(inv.calls) > 0, "invalidateTags() shouldBeCalled()")
+		for _, c := range inv.calls {
+			assert.Equal(t, want, c, "invalidateTags() arguments")
+		}
+	})
+}
+
+// expectHooks is invokeAll(...)->shouldBeCalled() for the hooks of an operation.
+func expectHooks(t *testing.T, e coreentity.EntityInterface, ops ...string) {
+	mh := cest.moduleHandler
+	t.Cleanup(func() {
+		for _, op := range ops {
+			assert.True(t, mh.called("test_entity_type_"+op, e), "invokeAll('test_entity_type_"+op+"') shouldBeCalled()")
+			assert.True(t, mh.called("entity_"+op, e, "test_entity_type"), "invokeAll('entity_"+op+"') shouldBeCalled()")
+		}
+	})
+}
+
+// expectConfigSaved is setData($record)->shouldBeCalled(), save()->shouldBeCalled() and
+// get()->shouldBeCalled() on a Config prophecy.
+func expectConfigSaved(t *testing.T, c *fakeConfigObject, record *phparray.Array) {
+	t.Cleanup(func() {
+		assert.True(t, len(c.setDataArgs) > 0, "setData() shouldBeCalled()")
+		for _, d := range c.setDataArgs {
+			assert.Equal(t, record, d, "setData() arguments")
+		}
+		assert.True(t, c.saveCalls > 0, "save() shouldBeCalled()")
+		assert.True(t, c.getCalls > 0, "get() shouldBeCalled()")
+	})
+}
+
+// loadedConfig is an ImmutableConfig prophecy loadMultiple() returns.
+func loadedConfig(id, name string) *fakeConfigObject {
+	return &fakeConfigObject{name: name, data: phparray.Of("id", id), cacheTags: []string{"config:" + id}}
+}
 
 // ConfigEntityStorageTest_setUp ports:
 //
@@ -72,7 +158,57 @@ import (
 //
 //	}
 func ConfigEntityStorageTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	testkit.UnitTestCaseSetUp(t)
+	c := &cest
+	c.entityTypeID = "test_entity_type"
+
+	et, err := entity.NewConfigEntityType(phparray.Of(
+		"id", c.entityTypeID,
+		"class", classStubConfigEntity,
+		"provider", "the_provider",
+		"config_prefix", "the_config_prefix",
+		"entity_keys", phparray.Of("id", "id", "uuid", "uuid", "langcode", "langcode"),
+		"config_export", phparray.List("id"),
+		"list_cache_tags", phparray.List(c.entityTypeID+"_list"),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.entityType = et
+
+	c.moduleHandler = &fakeModuleHandler{modules: map[string]bool{}}
+	c.uuidService = &fakeUUID{}
+	c.languageManager = &fakeLanguageManager{languages: map[string]*language.Language{},
+		current: language.New(language.Values{ID: "hu"})}
+	c.configFactory = &fakeConfigFactory{get: map[string]entity.ConfigObject{}, editable: map[string]entity.ConfigObject{},
+		loadMultiple: map[string][]entity.ConfigObject{}, listAll: map[string][]string{}}
+	cf := c.configFactory
+	t.Cleanup(func() { assert.Equal(t, []string(nil), cf.unexpected, "unexpected config factory calls") })
+
+	c.entityQuery = &fakeQuery{}
+	entityQueryFactory := &fakeQueryFactory{query: c.entityQuery}
+
+	if c.container == nil {
+		c.container = &coreentity.Services{}
+	}
+	c.entityStorage = entity.NewConfigEntityStorage(et, c.configFactory, c.uuidService, c.languageManager,
+		cache.NewMemoryCache(requestTime{}), c.container)
+	c.entityStorage.SetModuleHandler(c.moduleHandler)
+
+	entityTypeManager := &fakeEntityTypeManager{defs: map[string]coreentity.EntityTypeInterface{"test_entity_type": et}}
+	c.cacheTagsInvalidator = &fakeInvalidator{}
+	// adapt: config.typed is not set; Gopal's toArray() does not read the typed config
+	// definition.
+	c.configManager = &fakeConfigManager{}
+	*c.container = coreentity.Services{
+		EntityTypeManager:    entityTypeManager,
+		CacheTagsInvalidator: c.cacheTagsInvalidator,
+		LanguageManager:      c.languageManager,
+		Extra: map[string]any{
+			"entity.query.config": entityQueryFactory,
+			"config.manager":      c.configManager,
+		},
+	}
 }
 
 // ConfigEntityStorageTest_testCreateWithPredefinedUuid ports:
@@ -92,7 +228,18 @@ func ConfigEntityStorageTest_setUp(t *testing.T) {
 //	    ->shouldBeCalled();
 //	}
 func ConfigEntityStorageTest_testCreateWithPredefinedUuid(t *testing.T) {
-	testkit.TODO(t)
+	expectNoInvalidation(t)
+	t.Cleanup(func() { assert.Equal(t, 0, cest.uuidService.calls, "generate() shouldNotBeCalled()") })
+
+	e, err := cest.entityStorage.Create(context.Background(), phparray.Of("id", "foo", "uuid", "baz"))
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.True(t, e != nil, "assertInstanceOf(EntityInterface)")
+	assert.Same(t, any("foo"), e.ID())
+	assert.Same(t, "baz", e.UUID())
+
+	expectHooks(t, e, "create")
 }
 
 // ConfigEntityStorageTest_testCreate ports:
@@ -114,8 +261,20 @@ func ConfigEntityStorageTest_testCreateWithPredefinedUuid(t *testing.T) {
 //	  return $entity;
 //	}
 func ConfigEntityStorageTest_testCreate(t *testing.T) any {
-	testkit.TODO(t)
-	return nil
+	expectNoInvalidation(t)
+	cest.uuidService.value = "bar"
+
+	e, err := cest.entityStorage.Create(context.Background(), phparray.Of("id", "foo"))
+	if !assert.NoError(t, err) {
+		return nil
+	}
+	assert.True(t, e != nil, "assertInstanceOf(EntityInterface)")
+	assert.Same(t, any("foo"), e.ID())
+	assert.Same(t, "bar", e.UUID())
+
+	expectHooks(t, e, "create")
+
+	return e
 }
 
 // ConfigEntityStorageTest_testCreateWithCurrentLanguage ports:
@@ -127,7 +286,13 @@ func ConfigEntityStorageTest_testCreate(t *testing.T) any {
 //	  $this->assertSame('hu', $entity->language()->getId());
 //	}
 func ConfigEntityStorageTest_testCreateWithCurrentLanguage(t *testing.T) {
-	testkit.TODO(t)
+	cest.languageManager.languages["hu"] = language.New(language.Values{ID: "hu"})
+
+	e, err := cest.entityStorage.Create(context.Background(), phparray.Of("id", "foo"))
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.Same(t, "hu", e.Language().ID())
 }
 
 // ConfigEntityStorageTest_testCreateWithExplicitLanguage ports:
@@ -139,7 +304,13 @@ func ConfigEntityStorageTest_testCreateWithCurrentLanguage(t *testing.T) {
 //	  $this->assertSame('en', $entity->language()->getId());
 //	}
 func ConfigEntityStorageTest_testCreateWithExplicitLanguage(t *testing.T) {
-	testkit.TODO(t)
+	cest.languageManager.languages["en"] = language.New(language.Values{ID: "en"})
+
+	e, err := cest.entityStorage.Create(context.Background(), phparray.Of("id", "foo", "langcode", "en"))
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.Same(t, "en", e.Language().ID())
 }
 
 // ConfigEntityStorageTest_testSaveInsert ports:
@@ -193,8 +364,27 @@ func ConfigEntityStorageTest_testCreateWithExplicitLanguage(t *testing.T) {
 //	  return $entity;
 //	}
 func ConfigEntityStorageTest_testSaveInsert(t *testing.T, testCreate any) any {
-	testkit.TODO(t)
-	return nil
+	e := testCreate.(coreentity.EntityInterface)
+	immutableConfigObject := &fakeConfigObject{isNew: true}
+
+	record := phparray.Of("id", "foo", "uuid", "bar", "dependencies", phparray.New(), "langcode", "hu", "status", true)
+	configObject := &fakeConfigObject{data: record.Copy()}
+	expectConfigSaved(t, configObject, record)
+
+	expectListInvalidation(t)
+
+	cest.configFactory.get["the_provider.the_config_prefix.foo"] = immutableConfigObject
+	cest.configFactory.editable["the_provider.the_config_prefix.foo"] = configObject
+
+	expectHooks(t, e, "presave", "insert")
+
+	cest.entityQuery.result = phparray.New()
+
+	ret, err := cest.entityStorage.Save(context.Background(), e)
+	assert.NoError(t, err)
+	assert.Same(t, coreentity.SavedNew, ret)
+	assert.Equal(t, [][2]any{{"uuid", "bar"}}, cest.entityQuery.conditions, "condition('uuid', 'bar')")
+	return e
 }
 
 // ConfigEntityStorageTest_testSaveUpdate ports:
@@ -255,7 +445,32 @@ func ConfigEntityStorageTest_testSaveInsert(t *testing.T, testCreate any) any {
 //	  return $entity;
 //	}
 func ConfigEntityStorageTest_testSaveUpdate(t *testing.T, testSaveInsert any) {
-	testkit.TODO(t)
+	e := testSaveInsert.(coreentity.EntityInterface)
+	immutableConfigObject := &fakeConfigObject{isNew: false}
+
+	record := phparray.Of("id", "foo", "uuid", "bar", "dependencies", phparray.New(), "langcode", "hu", "status", true)
+	configObject := &fakeConfigObject{data: record.Copy()}
+	expectConfigSaved(t, configObject, record)
+
+	expectListInvalidation(t)
+
+	cf := cest.configFactory
+	cf.loadMultiple["the_provider.the_config_prefix.foo"] = []entity.ConfigObject{}
+	cf.get["the_provider.the_config_prefix.foo"] = immutableConfigObject
+	cf.editable["the_provider.the_config_prefix.foo"] = configObject
+	t.Cleanup(func() {
+		assert.Equal(t, 2, len(cf.loadCalls), "loadMultiple() shouldBeCalledTimes(2)")
+		assert.Equal(t, 1, len(cf.getCalls), "get() shouldBeCalledTimes(1)")
+		assert.Equal(t, 1, len(cf.editCalls), "getEditable() shouldBeCalledTimes(1)")
+	})
+
+	expectHooks(t, e, "presave", "update")
+
+	cest.entityQuery.result = phparray.List(e.ID())
+
+	ret, err := cest.entityStorage.Save(context.Background(), e)
+	assert.NoError(t, err)
+	assert.Same(t, coreentity.SavedUpdated, ret)
 }
 
 // ConfigEntityStorageTest_testSaveRename ports:
@@ -310,7 +525,35 @@ func ConfigEntityStorageTest_testSaveUpdate(t *testing.T, testSaveInsert any) {
 //	  $this->assertSame('bar', $entity->getOriginalId());
 //	}
 func ConfigEntityStorageTest_testSaveRename(t *testing.T, testSaveInsert any) {
-	testkit.TODO(t)
+	e := testSaveInsert.(entity.ConfigEntityInterface)
+	immutableConfigObject := &fakeConfigObject{isNew: false}
+
+	record := phparray.Of("id", "bar", "uuid", "bar", "dependencies", phparray.New(), "langcode", "hu", "status", true)
+	configObject := &fakeConfigObject{data: record.Copy()}
+	expectConfigSaved(t, configObject, record)
+
+	expectListInvalidation(t)
+
+	cf := cest.configFactory
+	cf.get["the_provider.the_config_prefix.foo"] = immutableConfigObject
+	cf.loadMultiple["the_provider.the_config_prefix.foo"] = []entity.ConfigObject{}
+	cf.editable["the_provider.the_config_prefix.bar"] = configObject
+	t.Cleanup(func() {
+		assert.Equal(t, [][2]string{{"the_provider.the_config_prefix.foo", "the_provider.the_config_prefix.bar"}}, cf.renameCalls, "rename() shouldBeCalled()")
+	})
+
+	// Performing a rename does not change the original ID until saving.
+	assert.Same(t, any("foo"), e.OriginalID())
+	_, err := e.Set("id", "bar")
+	assert.NoError(t, err)
+	assert.Same(t, any("foo"), e.OriginalID())
+
+	cest.entityQuery.result = phparray.List(e.ID())
+
+	ret, err := cest.entityStorage.Save(context.Background(), e)
+	assert.NoError(t, err)
+	assert.Same(t, coreentity.SavedUpdated, ret)
+	assert.Same(t, any("bar"), e.OriginalID())
 }
 
 // ConfigEntityStorageTest_testSaveInvalid ports:
@@ -325,7 +568,12 @@ func ConfigEntityStorageTest_testSaveRename(t *testing.T, testSaveInsert any) {
 //	  $this->entityStorage->save($entity);
 //	}
 func ConfigEntityStorageTest_testSaveInvalid(t *testing.T) {
-	testkit.TODO(t)
+	expectNoInvalidation(t)
+
+	e := getMockEntity(t, nil)
+	_, err := cest.entityStorage.Save(context.Background(), e)
+	assert.ErrorIs(t, err, coreentity.ErrEntityMalformed)
+	assert.ErrorContains(t, err, "The entity does not have an ID.")
 }
 
 // ConfigEntityStorageTest_testSaveDuplicate ports:
@@ -347,7 +595,17 @@ func ConfigEntityStorageTest_testSaveInvalid(t *testing.T) {
 //	  $this->entityStorage->save($entity);
 //	}
 func ConfigEntityStorageTest_testSaveDuplicate(t *testing.T) {
-	testkit.TODO(t)
+	configObject := &fakeConfigObject{isNew: false}
+
+	expectNoInvalidation(t)
+
+	cest.configFactory.get["the_provider.the_config_prefix.foo"] = configObject
+
+	e := getMockEntity(t, phparray.Of("id", "foo"))
+	e.EnforceIsNew(true)
+
+	_, err := cest.entityStorage.Save(context.Background(), e)
+	assert.ErrorIs(t, err, coreentity.ErrEntityStorage)
 }
 
 // ConfigEntityStorageTest_testSaveMismatch ports:
@@ -371,7 +629,19 @@ func ConfigEntityStorageTest_testSaveDuplicate(t *testing.T) {
 //	  $this->entityStorage->save($entity);
 //	}
 func ConfigEntityStorageTest_testSaveMismatch(t *testing.T) {
-	testkit.TODO(t)
+	configObject := &fakeConfigObject{isNew: true}
+
+	expectNoInvalidation(t)
+
+	cest.configFactory.get["the_provider.the_config_prefix.foo"] = configObject
+
+	cest.entityQuery.result = phparray.List("baz")
+
+	e := getMockEntity(t, phparray.Of("id", "foo"))
+	_, err := cest.entityStorage.Save(context.Background(), e)
+	assert.ErrorIs(t, err, config.ErrConfigDuplicateUUID)
+	assert.ErrorContains(t, err, "when this UUID is already used for")
+	assert.Equal(t, [][2]any{{"uuid", nil}}, cest.entityQuery.conditions, "condition('uuid', NULL)")
 }
 
 // ConfigEntityStorageTest_testSaveNoMismatch ports:
@@ -420,7 +690,31 @@ func ConfigEntityStorageTest_testSaveMismatch(t *testing.T) {
 //	  $this->entityStorage->save($entity);
 //	}
 func ConfigEntityStorageTest_testSaveNoMismatch(t *testing.T) {
-	testkit.TODO(t)
+	immutableConfigObject := &fakeConfigObject{isNew: true}
+
+	record := phparray.Of("id", "foo", "uuid", nil, "dependencies", phparray.New(), "langcode", "en", "status", true)
+	configObject := &fakeConfigObject{data: record.Copy()}
+	expectConfigSaved(t, configObject, record)
+
+	expectListInvalidation(t)
+
+	cf := cest.configFactory
+	cf.get["the_provider.the_config_prefix.baz"] = immutableConfigObject
+	cf.editable["the_provider.the_config_prefix.foo"] = configObject
+	t.Cleanup(func() {
+		assert.True(t, slices.Contains(cf.getCalls, "the_provider.the_config_prefix.baz"), "get() shouldBeCalled()")
+		assert.Equal(t, [][2]string{{"the_provider.the_config_prefix.baz", "the_provider.the_config_prefix.foo"}}, cf.renameCalls, "rename() shouldBeCalled()")
+		assert.True(t, slices.Contains(cf.editCalls, "the_provider.the_config_prefix.foo"), "getEditable() shouldBeCalled()")
+	})
+
+	cest.entityQuery.result = phparray.List("baz")
+
+	e := getMockEntity(t, phparray.Of("id", "foo"))
+	e.SetOriginalID("baz")
+	e.EnforceIsNew(true)
+	_, err := cest.entityStorage.Save(context.Background(), e)
+	assert.NoError(t, err)
+	assert.Equal(t, [][2]any{{"uuid", nil}}, cest.entityQuery.conditions, "condition('uuid', NULL)")
 }
 
 // ConfigEntityStorageTest_testSaveChangedUuid ports:
@@ -455,7 +749,25 @@ func ConfigEntityStorageTest_testSaveNoMismatch(t *testing.T) {
 //	  $this->entityStorage->save($entity);
 //	}
 func ConfigEntityStorageTest_testSaveChangedUuid(t *testing.T) {
-	testkit.TODO(t)
+	configObject := &fakeConfigObject{name: "foo", data: phparray.Of("id", "foo"), isNew: false, cacheTags: []string{"config:foo"}}
+
+	expectNoInvalidation(t)
+
+	cf := cest.configFactory
+	cf.loadMultiple["the_provider.the_config_prefix.foo"] = []entity.ConfigObject{configObject}
+	cf.get["the_provider.the_config_prefix.foo"] = configObject
+	t.Cleanup(func() { assert.Equal(t, 0, len(cf.renameCalls), "rename() shouldNotBeCalled()") })
+
+	cest.entityQuery.result = phparray.List("foo")
+
+	e := getMockEntity(t, phparray.Of("id", "foo"))
+
+	_, err := e.Set("uuid", "baz")
+	assert.NoError(t, err)
+	_, err = cest.entityStorage.Save(context.Background(), e)
+	assert.ErrorIs(t, err, config.ErrConfigDuplicateUUID)
+	assert.ErrorContains(t, err, "when this entity already exists with UUID")
+	assert.Equal(t, [][2]any{{"uuid", "baz"}}, cest.entityQuery.conditions, "condition('uuid', 'baz')")
 }
 
 // ConfigEntityStorageTest_testLoad ports:
@@ -481,7 +793,22 @@ func ConfigEntityStorageTest_testSaveChangedUuid(t *testing.T) {
 //	  $this->entityStorage->load(NULL);
 //	}
 func ConfigEntityStorageTest_testLoad(t *testing.T) {
-	testkit.TODO(t)
+	cest.configFactory.loadMultiple["the_provider.the_config_prefix.foo"] = []entity.ConfigObject{loadedConfig("foo", "foo")}
+
+	ctx := context.Background()
+	e, err := cest.entityStorage.Load(ctx, "foo")
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.True(t, e != nil, "assertInstanceOf(EntityInterface)")
+	if e != nil {
+		assert.Same(t, any("foo"), e.ID())
+	}
+
+	// adapt: \AssertionError is the LogicException Gopal's load() returns for a NULL ID.
+	_, err = cest.entityStorage.Load(ctx, nil)
+	assert.ErrorIs(t, err, coreentity.ErrLogic)
+	assert.ErrorContains(t, err, fmt.Sprintf(`Cannot load the "%s" entity with NULL ID.`, cest.entityTypeID))
 }
 
 // ConfigEntityStorageTest_testLoadMultipleAll ports:
@@ -518,7 +845,25 @@ func ConfigEntityStorageTest_testLoad(t *testing.T) {
 //	  }
 //	}
 func ConfigEntityStorageTest_testLoadMultipleAll(t *testing.T) {
-	testkit.TODO(t)
+	fooConfigObject := loadedConfig("foo", "foo")
+	barConfigObject := loadedConfig("bar", "foo")
+
+	cf := cest.configFactory
+	cf.listAll["the_provider.the_config_prefix."] = []string{"the_provider.the_config_prefix.foo", "the_provider.the_config_prefix.bar"}
+	cf.loadMultiple["the_provider.the_config_prefix.foo,the_provider.the_config_prefix.bar"] = []entity.ConfigObject{fooConfigObject, barConfigObject}
+
+	entities, err := cest.entityStorage.LoadMultiple(context.Background(), nil)
+	if !assert.NoError(t, err) {
+		return
+	}
+	// adapt: loadMultiple() returns a list; PHP's keys are the entity IDs, so the
+	// "$id => $entity" check becomes the IDs in load order.
+	expected := []any{"foo", "bar"}
+	var ids []any
+	for _, e := range entities {
+		ids = append(ids, e.ID())
+	}
+	assert.Equal(t, expected, ids)
 }
 
 // ConfigEntityStorageTest_testLoadMultipleIds ports:
@@ -542,7 +887,17 @@ func ConfigEntityStorageTest_testLoadMultipleAll(t *testing.T) {
 //	  }
 //	}
 func ConfigEntityStorageTest_testLoadMultipleIds(t *testing.T) {
-	testkit.TODO(t)
+	cest.configFactory.loadMultiple["the_provider.the_config_prefix.foo"] = []entity.ConfigObject{loadedConfig("foo", "foo")}
+
+	entities, err := cest.entityStorage.LoadMultiple(context.Background(), []any{"foo"})
+	if !assert.NoError(t, err) {
+		return
+	}
+	// adapt: the list's entities stand for PHP's $id => $entity.
+	assert.Equal(t, 1, len(entities))
+	for _, e := range entities {
+		assert.Same(t, any("foo"), e.ID())
+	}
 }
 
 // ConfigEntityStorageTest_testDelete ports:
@@ -585,7 +940,26 @@ func ConfigEntityStorageTest_testLoadMultipleIds(t *testing.T) {
 //	  $this->entityStorage->delete($entities);
 //	}
 func ConfigEntityStorageTest_testDelete(t *testing.T) {
-	testkit.TODO(t)
+	// Dependencies are tested in
+	// \Drupal\Tests\config\Kernel\ConfigDependencyTest.
+	cest.configManager.names = []string{"the_provider.the_config_prefix.foo", "the_provider.the_config_prefix.bar"}
+
+	var entities []coreentity.EntityInterface
+	for _, id := range []string{"foo", "bar"} {
+		e := getMockEntity(t, phparray.Of("id", id))
+		entities = append(entities, e)
+
+		configObject := &fakeConfigObject{}
+		t.Cleanup(func() { assert.True(t, configObject.deleteCalls > 0, "delete() shouldBeCalled()") })
+
+		cest.configFactory.editable["the_provider.the_config_prefix."+id] = configObject
+
+		expectHooks(t, e, "predelete", "delete")
+	}
+
+	expectListInvalidation(t)
+
+	assert.NoError(t, cest.entityStorage.Delete(context.Background(), entities))
 }
 
 // ConfigEntityStorageTest_testDeleteNothing ports:
@@ -601,5 +975,13 @@ func ConfigEntityStorageTest_testDelete(t *testing.T) {
 //	  $this->entityStorage->delete([]);
 //	}
 func ConfigEntityStorageTest_testDeleteNothing(t *testing.T) {
-	testkit.TODO(t)
+	mh, cf := cest.moduleHandler, cest.configFactory
+	t.Cleanup(func() {
+		assert.Equal(t, 0, len(mh.invocations), "invokeAll() shouldNotBeCalled()")
+		assert.Equal(t, 0, len(cf.getCalls), "get() shouldNotBeCalled()")
+		assert.Equal(t, 0, len(cf.editCalls), "getEditable() shouldNotBeCalled()")
+	})
+	expectNoInvalidation(t)
+
+	assert.NoError(t, cest.entityStorage.Delete(context.Background(), nil))
 }

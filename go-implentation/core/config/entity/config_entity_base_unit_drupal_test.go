@@ -5,10 +5,38 @@
 package entity_test
 
 import (
+	"context"
+	"slices"
+	"sort"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/schema"
+	coreentity "github.com/Rational-Boxes/GoPal/go-implentation/core/entity"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/language"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/plugin"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// provider is ConfigEntityBaseUnitTest::PROVIDER.
+const provider = "the_provider_of_the_entity_type"
+
+// cebt holds the test's properties.
+var cebt struct {
+	entity            *entity.StubConfigEntity
+	entityType        *mockConfigEntityType
+	entityTypeManager *fakeEntityTypeManager
+	entityTypeID      string
+	uuid              *fakeUUID
+	languageManager   *fakeLanguageManager
+	id                string
+	invalidator       *fakeInvalidator
+	moduleHandler     *fakeModuleHandler
+	themeHandler      *fakeThemeHandler
+	services          *coreentity.Services
+}
 
 // ConfigEntityBaseUnitTest_setUp ports:
 //
@@ -67,7 +95,29 @@ import (
 //	    ->getMock();
 //	}
 func ConfigEntityBaseUnitTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	testkit.UnitTestCaseSetUp(t)
+	c := &cebt
+	c.id = testkit.RandomMachineName(t, 8)
+	values := phparray.Of("id", c.id, "langcode", "en", "uuid", "3bb9ee60-bea5-4622-b89b-a63319d10b3a")
+	c.entityTypeID = testkit.RandomMachineName(t, 8)
+	base, err := entity.NewConfigEntityType(phparray.Of("id", c.entityTypeID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.entityType = &mockConfigEntityType{ConfigEntityType: base, provider: provider,
+		configPrefix: "test_provider." + c.entityTypeID, keys: map[string]string{}, hasKeys: map[string]bool{}}
+	c.entityTypeManager = &fakeEntityTypeManager{defs: map[string]coreentity.EntityTypeInterface{c.entityTypeID: c.entityType}}
+	c.uuid = &fakeUUID{}
+	c.languageManager = &fakeLanguageManager{languages: map[string]*language.Language{"en": language.New(language.Values{ID: "en"})}}
+	c.invalidator = &fakeInvalidator{}
+	c.moduleHandler = &fakeModuleHandler{modules: map[string]bool{}}
+	c.themeHandler = &fakeThemeHandler{themes: map[string]bool{}}
+	// adapt: the container becomes the entities' Services; the typed config manager is not
+	// used by ConfigEntityBase in Gopal (testToArray checks it is never called in PHP).
+	c.services = &coreentity.Services{EntityTypeManager: c.entityTypeManager, UUID: c.uuid,
+		LanguageManager: c.languageManager, CacheTagsInvalidator: c.invalidator,
+		ModuleHandler: c.moduleHandler, ThemeHandler: c.themeHandler}
+	c.entity = entity.NewStubConfigEntity(values, c.entityTypeID, c.services)
 }
 
 // ConfigEntityBaseUnitTest_testCalculateDependencies ports:
@@ -85,7 +135,22 @@ func ConfigEntityBaseUnitTest_setUp(t *testing.T) {
 //	  $this->assertStringNotContainsString('node', $dependencies['module']);
 //	}
 func ConfigEntityBaseUnitTest_testCalculateDependencies(t *testing.T) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	e := cebt.entity
+	// Calculating dependencies will reset the dependencies array.
+	e.Set("dependencies", phparray.Of("module", phparray.List("node")))
+	_, err := e.CalculateDependencies(ctx)
+	assert.NoError(t, err)
+	assert.Equal(t, 0, e.Dependencies().Len(), "assertEmpty")
+
+	// Calculating dependencies will reset the dependencies array using enforced
+	// dependencies.
+	e.Set("dependencies", phparray.Of("module", phparray.List("node"), "enforced", phparray.Of("module", "views")))
+	_, err = e.CalculateDependencies(ctx)
+	assert.NoError(t, err)
+	dependencies := e.Dependencies()
+	assert.Contains(t, "views", phparray.ScalarString(dependencies.Value("module")))
+	assert.NotContains(t, "node", phparray.ScalarString(dependencies.Value("module")))
 }
 
 // ConfigEntityBaseUnitTest_testPreSaveDuringSync ports:
@@ -122,7 +187,31 @@ func ConfigEntityBaseUnitTest_testCalculateDependencies(t *testing.T) {
 //	  $this->assertContains('node', $dependencies['module']);
 //	}
 func ConfigEntityBaseUnitTest_testPreSaveDuringSync(t *testing.T) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	cebt.moduleHandler.modules["node"] = true
+	query := &fakeQuery{}
+	storage := &fakeStorage{query: query, unchanged: cebt.entity}
+
+	// Saving an entity will not reset the dependencies array during config
+	// synchronization.
+	cebt.entity.Set("dependencies", phparray.Of("module", phparray.List("node")))
+	assert.NoError(t, cebt.entity.PreSave(ctx, storage))
+	assert.Equal(t, 0, cebt.entity.Dependencies().Len(), "assertEmpty")
+
+	cebt.entity.SetSyncing(true)
+	cebt.entity.Set("dependencies", phparray.Of("module", phparray.List("node")))
+	assert.NoError(t, cebt.entity.PreSave(ctx, storage))
+	dependencies := cebt.entity.Dependencies()
+	assert.True(t, listContains(dependencies.Value("module"), "node"), "assertContains('node', $dependencies['module'])")
+}
+
+// listContains is assertContains() on a PHP list.
+func listContains(list any, needle any) bool {
+	a, ok := list.(*phparray.Array)
+	if !ok {
+		return false
+	}
+	return slices.ContainsFunc(a.Values(), func(v any) bool { return phparray.Identical(v, needle) })
 }
 
 // ConfigEntityBaseUnitTest_testAddDependency ports:
@@ -148,7 +237,61 @@ func ConfigEntityBaseUnitTest_testPreSaveDuringSync(t *testing.T) {
 //	  $this->assertEquals(['entity', 'module'], array_keys($dependencies));
 //	}
 func ConfigEntityBaseUnitTest_testAddDependency(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: the protected addDependency(), called by reflection, is exported.
+	e := cebt.entity
+	e.AddDependency("module", provider)
+	e.AddDependency("module", "core")
+	e.AddDependency("module", "node")
+	dependencies := e.Dependencies()
+	assert.False(t, listContains(dependencies.Value("module"), provider))
+	assert.False(t, listContains(dependencies.Value("module"), "core"))
+	assert.True(t, listContains(dependencies.Value("module"), "node"))
+
+	// Test sorting of dependencies.
+	e.AddDependency("module", "action")
+	dependencies = e.Dependencies()
+	assert.Equal(t, phparray.List("action", "node"), dependencies.Value("module").(*phparray.Array))
+
+	// Test sorting of dependency types.
+	e.AddDependency("entity", "system.action.id")
+	dependencies = e.Dependencies()
+	assert.Equal(t, []any{"entity", "module"}, dependencies.Keys())
+}
+
+// randomProviderValues replaces the provider's `'a' . Random::machineName(n)` values: each
+// source gets one random value per data set, as PHP evaluates each variable once.
+func randomProviderValues(t *testing.T, v any, seen map[string]string) any {
+	switch x := v.(type) {
+	case testkit.PHP:
+		if r, ok := seen[x.Source]; ok {
+			return r
+		}
+		var r string
+		switch x.Source {
+		case "'a' . Random::machineName(10)":
+			r = "a" + testkit.RandomMachineName(t, 10)
+		case "'a' . Random::machineName(11)":
+			r = "a" + testkit.RandomMachineName(t, 11)
+		default:
+			t.Fatalf("untranslated provider value %s", x.Source)
+		}
+		seen[x.Source] = r
+		return r
+	case testkit.List:
+		out := testkit.List{}
+		for _, e := range x {
+			out = append(out, randomProviderValues(t, e, seen))
+		}
+		return out
+	case testkit.Map:
+		out := testkit.Map{}
+		for _, p := range x {
+			p.Value = randomProviderValues(t, p.Value, seen)
+			out = append(out, p)
+		}
+		return out
+	}
+	return v
 }
 
 // ConfigEntityBaseUnitTest_testCalculateDependenciesWithPluginCollections ports:
@@ -190,7 +333,34 @@ func ConfigEntityBaseUnitTest_testAddDependency(t *testing.T) {
 //	  $this->assertEquals($expected_dependencies, $this->entity->calculateDependencies()->getDependencies());
 //	}
 func ConfigEntityBaseUnitTest_testCalculateDependenciesWithPluginCollections(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	seen := map[string]string{}
+	definition := testkit.ToArray(randomProviderValues(t, a.Get(0, nil), seen))
+	expectedDependencies := testkit.ToArray(randomProviderValues(t, a.Get(1, nil), seen))
+	cebt.moduleHandler.modules["the_provider_of_the_entity_type"] = true
+	cebt.moduleHandler.modules["test"] = true
+	cebt.moduleHandler.modules["test_theme"] = false
+	cebt.themeHandler.themes["test_theme"] = true
+
+	e := newConfigEntityBaseWithPluginCollections(phparray.New(), cebt.entityTypeID, cebt.services)
+
+	// Create a configurable plugin that would add a dependency.
+	instanceID := testkit.RandomMachineName(t, 8)
+	instance := newTestConfigurablePlugin(phparray.New(), instanceID, definition)
+
+	// Create a plugin collection to contain the instance.
+	pluginCollection := newMockPluginCollection(instanceID, instance)
+	assert.NoError(t, pluginCollection.AddInstanceID(instanceID, nil))
+
+	// Return the mocked plugin collection.
+	e.collections = []entity.PluginCollection{{Key: int64(0), Collection: pluginCollection}}
+	t.Cleanup(func() {
+		assert.True(t, pluginCollection.getCalls >= 1, "get() expects atLeastOnce()")
+		assert.Equal(t, 1, e.calls, "getPluginCollections() expects once()")
+	})
+
+	_, err := e.CalculateDependencies(context.Background())
+	assert.NoError(t, err)
+	assert.Equal(t, expectedDependencies, e.Dependencies())
 }
 
 // ConfigEntityBaseUnitTest_testOnDependencyRemovalWithPluginCollections ports:
@@ -257,7 +427,83 @@ func ConfigEntityBaseUnitTest_testCalculateDependenciesWithPluginCollections(t *
 //	  $this->assertEquals($expectation, $changed);
 //	}
 func ConfigEntityBaseUnitTest_testOnDependencyRemovalWithPluginCollections(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	statuses := map[string]plugin.RemovableDependentPluginReturn{
+		"RemovableDependentPluginReturn::Changed":   plugin.Changed,
+		"RemovableDependentPluginReturn::Remove":    plugin.Remove,
+		"RemovableDependentPluginReturn::Unchanged": plugin.Unchanged,
+	}
+	status := statuses[a.Get(0, nil).(testkit.PHP).Source]
+	dependenciesAfterRemoval := testkit.ToArray(a.Get(1, nil))
+	expectation := a.Bool(2)
+
+	dependencies := phparray.Of("config", phparray.List("bar", "baz"))
+	// Create an entity with a plugin to test.
+	instance := newTestConfigurablePlugin(phparray.New(), testkit.RandomMachineName(t, 8), phparray.Of("provider", "foo"))
+
+	// Make sure the plugin's onCollectionDependencyRemoval() method is invoked
+	// from $entity->onDependencyRemoval().
+	instance.onRemoval = func(*phparray.Array) plugin.RemovableDependentPluginReturn { return status }
+
+	// The calculateDependencies() method will be called before and after
+	// onCollectionDependencyRemoval(), so determine what
+	// calculateDependencies() should return based on when the call is made.
+	beforeOnDependencyRemoval := true
+	instance.calc = func() *phparray.Array {
+		if beforeOnDependencyRemoval {
+			return dependencies.Copy()
+		}
+		return dependenciesAfterRemoval.Copy()
+	}
+	wantCalc := 2
+	if status == plugin.Remove {
+		wantCalc = 1
+	}
+	t.Cleanup(func() {
+		assert.Equal(t, 1, instance.onRemovalCalls, "onCollectionDependencyRemoval() expects exactly(1)")
+		assert.Equal(t, wantCalc, instance.calcCalls, "calculateDependencies() call count")
+	})
+
+	// Confirm the calculated entity dependencies before removing dependencies.
+	e := getMockEntityWithPluginCollection(t, instance)
+	collections := e.PluginCollections()
+	collection := collections[0].Collection
+	assert.Equal(t, 1, collection.Count())
+	ctx := context.Background()
+	_, err := e.CalculateDependencies(ctx)
+	assert.NoError(t, err)
+	calculatedDependencies := e.Dependencies()
+	assert.Equal(t, dependencies, calculatedDependencies)
+
+	// Confirm the calculated entity dependencies after removing dependencies.
+	beforeOnDependencyRemoval = false
+	changed, err := e.OnDependencyRemoval(ctx, dependencies)
+	assert.NoError(t, err)
+	_, err = e.CalculateDependencies(ctx)
+	assert.NoError(t, err)
+	recalculatedDependencies := e.Dependencies()
+	// If the plugin has been removed from the collection, then the collection
+	// should be empty. Otherwise, there should be one plugin instance in the
+	// collection.
+	wantCount := 1
+	if status == plugin.Remove {
+		wantCount = 0
+	}
+	assert.Equal(t, wantCount, collection.Count())
+	assert.Equal(t, dependenciesAfterRemoval, recalculatedDependencies)
+	assert.Equal(t, expectation, changed)
+}
+
+// getMockEntityWithPluginCollection is getMockEntityWithPluginCollection().
+func getMockEntityWithPluginCollection(t *testing.T, p *testConfigurablePlugin) *configEntityBaseWithPluginCollections {
+	e := newConfigEntityBaseWithPluginCollections(phparray.New(), cebt.entityTypeID, cebt.services)
+	pluginCollection := newMockPluginCollection(p.PluginID(), p)
+	assert.NoError(t, pluginCollection.AddInstanceID(p.PluginID(), nil))
+	e.collections = []entity.PluginCollection{{Key: int64(0), Collection: pluginCollection}}
+	t.Cleanup(func() {
+		assert.True(t, pluginCollection.getCalls >= 1, "get() expects atLeastOnce()")
+		assert.True(t, e.calls >= 1, "getPluginCollections() expects atLeastOnce()")
+	})
+	return e
 }
 
 // ConfigEntityBaseUnitTest_testCalculateDependenciesWithThirdPartySettings ports:
@@ -279,7 +525,24 @@ func ConfigEntityBaseUnitTest_testOnDependencyRemovalWithPluginCollections(t *te
 //	  $this->assertEquals(['test_provider'], $this->entity->calculateDependencies()->getDependencies()['module']);
 //	}
 func ConfigEntityBaseUnitTest_testCalculateDependenciesWithThirdPartySettings(t *testing.T) {
-	testkit.TODO(t)
+	ctx := context.Background()
+	e := entity.NewStubConfigEntity(phparray.New(), cebt.entityTypeID, cebt.services)
+	e.SetThirdPartySetting("test_provider", "test", "test")
+	e.SetThirdPartySetting("test_provider2", "test", "test")
+	e.SetThirdPartySetting(provider, "test", "test")
+
+	_, err := e.CalculateDependencies(ctx)
+	assert.NoError(t, err)
+	assert.Equal(t, phparray.List("test_provider", "test_provider2"), e.Dependencies().Value("module").(*phparray.Array))
+	changed, err := e.OnDependencyRemoval(ctx, phparray.Of("module", phparray.List("test_provider2")))
+	assert.NoError(t, err)
+	assert.True(t, changed, "Calling onDependencyRemoval with an existing third party dependency provider returns TRUE.")
+	changed, err = e.OnDependencyRemoval(ctx, phparray.Of("module", phparray.List("test_provider3")))
+	assert.NoError(t, err)
+	assert.False(t, changed, "Calling onDependencyRemoval with a non-existing third party dependency provider returns FALSE.")
+	_, err = e.CalculateDependencies(ctx)
+	assert.NoError(t, err)
+	assert.Equal(t, phparray.List("test_provider"), e.Dependencies().Value("module").(*phparray.Array))
 }
 
 // ConfigEntityBaseUnitTest_testSleepWithPluginCollections ports:
@@ -326,7 +589,7 @@ func ConfigEntityBaseUnitTest_testCalculateDependenciesWithThirdPartySettings(t 
 //	  $this->assertSame($expected_plugin_config, $entity->get('the_plugin_collection_config'));
 //	}
 func ConfigEntityBaseUnitTest_testSleepWithPluginCollections(t *testing.T) {
-	testkit.TODO(t)
+	testkit.Skip(t, "__sleep() and DependencySerializationTrait's _serviceIds are PHP serialization; Gopal entities are not serialized with PHP's serialize()")
 }
 
 // ConfigEntityBaseUnitTest_testGetOriginalId ports:
@@ -348,7 +611,21 @@ func ConfigEntityBaseUnitTest_testSleepWithPluginCollections(t *testing.T) {
 //	  $this->assertTrue($this->entity->isNew());
 //	}
 func ConfigEntityBaseUnitTest_testGetOriginalId(t *testing.T) {
-	testkit.TODO(t)
+	e := cebt.entity
+	newID := testkit.RandomMachineName(t, 8)
+	e.Set("id", newID)
+	assert.Same(t, any(cebt.id), e.OriginalID())
+	assert.True(t, e.SetOriginalID(newID) == coreentity.EntityInterface(e), "assertSame($this->entity, setOriginalId())")
+	assert.Same(t, any(newID), e.OriginalID())
+
+	// Check that setOriginalId() does not change the entity "isNew" status.
+	assert.False(t, e.IsNew())
+	e.SetOriginalID(testkit.RandomMachineName(t, 8))
+	assert.False(t, e.IsNew())
+	e.EnforceIsNew(true)
+	assert.True(t, e.IsNew())
+	e.SetOriginalID(testkit.RandomMachineName(t, 8))
+	assert.True(t, e.IsNew())
 }
 
 // ConfigEntityBaseUnitTest_testIsNew ports:
@@ -361,7 +638,12 @@ func ConfigEntityBaseUnitTest_testGetOriginalId(t *testing.T) {
 //	  $this->assertFalse($this->entity->isNew());
 //	}
 func ConfigEntityBaseUnitTest_testIsNew(t *testing.T) {
-	testkit.TODO(t)
+	e := cebt.entity
+	assert.False(t, e.IsNew())
+	assert.True(t, e.EnforceIsNew(true) == coreentity.EntityInterface(e), "assertSame($this->entity, enforceIsNew())")
+	assert.True(t, e.IsNew())
+	e.EnforceIsNew(false)
+	assert.False(t, e.IsNew())
 }
 
 // ConfigEntityBaseUnitTest_testGet ports:
@@ -374,7 +656,14 @@ func ConfigEntityBaseUnitTest_testIsNew(t *testing.T) {
 //	  $this->assertSame($value, $this->entity->get($name));
 //	}
 func ConfigEntityBaseUnitTest_testGet(t *testing.T) {
-	testkit.TODO(t)
+	e := cebt.entity
+	name := "id"
+	value := testkit.RandomMachineName(t, 8)
+	assert.Same(t, any(cebt.id), e.Get(name))
+	ret, err := e.Set(name, value)
+	assert.NoError(t, err)
+	assert.True(t, ret == entity.ConfigEntityInterface(e), "assertSame($this->entity, set())")
+	assert.Same(t, any(value), e.Get(name))
 }
 
 // ConfigEntityBaseUnitTest_testSetStatus ports:
@@ -387,7 +676,12 @@ func ConfigEntityBaseUnitTest_testGet(t *testing.T) {
 //	  $this->assertTrue($this->entity->status());
 //	}
 func ConfigEntityBaseUnitTest_testSetStatus(t *testing.T) any {
-	testkit.TODO(t)
+	e := cebt.entity
+	assert.True(t, e.Status())
+	assert.True(t, e.SetStatus(false) == entity.ConfigEntityInterface(e), "assertSame($this->entity, setStatus())")
+	assert.False(t, e.Status())
+	e.SetStatus(true)
+	assert.True(t, e.Status())
 	return nil
 }
 
@@ -400,7 +694,10 @@ func ConfigEntityBaseUnitTest_testSetStatus(t *testing.T) any {
 //	  $this->assertTrue($this->entity->status());
 //	}
 func ConfigEntityBaseUnitTest_testEnable(t *testing.T, testSetStatus any) {
-	testkit.TODO(t)
+	e := cebt.entity
+	e.SetStatus(false)
+	assert.True(t, e.Enable() == entity.ConfigEntityInterface(e), "assertSame($this->entity, enable())")
+	assert.True(t, e.Status())
 }
 
 // ConfigEntityBaseUnitTest_testDisable ports:
@@ -412,7 +709,10 @@ func ConfigEntityBaseUnitTest_testEnable(t *testing.T, testSetStatus any) {
 //	  $this->assertFalse($this->entity->status());
 //	}
 func ConfigEntityBaseUnitTest_testDisable(t *testing.T, testSetStatus any) {
-	testkit.TODO(t)
+	e := cebt.entity
+	e.SetStatus(true)
+	assert.True(t, e.Disable() == entity.ConfigEntityInterface(e), "assertSame($this->entity, disable())")
+	assert.False(t, e.Status())
 }
 
 // ConfigEntityBaseUnitTest_testIsSyncing ports:
@@ -425,7 +725,12 @@ func ConfigEntityBaseUnitTest_testDisable(t *testing.T, testSetStatus any) {
 //	  $this->assertFalse($this->entity->isSyncing());
 //	}
 func ConfigEntityBaseUnitTest_testIsSyncing(t *testing.T) {
-	testkit.TODO(t)
+	e := cebt.entity
+	assert.False(t, e.IsSyncing())
+	assert.True(t, e.SetSyncing(true) == entity.ConfigEntityInterface(e), "assertSame($this->entity, setSyncing())")
+	assert.True(t, e.IsSyncing())
+	e.SetSyncing(false)
+	assert.False(t, e.IsSyncing())
 }
 
 // ConfigEntityBaseUnitTest_testCreateDuplicate ports:
@@ -464,7 +769,34 @@ func ConfigEntityBaseUnitTest_testIsSyncing(t *testing.T) {
 //	    ->shouldHaveBeenCalled();
 //	}
 func ConfigEntityBaseUnitTest_testCreateDuplicate(t *testing.T) {
-	testkit.TODO(t)
+	cebt.entityType.keys["id"] = "id"
+	cebt.entityType.keys["uuid"] = "uuid"
+	cebt.entityType.hasKeys["uuid"] = true
+	newUUID := "8607ef21-42bc-4913-978f-8c06207b0395"
+	cebt.uuid.value = newUUID
+	t.Cleanup(func() {
+		assert.Equal(t, 2, len(cebt.entityType.keyCalls), "getKey() expects exactly(2)")
+		assert.Equal(t, []string{"uuid"}, cebt.entityType.hasKeyCalls, "hasKey('uuid') expects once()")
+		assert.Equal(t, 1, cebt.uuid.calls, "generate() expects once()")
+	})
+
+	e := cebt.entity
+	duplicate, err := e.CreateDuplicate(context.Background())
+	if !assert.NoError(t, err) {
+		return
+	}
+	// adapt: assertInstanceOf(EntityBase) is "embeds coreentity.Base".
+	assert.True(t, duplicate.EntityBase() != nil)
+	assert.True(t, duplicate != coreentity.EntityInterface(e), "assertNotSame")
+	assert.False(t, e.IsNew())
+	assert.True(t, duplicate.IsNew())
+	assert.Nil(t, duplicate.ID())
+	assert.Nil(t, duplicate.OriginalID())
+	assert.NotEqual(t, e.UUID(), duplicate.UUID())
+	assert.Same(t, newUUID, duplicate.UUID())
+
+	assert.True(t, cebt.moduleHandler.called(cebt.entityTypeID+"_duplicate", duplicate, coreentity.EntityInterface(e)), "hook_ENTITY_TYPE_duplicate invoked")
+	assert.True(t, cebt.moduleHandler.called("entity_duplicate", duplicate, coreentity.EntityInterface(e)), "hook_entity_duplicate invoked")
 }
 
 // ConfigEntityBaseUnitTest_testSort ports:
@@ -499,7 +831,36 @@ func ConfigEntityBaseUnitTest_testCreateDuplicate(t *testing.T) {
 //	  $this->assertSame($entity_a, $list[0]);
 //	}
 func ConfigEntityBaseUnitTest_testSort(t *testing.T) {
-	testkit.TODO(t)
+	cebt.entityType.keys["label"] = "label"
+	t.Cleanup(func() {
+		assert.True(t, slices.Contains(cebt.entityType.keyCalls, "label"), "getKey('label') expects atLeastOnce()")
+	})
+
+	entityA := newSortTestConfigEntityWithWeight(phparray.Of("label", "foo"), cebt.entityTypeID, cebt.services)
+	entityB := newSortTestConfigEntityWithWeight(phparray.Of("label", "bar"), cebt.entityTypeID, cebt.services)
+	usort := func(list []entity.ConfigEntityInterface) {
+		sort.SliceStable(list, func(i, j int) bool { return entity.Sort(list[i], list[j]) < 0 })
+	}
+
+	// Test sorting by label.
+	list := []entity.ConfigEntityInterface{entityA, entityB}
+	usort(list)
+	assert.True(t, list[0] == entity.ConfigEntityInterface(entityB), "assertSame($entity_b, $list[0])")
+
+	list = []entity.ConfigEntityInterface{entityB, entityA}
+	usort(list)
+	assert.True(t, list[0] == entity.ConfigEntityInterface(entityB), "assertSame($entity_b, $list[0])")
+
+	// Test sorting by weight.
+	entityA.Set("weight", int64(0))
+	entityB.Set("weight", int64(1))
+	list = []entity.ConfigEntityInterface{entityB, entityA}
+	usort(list)
+	assert.True(t, list[0] == entity.ConfigEntityInterface(entityA), "assertSame($entity_a, $list[0])")
+
+	list = []entity.ConfigEntityInterface{entityA, entityB}
+	usort(list)
+	assert.True(t, list[0] == entity.ConfigEntityInterface(entityA), "assertSame($entity_a, $list[0])")
 }
 
 // ConfigEntityBaseUnitTest_testToArray ports:
@@ -515,7 +876,14 @@ func ConfigEntityBaseUnitTest_testSort(t *testing.T) {
 //	  $this->assertEquals(['configId' => $this->entity->id(), 'dependencies' => []], $properties);
 //	}
 func ConfigEntityBaseUnitTest_testToArray(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: the typed config manager's getDefinition() is never called; Gopal's
+	// ConfigEntityBase has no typed config manager to call.
+	cebt.entityType.propertiesToExport = phparray.Of("id", "configId", "dependencies", "dependencies")
+	properties, err := cebt.entity.ToArray()
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.Equal(t, phparray.Of("configId", cebt.entity.ID(), "dependencies", phparray.New()), properties)
 }
 
 // ConfigEntityBaseUnitTest_testToArrayIdKey ports:
@@ -546,7 +914,41 @@ func ConfigEntityBaseUnitTest_testToArray(t *testing.T) {
 //	  $this->assertEquals(['configId' => $entity->id(), 'dependencies' => []], $properties);
 //	}
 func ConfigEntityBaseUnitTest_testToArrayIdKey(t *testing.T) {
-	testkit.TODO(t)
+	e := &stubConfigEntityIDGet{id: cebt.id}
+	e.InitConfig(e, nil, phparray.New(), cebt.entityTypeID, cebt.services)
+	cebt.entityType.propertiesToExport = phparray.Of("id", "configId", "dependencies", "dependencies")
+	cebt.entityType.keys["id"] = "id"
+	t.Cleanup(func() {
+		assert.True(t, e.idCalls >= 1, "id() expects atLeastOnce()")
+		assert.Equal(t, []string{"dependencies"}, e.getCalls, "get('dependencies') expects once()")
+		assert.Equal(t, []string{"id"}, cebt.entityType.keyCalls, "getKey('id') expects once()")
+	})
+	properties, err := e.ToArray()
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.Equal(t, phparray.Of("configId", e.ID(), "dependencies", phparray.New()), properties)
+}
+
+// stubConfigEntityIDGet is StubConfigEntity mocked with onlyMethods(['id', 'get']).
+type stubConfigEntityIDGet struct {
+	entity.StubConfigEntity
+	id       string
+	idCalls  int
+	getCalls []string
+}
+
+func (e *stubConfigEntityIDGet) ID() any {
+	e.idCalls++
+	return e.id
+}
+
+func (e *stubConfigEntityIDGet) Get(property string) any {
+	e.getCalls = append(e.getCalls, property)
+	if property == "dependencies" {
+		return phparray.New()
+	}
+	return nil
 }
 
 // ConfigEntityBaseUnitTest_testThirdPartySettings ports:
@@ -578,7 +980,31 @@ func ConfigEntityBaseUnitTest_testToArrayIdKey(t *testing.T) {
 //	  $this->assertEquals([$third_party], $this->entity->getThirdPartyProviders());
 //	}
 func ConfigEntityBaseUnitTest_testThirdPartySettings(t *testing.T) {
-	testkit.TODO(t)
+	e := cebt.entity
+	key := "test"
+	thirdParty := "test_provider"
+	value := testkit.RandomString(t, 8)
+
+	// Test getThirdPartySetting() with no settings.
+	assert.Equal(t, any(value), e.ThirdPartySetting(thirdParty, key, value))
+	assert.Nil(t, e.ThirdPartySetting(thirdParty, key, nil))
+
+	// Test setThirdPartySetting().
+	e.SetThirdPartySetting(thirdParty, key, value)
+	assert.Equal(t, any(value), e.ThirdPartySetting(thirdParty, key, nil))
+	assert.Equal(t, any(value), e.ThirdPartySetting(thirdParty, key, testkit.RandomString(t, 8)))
+
+	// Test getThirdPartySettings().
+	e.SetThirdPartySetting(thirdParty, "test2", "value2")
+	assert.Equal(t, phparray.Of(key, value, "test2", "value2"), e.ThirdPartySettings(thirdParty))
+
+	// Test getThirdPartyProviders().
+	e.SetThirdPartySetting("test_provider2", key, value)
+	assert.Equal(t, []string{thirdParty, "test_provider2"}, e.ThirdPartyProviders())
+
+	// Test unsetThirdPartyProviders().
+	e.UnsetThirdPartySetting("test_provider2", key)
+	assert.Equal(t, []string{thirdParty}, e.ThirdPartyProviders())
 }
 
 // ConfigEntityBaseUnitTest_testToArraySchemaException ports:
@@ -595,7 +1021,11 @@ func ConfigEntityBaseUnitTest_testThirdPartySettings(t *testing.T) {
 //	  $this->entity->toArray();
 //	}
 func ConfigEntityBaseUnitTest_testToArraySchemaException(t *testing.T) {
-	testkit.TODO(t)
+	cebt.entityType.propertiesToExport = nil
+	cebt.entityType.class = "FooConfigEntity"
+	_, err := cebt.entity.ToArray()
+	assert.ErrorIs(t, err, schema.ErrSchemaIncomplete)
+	assert.ErrorContains(t, err, "Entity type 'FooConfigEntity' is missing 'config_export' definition in its annotation")
 }
 
 // ConfigEntityBaseUnitTest_testSetWithPluginCollections ports:
@@ -631,7 +1061,27 @@ func ConfigEntityBaseUnitTest_testToArraySchemaException(t *testing.T) {
 //	  $this->assertSame($expected_value, $instance->getConfiguration()['foo']);
 //	}
 func ConfigEntityBaseUnitTest_testSetWithPluginCollections(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	syncing, expectedValue := a.Bool(0), a.Str(1)
+	instanceID := "the_instance_id"
+	instance := newTestConfigurablePlugin(phparray.Of("foo", "original_value"), instanceID, phparray.New())
+
+	pluginManager := &fakePluginManager{instanceID: instanceID, instance: instance}
+	if syncing {
+		t.Cleanup(func() { assert.Equal(t, 0, pluginManager.calls, "createInstance() shouldNotBeCalled()") })
+	}
+
+	entityValues := phparray.Of("the_plugin_collection_config", phparray.Of(
+		instanceID, phparray.Of("id", instanceID, "foo", "original_value"),
+	))
+	e := newTestConfigEntityWithPluginCollections(entityValues, cebt.entityTypeID, cebt.services)
+	e.SetSyncing(syncing)
+	e.SetPluginManager(pluginManager)
+
+	// After creating the entity, change the configuration using the entity.
+	_, err := e.Set("the_plugin_collection_config", phparray.Of(instanceID, phparray.Of("id", instanceID, "foo", "new_value")))
+	assert.NoError(t, err)
+
+	assert.Same(t, any(expectedValue), instance.Configuration().Value("foo"))
 }
 
 // ConfigEntityBaseUnitTest_testPreSaveWithPluginCollections ports:
@@ -685,7 +1135,36 @@ func ConfigEntityBaseUnitTest_testSetWithPluginCollections(t *testing.T, a testk
 //	  $this->assertSame($expected_value, $entity->get('the_plugin_collection_config')[$instance_id]['foo']);
 //	}
 func ConfigEntityBaseUnitTest_testPreSaveWithPluginCollections(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	syncing, expectedValue := a.Bool(0), a.Str(1)
+	instanceID := "the_instance_id"
+	instance := newTestConfigurablePlugin(phparray.Of("foo", "original_value"), instanceID, phparray.Of("provider", "core"))
+
+	pluginManager := &fakePluginManager{instanceID: instanceID, instance: instance}
+	if syncing {
+		t.Cleanup(func() { assert.Equal(t, 0, pluginManager.calls, "createInstance() shouldNotBeCalled()") })
+	}
+
+	entityValues := phparray.Of("the_plugin_collection_config", phparray.Of(
+		instanceID, phparray.Of("id", instanceID, "foo", "original_value"),
+	))
+	e := newTestConfigEntityWithPluginCollections(entityValues, cebt.entityTypeID, cebt.services)
+	e.SetSyncing(syncing)
+	e.SetPluginManager(pluginManager)
+
+	// After creating the entity, change the plugin configuration.
+	instance.SetConfiguration(phparray.Of("foo", "new_value"))
+
+	storage := &fakeStorage{query: &fakeQuery{}, unchanged: e}
+	assert.NoError(t, e.PreSave(context.Background(), storage))
+
+	conf, _ := e.Get("the_plugin_collection_config").(*phparray.Array)
+	var foo any
+	if conf != nil {
+		if c, ok := conf.Value(instanceID).(*phparray.Array); ok {
+			foo = c.Value("foo")
+		}
+	}
+	assert.Same(t, any(expectedValue), foo)
 }
 
 // ConfigEntityBaseUnitTest_testTrustDataDeprecations ports:
@@ -698,5 +1177,9 @@ func ConfigEntityBaseUnitTest_testPreSaveWithPluginCollections(t *testing.T, a t
 //	  $this->assertTrue($this->entity->hasTrustedData());
 //	}
 func ConfigEntityBaseUnitTest_testTrustDataDeprecations(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: expectUserDeprecationMessage() checks PHP's E_USER_DEPRECATED; Gopal has no
+	// deprecation channel, so only the behaviour of the deprecated methods is checked.
+	assert.False(t, cebt.entity.HasTrustedData())
+	cebt.entity.TrustData()
+	assert.True(t, cebt.entity.HasTrustedData())
 }

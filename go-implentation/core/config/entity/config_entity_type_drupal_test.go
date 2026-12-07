@@ -5,10 +5,28 @@
 package entity_test
 
 import (
+	"fmt"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// setUpConfigEntityType is ConfigEntityTypeTest::setUpConfigEntityType().
+func setUpConfigEntityType(t *testing.T, definition *phparray.Array) *entity.ConfigEntityType {
+	t.Helper()
+	if definition.Value("id") == nil {
+		definition.Set("id", "example_config_entity_type")
+	}
+	et, err := entity.NewConfigEntityType(definition)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return et
+}
 
 // ConfigEntityTypeTest_setUp ports:
 //
@@ -21,7 +39,9 @@ import (
 //	  \Drupal::setContainer($container);
 //	}
 func ConfigEntityTypeTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: the typed config manager mock is put in the container for code that reads it
+	// from \Drupal; ConfigEntityType does not use it, and Gopal has no container.
+	testkit.UnitTestCaseSetUp(t)
 }
 
 // ConfigEntityTypeTest_testConfigPrefixLengthExceeds ports:
@@ -39,7 +59,15 @@ func ConfigEntityTypeTest_setUp(t *testing.T) {
 //	  $this->assertEmpty($config_entity->getConfigPrefix());
 //	}
 func ConfigEntityTypeTest_testConfigPrefixLengthExceeds(t *testing.T) {
-	testkit.TODO(t)
+	definition := phparray.Of(
+		"provider", testkit.RandomMachineName(t, 24),
+		"config_prefix", testkit.RandomMachineName(t, 59),
+	)
+	configEntity := setUpConfigEntityType(t, definition)
+	prefix, err := configEntity.ConfigPrefix()
+	assert.ErrorIs(t, err, config.ErrConfigPrefixLength)
+	assert.ErrorContains(t, err, fmt.Sprintf("The configuration file name prefix %s.%s exceeds the maximum character limit of %d", definition.Value("provider"), definition.Value("config_prefix"), entity.PrefixLength))
+	assert.Equal(t, "", prefix)
 }
 
 // ConfigEntityTypeTest_testConfigPrefixLengthValid ports:
@@ -56,7 +84,15 @@ func ConfigEntityTypeTest_testConfigPrefixLengthExceeds(t *testing.T) {
 //	  $this->assertEquals($expected_prefix, $config_entity->getConfigPrefix());
 //	}
 func ConfigEntityTypeTest_testConfigPrefixLengthValid(t *testing.T) {
-	testkit.TODO(t)
+	definition := phparray.Of(
+		"provider", testkit.RandomMachineName(t, 24),
+		"config_prefix", testkit.RandomMachineName(t, 58),
+	)
+	configEntity := setUpConfigEntityType(t, definition)
+	expectedPrefix := fmt.Sprint(definition.Value("provider")) + "." + fmt.Sprint(definition.Value("config_prefix"))
+	prefix, err := configEntity.ConfigPrefix()
+	assert.NoError(t, err)
+	assert.Equal(t, expectedPrefix, prefix)
 }
 
 // ConfigEntityTypeTest_testConstruct ports:
@@ -68,7 +104,11 @@ func ConfigEntityTypeTest_testConfigPrefixLengthValid(t *testing.T) {
 //	  $this->assertEquals('Drupal\Core\Config\Entity\ConfigEntityStorage', $config_entity->getStorageClass());
 //	}
 func ConfigEntityTypeTest_testConstruct(t *testing.T) {
-	testkit.TODO(t)
+	configEntity, err := entity.NewConfigEntityType(phparray.Of("id", "example_config_entity_type"))
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.Equal(t, `Drupal\Core\Config\Entity\ConfigEntityStorage`, configEntity.StorageClass())
 }
 
 // ConfigEntityTypeTest_testConstructBadStorage ports:
@@ -82,7 +122,12 @@ func ConfigEntityTypeTest_testConstruct(t *testing.T) {
 //	  ]);
 //	}
 func ConfigEntityTypeTest_testConstructBadStorage(t *testing.T) {
-	testkit.TODO(t)
+	_, err := entity.NewConfigEntityType(phparray.Of(
+		"id", "example_config_entity_type",
+		"handlers", phparray.Of("storage", `\Drupal\Core\Entity\KeyValueStore\KeyValueEntityStorage`),
+	))
+	assert.ErrorIs(t, err, entity.ErrStorageClass)
+	assert.ErrorContains(t, err, `\Drupal\Core\Entity\KeyValueStore\KeyValueEntityStorage is not \Drupal\Core\Config\Entity\ConfigEntityStorage or it does not extend it`)
 }
 
 // ConfigEntityTypeTest_testSetStorageClass ports:
@@ -94,7 +139,10 @@ func ConfigEntityTypeTest_testConstructBadStorage(t *testing.T) {
 //	  $config_entity->setStorageClass('\Drupal\Core\Entity\KeyValueStore\KeyValueEntityStorage');
 //	}
 func ConfigEntityTypeTest_testSetStorageClass(t *testing.T) {
-	testkit.TODO(t)
+	configEntity := setUpConfigEntityType(t, phparray.New())
+	_, err := configEntity.SetStorageClass(`\Drupal\Core\Entity\KeyValueStore\KeyValueEntityStorage`)
+	assert.ErrorIs(t, err, entity.ErrStorageClass)
+	assert.ErrorContains(t, err, `\Drupal\Core\Entity\KeyValueStore\KeyValueEntityStorage is not \Drupal\Core\Config\Entity\ConfigEntityStorage or it does not extend it`)
 }
 
 // ConfigEntityTypeTest_testGetConfigPrefix ports:
@@ -105,7 +153,10 @@ func ConfigEntityTypeTest_testSetStorageClass(t *testing.T) {
 //	  $this->assertSame($expected, $entity_type->getConfigPrefix());
 //	}
 func ConfigEntityTypeTest_testGetConfigPrefix(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	entityType := setUpConfigEntityType(t, testkit.ToArray(a.Get(0, nil)))
+	prefix, err := entityType.ConfigPrefix()
+	assert.NoError(t, err)
+	assert.Same(t, a.Str(1), prefix)
 }
 
 // ConfigEntityTypeTest_testGetPropertiesToExport ports:
@@ -121,7 +172,14 @@ func ConfigEntityTypeTest_testGetConfigPrefix(t *testing.T, a testkit.Args) {
 //	  $this->assertSame($expected, $properties_to_export);
 //	}
 func ConfigEntityTypeTest_testGetPropertiesToExport(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	entityType := setUpConfigEntityType(t, testkit.ToArray(a.Get(0, nil)))
+	expected := testkit.ToArray(a.Get(1, nil))
+	propertiesToExport := entityType.PropertiesToExport(nil)
+	assert.Same(t, expected, propertiesToExport)
+
+	// Ensure the method is idempotent.
+	propertiesToExport = entityType.PropertiesToExport(nil)
+	assert.Same(t, expected, propertiesToExport)
 }
 
 // ConfigEntityTypeTest_testGetPropertiesToExportNoFallback ports:
@@ -133,7 +191,11 @@ func ConfigEntityTypeTest_testGetPropertiesToExport(t *testing.T, a testkit.Args
 //	  $this->assertNull($config_entity_type->getPropertiesToExport());
 //	}
 func ConfigEntityTypeTest_testGetPropertiesToExportNoFallback(t *testing.T) {
-	testkit.TODO(t)
+	configEntityType, err := entity.NewConfigEntityType(phparray.Of("id", "example_config_entity_type"))
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.True(t, configEntityType.PropertiesToExport(nil) == nil, "assertNull")
 }
 
 // ConfigEntityTypeTest_testHasIntegerId ports:
@@ -145,5 +207,9 @@ func ConfigEntityTypeTest_testGetPropertiesToExportNoFallback(t *testing.T) {
 //	  $this->assertFalse($config_entity_type->hasIntegerId());
 //	}
 func ConfigEntityTypeTest_testHasIntegerId(t *testing.T) {
-	testkit.TODO(t)
+	configEntityType, err := entity.NewConfigEntityType(phparray.Of("id", "example_config_entity_type"))
+	if !assert.NoError(t, err) {
+		return
+	}
+	assert.False(t, configEntityType.HasIntegerID())
 }
