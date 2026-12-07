@@ -316,8 +316,8 @@ func (s *Site) helpHooks() []help.Implementation {
 	return list
 }
 
-// InstallWith is `gopal install` for the site's database: the host's tables (users,
-// sessions, key_value), the config table, core's default configuration, then the modules
+// InstallWith is `gopal install` for the site's database: the host's tables (sessions,
+// key_value), the config table, core's default configuration, then the modules
 // in the order Drupal's installer installs them (the database driver's module, system,
 // the required modules, the others) through module_installer, and Claro through
 // theme_installer as the default and administration theme. src.DrupalRoot is required:
@@ -332,9 +332,6 @@ func InstallWith(ctx context.Context, conn *db.Connection, src ModuleSource) err
 	if src.DrupalRoot == "" {
 		return errors.New("site: installing needs the Drupal checkout (ModuleSource.DrupalRoot)")
 	}
-	if err := (&user.DBStorage{DB: conn}).Install(ctx); err != nil {
-		return err
-	}
 	if err := (&session.Manager{DB: conn}).Install(ctx); err != nil {
 		return err
 	}
@@ -343,6 +340,11 @@ func InstallWith(ctx context.Context, conn *db.Connection, src ModuleSource) err
 	}
 	cs := NewConfigServices(conn, src)
 	if err := cs.Active.EnsureTableExists(ctx); err != nil {
+		return err
+	}
+	// A database whose user tables Gopal's storage before the Entity API created gets the
+	// user entity's tables and installed definitions (users.go).
+	if _, err := upgradeLegacyUserStorage(ctx, cs); err != nil {
 		return err
 	}
 	exists, err := cs.Active.Exists(ctx, "core.extension")
@@ -366,6 +368,9 @@ func InstallWith(ctx context.Context, conn *db.Connection, src ModuleSource) err
 		if err := createTables(ctx, conn, x.kernel.regs.Schemas); err != nil {
 			return err
 		}
+		if err := ensureAdministratorRole(ctx, cs); err != nil {
+			return err
+		}
 		return installMenu(ctx, conn, src, x.kernel.modules)
 	}
 	names := defaultModuleList()
@@ -375,6 +380,9 @@ func InstallWith(ctx context.Context, conn *db.Connection, src ModuleSource) err
 		cs.keepExistingTables = true
 	}
 	if err := cs.installSite(ctx, names); err != nil {
+		return err
+	}
+	if err := ensureAdministratorRole(ctx, cs); err != nil {
 		return err
 	}
 	if hasLegacy {

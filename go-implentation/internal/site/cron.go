@@ -155,7 +155,9 @@ func (s *Site) buildCron() error {
 	if s.cfg.DB == nil {
 		return nil
 	}
-	s.configs = NewConfigServices(s.cfg.DB, ModuleSource{DrupalRoot: s.cfg.DrupalRoot, PluginDir: s.cfg.PluginDir, HostABI: s.cfg.HostABI})
+	if s.configs == nil {
+		s.configs = NewConfigServices(s.cfg.DB, ModuleSource{DrupalRoot: s.cfg.DrupalRoot, PluginDir: s.cfg.PluginDir, HostABI: s.cfg.HostABI})
+	}
 	c.Set("config.factory", s.configs.Factory)
 
 	// plugin.manager.queue_worker over the sdk modules' queue workers.

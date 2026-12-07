@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/access"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/enhancer"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/entity"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/paramconverter"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/routing"
 )
@@ -19,9 +19,8 @@ import (
 // paramconverter_manager, route_enhancer.param_conversion (ParamConversionEnhancer) and the
 // route options EntityResolverManager adds when the router is rebuilt.
 //
-// The Entity API is being ported in core/entity; until the site uses it, the converter
-// reaches the user module's storage through userEntityTypeManager and userEntityRepository,
-// which implement only the small interfaces the converter declares.
+// The converter reaches entity_type.manager and entity.repository (entity.go) through
+// entityTypeManager and entityRepository, which give them the converters' interfaces.
 
 // paramConverterEntity is the paramconverter.entity service ID.
 const paramConverterEntity = "paramconverter.entity"
@@ -29,8 +28,8 @@ const paramConverterEntity = "paramconverter.entity"
 // buildParamConversion is paramconverter_manager with its converters, its
 // setRouteParameterConverters() over the routes, and the enhancer.
 func (s *Site) buildParamConversion() {
-	types := userEntityTypeManager{}
-	repository := userEntityRepository{site: s}
+	types := entityTypeManager{e: s.entities}
+	repository := entityRepository{e: s.entities}
 	manager := paramconverter.NewParamConverterManager(paramconverter.NewServiceLocator(
 		paramconverter.Factory{ID: paramConverterEntity, New: func() paramconverter.ParamConverter {
 			return paramconverter.NewEntityConverter(types, repository)
@@ -55,7 +54,7 @@ var controllerEntityParameters = map[string]map[string]string{
 // setEntityRouteOptions is EntityResolverManager::setRouteOptions(): the parameters option
 // of a route whose controller takes entities, or whose _entity_view/_entity_form names an
 // entity type that is a path parameter.
-func setEntityRouteOptions(route *routing.Route, types userEntityTypeManager) {
+func setEntityRouteOptions(route *routing.Route, types entityTypeManager) {
 	if params, ok := controllerEntityParameters[strings.TrimPrefix(route.Default("_controller"), `\`)]; ok {
 		definitions := routeParameters(route)
 		for name, entityType := range params {
@@ -76,7 +75,7 @@ func setEntityRouteOptions(route *routing.Route, types userEntityTypeManager) {
 }
 
 // setParametersFromEntityInformation is setParametersFromEntityInformation().
-func setParametersFromEntityInformation(route *routing.Route, types userEntityTypeManager) {
+func setParametersFromEntityInformation(route *routing.Route, types entityTypeManager) {
 	var entityType string
 	if v := route.Default("_entity_view"); v != "" {
 		entityType, _, _ = strings.Cut(v, ".")
@@ -124,60 +123,100 @@ func parameterDefinition(definitions *phparray.Array, name string) *phparray.Arr
 	return d
 }
 
-// userEntityTypeManager is entity_type.manager as the converters see it: the user entity
-// type, Gopal's only stored entity type.
-type userEntityTypeManager struct{}
+// entityTypeManager is entity_type.manager as the converters see it.
+type entityTypeManager struct{ e *entityServices }
 
 // HasDefinition is hasDefinition().
-func (userEntityTypeManager) HasDefinition(entityTypeID string) bool { return entityTypeID == "user" }
-
-// Storage is getStorage(): user has no revisions, so there is nothing to load.
-func (userEntityTypeManager) Storage(entityTypeID string) (paramconverter.EntityStorage, error) {
-	return nil, fmt.Errorf(`site: the "%s" entity type does not exist or has no revisions`, entityTypeID)
+func (m entityTypeManager) HasDefinition(entityTypeID string) bool {
+	if m.e == nil {
+		for _, et := range hostEntityTypes() {
+			if et.ID() == entityTypeID {
+				return true
+			}
+		}
+		return false
+	}
+	return m.e.Types.HasDefinition(entityTypeID)
 }
 
-// userEntityRepository is entity.repository for the user entity type, over the user
-// module's storage. Users are not translatable or revisionable: the canonical and active
-// entities are the stored account.
-type userEntityRepository struct{ site *Site }
+// Storage is getStorage().
+func (m entityTypeManager) Storage(entityTypeID string) (paramconverter.EntityStorage, error) {
+	if m.e == nil {
+		return nil, fmt.Errorf(`%w: "%s"`, errUnknownEntityType, entityTypeID)
+	}
+	storage, err := m.e.Types.Storage(entityTypeID)
+	if err != nil {
+		return nil, err
+	}
+	r, ok := storage.(interface {
+		LoadRevision(ctx context.Context, revisionID any) (entity.EntityInterface, error)
+	})
+	if !ok {
+		return nil, fmt.Errorf(`site: the "%s" storage cannot load revisions`, entityTypeID)
+	}
+	return revisionLoader{r.LoadRevision}, nil
+}
 
-// errUnknownEntityType is PluginNotFoundException for an entity type Gopal does not store.
+type revisionLoader struct {
+	load func(ctx context.Context, revisionID any) (entity.EntityInterface, error)
+}
+
+// LoadRevision is loadRevision(): nil is NULL.
+func (l revisionLoader) LoadRevision(ctx context.Context, revisionID any) (any, error) {
+	e, err := l.load(ctx, revisionID)
+	if err != nil || e == nil {
+		return nil, err
+	}
+	return e, nil
+}
+
+// entityRepository is entity.repository as the converters see it.
+type entityRepository struct{ e *entityServices }
+
+// errUnknownEntityType is PluginNotFoundException for an entity type Gopal does not have.
 var errUnknownEntityType = errors.New("site: unknown entity type")
 
+func (r entityRepository) repository() *entity.EntityRepository {
+	repo, _ := r.e.Services.Extra["entity.repository"].(*entity.EntityRepository)
+	return repo
+}
+
 // Canonical is getCanonical(): the loaded entity, or nil.
-func (r userEntityRepository) Canonical(ctx context.Context, entityTypeID string, entityID any, _ *phparray.Array) (any, error) {
-	return r.load(ctx, entityTypeID, entityID)
+func (r entityRepository) Canonical(ctx context.Context, entityTypeID string, entityID any, contexts *phparray.Array) (any, error) {
+	if r.e == nil {
+		return nil, nil
+	}
+	e, err := r.repository().Canonical(ctx, entityTypeID, entityID, contexts)
+	if err != nil || e == nil {
+		// A nil entity must be a nil interface: NULL.
+		return nil, err
+	}
+	return e, nil
 }
 
 // Active is getActive().
-func (r userEntityRepository) Active(ctx context.Context, entityTypeID string, entityID any) (any, error) {
-	return r.load(ctx, entityTypeID, entityID)
-}
-
-// TranslationFromContext is getTranslationFromContext(): users have one translation.
-func (r userEntityRepository) TranslationFromContext(_ context.Context, entity paramconverter.Entity, _ *phparray.Array) (any, error) {
-	return entity, nil
-}
-
-// load is the user storage's load(): an ID that is not an integer is no entity
-// (SqlContentEntityStorage::cleanIds()).
-func (r userEntityRepository) load(ctx context.Context, entityTypeID string, entityID any) (any, error) {
-	if entityTypeID != "user" {
-		return nil, fmt.Errorf(`%w: "%s"`, errUnknownEntityType, entityTypeID)
-	}
-	if r.site.Users == nil {
+func (r entityRepository) Active(ctx context.Context, entityTypeID string, entityID any) (any, error) {
+	if r.e == nil {
 		return nil, nil
 	}
-	uid, err := strconv.ParseInt(phparray.ScalarString(entityID), 10, 64)
-	if err != nil {
-		return nil, nil
-	}
-	account, err := r.site.Users.Load(ctx, uid)
-	if err != nil || account == nil {
-		// A nil *user.Account must be a nil interface: NULL.
+	e, err := r.repository().Active(ctx, entityTypeID, entityID, nil)
+	if err != nil || e == nil {
 		return nil, err
 	}
-	return account, nil
+	return e, nil
+}
+
+// TranslationFromContext is getTranslationFromContext().
+func (r entityRepository) TranslationFromContext(_ context.Context, e paramconverter.Entity, contexts *phparray.Array) (any, error) {
+	ent, ok := e.(entity.EntityInterface)
+	if !ok || r.e == nil {
+		return e, nil
+	}
+	t, err := r.repository().TranslationFromContext(ent, "", contexts)
+	if err != nil || t == nil {
+		return nil, err
+	}
+	return t, nil
 }
 
 // accessParamConverter is paramconverter_manager as the access manager uses it:

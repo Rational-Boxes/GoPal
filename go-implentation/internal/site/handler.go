@@ -442,9 +442,13 @@ func (s *Site) buildControllers() map[string]controller {
 		},
 		// EntityViewController::view() of the upcast {user}.
 		"user.full": func(ctx context.Context, m *routing.Match) (*response, error) {
-			account, ok := routeParameter(ctx, "user").(*user.Account)
+			u, ok := routeParameter(ctx, "user").(*user.User)
 			if !ok {
 				return nil, errors.New("site: user.full without a user entity")
+			}
+			account, err := s.Users.AccountOf(ctx, u)
+			if err != nil {
+				return nil, err
 			}
 			return &response{main: user.View(account, time.Now().Unix())}, nil
 		},

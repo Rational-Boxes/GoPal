@@ -94,7 +94,7 @@ type Site struct {
 	Renderer *render.Renderer
 	Forms    *form.Builder
 	HTML     *maincontent.HTMLRenderer
-	Users    *user.DBStorage
+	Users    *user.AccountStorage
 	Sessions *session.Manager
 	CSRF     *access.CsrfTokenGenerator
 	Flood    flood.Backend
@@ -148,7 +148,9 @@ type Site struct {
 	SystemController *system.SystemController
 	menuCache        cache.Backend
 	// caches are the cache services (cache.go).
-	caches          *siteCaches
+	caches *siteCaches
+	// entities are the Entity API services (entity.go).
+	entities        *entityServices
 	adminPreprocess *system.AdminPreprocess
 
 	// Cron (cron.go): the state service, the configuration services at run time, the
@@ -175,6 +177,11 @@ func New(cfg Config) (*Site, error) {
 	if err := s.setUpModules(context.Background()); err != nil {
 		return nil, err
 	}
+	if cfg.DB != nil {
+		if err := s.buildEntities(context.Background()); err != nil {
+			return nil, err
+		}
+	}
 	if err := s.buildRouting(); err != nil {
 		return nil, err
 	}
@@ -186,7 +193,6 @@ func New(cfg Config) (*Site, error) {
 		return nil, err
 	}
 	if cfg.DB != nil {
-		s.Users = &user.DBStorage{DB: cfg.DB}
 		s.Sessions = &session.Manager{DB: cfg.DB}
 	}
 	s.buildAuthentication()

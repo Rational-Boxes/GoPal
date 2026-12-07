@@ -8,6 +8,7 @@ import (
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/access"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/entity"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/routing"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/session"
@@ -208,62 +209,24 @@ func (c customAccessCallbacks) CallableFromDefinition(definition string) (access
 	}, nil
 }
 
-// entityAccess is EntityAccessCheck (access_check.entity) for the user entity, the only
-// entity type ported: _entity_access "user.<operation>" asks UserAccessControlHandler about
-// the route's upcast user parameter. A parameter that is not a user entity (not upcast) is
-// neutral.
-func (s *Site) entityAccess(_ context.Context, args *access.Arguments) (access.Result, error) {
+// entityAccess is EntityAccessCheck (access_check.entity): _entity_access
+// "<entity_type>.<operation>" asks the entity's access control handler about the route's
+// upcast parameter. A parameter that is not an entity (not upcast) is neutral.
+func (s *Site) entityAccess(ctx context.Context, args *access.Arguments) (access.Result, error) {
 	requirement := phparray.ScalarString(args.Route.GetRequirements().Value("_entity_access"))
 	entityType, operation, _ := strings.Cut(requirement, ".")
-	if entityType != "user" || args.Parameters == nil {
+	if args.Parameters == nil || s.entities == nil {
 		return access.Neutral(), nil
 	}
-	target, ok := args.Parameters.Value(entityType).(*user.Account)
+	target, ok := args.Parameters.Value(entityType).(entity.EntityInterface)
 	if !ok || target == nil {
 		return access.Neutral(), nil
 	}
-	return userAccess(target, operation, args.Account), nil
-}
-
-// userAccess is UserAccessControlHandler::checkAccess() for view, update and delete.
-func userAccess(entity *user.Account, operation string, account sdk.Account) *access.AccessResult {
-	// The anonymous user's profile can neither be viewed, updated nor deleted.
-	if entity.UID == 0 {
-		return access.Forbidden()
+	h, err := s.entities.accessHandler(target.EntityTypeID())
+	if err != nil {
+		return nil, err
 	}
-	// Administrators can view/update/delete all user profiles.
-	if account.HasPermission("administer users") {
-		return access.Allowed().CachePerPermissions()
-	}
-	switch operation {
-	case "view":
-		// Only allow view access if the account is active.
-		result := access.AllowedIfHasPermission(account, "access user profiles")
-		if result.IsAllowed() {
-			// adapt: the entity's cacheable dependency (its user:<id> tag) is added as a tag.
-			active := access.AllowedIf(entity.Status).AddCacheTags([]string{fmt.Sprintf("user:%d", entity.UID)})
-			result = result.And(active)
-			result.SetReason("The 'access user profiles' permission is required and the user must be active.")
-			if result.IsAllowed() {
-				return result
-			}
-		}
-		// Users can view own profiles at all times.
-		return result.Or(access.AllowedIf(account.ID() == entity.UID).AddCacheContexts([]string{"user"}))
-	case "update":
-		// Users can always edit their own account.
-		result := access.AllowedIf(account.ID() == entity.UID).CachePerUser()
-		if !result.IsAllowed() {
-			result.SetReason("Users can only update their own account, unless they have the 'administer users' permission.")
-		}
-		return result
-	case "delete":
-		// Users with 'cancel account' permission can cancel their own account.
-		return access.AllowedIfHasPermission(account, "cancel account").
-			And(access.AllowedIf(account.ID() == entity.UID).CachePerUser())
-	}
-	// No opinion.
-	return access.Neutral()
+	return h.Access(ctx, target, operation, args.Account)
 }
 
 // registerAccess is RegisterAccessCheck (access_check.user.register): registration by

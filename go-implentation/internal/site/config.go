@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/uuid"
@@ -23,6 +24,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/validation"
 	_ "github.com/Rational-Boxes/GoPal/go-implentation/core/validation/constraint"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/system"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 )
 
 // The configuration system of a site (Stage 3): the active configuration lives in the
@@ -56,6 +58,40 @@ type ConfigServices struct {
 	// of a legacy module list (see InstallWith) have theirs already.
 	keepExistingTables bool
 	booted             bool
+	// entityDeps are what the Entity API services are built over (the site sets its cache
+	// services and module list); ents are those services, built on first use (entity.go).
+	entityDeps entityServiceDeps
+	entsOnce   sync.Once
+	ents       *entityServices
+}
+
+// entities are the Entity API services of the site (entity.go).
+func (c *ConfigServices) entities() *entityServices {
+	c.entsOnce.Do(func() {
+		d := c.entityDeps
+		d.Conn, d.Config = c.Conn, c.Factory
+		if d.Modules == nil {
+			d.Modules = func() []string {
+				var names []string
+				if c.Extensions != nil && c.Extensions.handler.ModuleList() != nil {
+					for _, e := range c.Extensions.handler.ModuleList().All() {
+						names = append(names, e.Name())
+					}
+				}
+				return names
+			}
+		}
+		if d.Registrations == nil {
+			d.Registrations = func() *sdk.Registrations {
+				if c.Extensions == nil || c.Extensions.kernel == nil {
+					return nil
+				}
+				return c.Extensions.kernel.regs
+			}
+		}
+		c.ents = newEntityServices(d)
+	})
+	return c.ents
 }
 
 // extensionScanner is the extension discovery of the install storages, which exist before

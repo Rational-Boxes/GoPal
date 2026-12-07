@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
-	"time"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/password"
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/metrics"
@@ -16,7 +15,6 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/site"
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/site/sitetest"
 	_ "github.com/Rational-Boxes/GoPal/go-implentation/internal/staticmodules"
-	"github.com/Rational-Boxes/GoPal/go-implentation/modules/user"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/pgtest"
 )
@@ -36,7 +34,7 @@ func TestSiteBehindServerTier(t *testing.T) {
 		t.Fatal(err)
 	}
 	hash, _ := password.PHPPassword{}.Hash("correct horse battery staple")
-	if _, err := (&user.DBStorage{DB: conn}).Create(ctx, &user.Account{Name: "admin", Mail: "admin@example.com", Pass: hash, Status: true, RoleIDs: []string{user.AdminRole}}, time.Now().Unix()); err != nil {
+	if _, _, err := site.SetUpAdministrator(ctx, conn, site.ModuleSource{DrupalRoot: root}, "admin", "admin@example.com", hash); err != nil {
 		t.Fatal(err)
 	}
 	s, err := site.New(site.Config{DrupalRoot: root, SiteName: "GoPal reference", SiteMail: "admin@example.com", HashSalt: "salt", PrivateKey: "key",

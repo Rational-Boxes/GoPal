@@ -18,7 +18,6 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/gopalbuild"
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/site"
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/site/sitetest"
-	"github.com/Rational-Boxes/GoPal/go-implentation/modules/user"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/pgtest"
 )
@@ -92,7 +91,7 @@ func TestBanAsPlugin(t *testing.T) {
 		t.Fatalf("ban_ip after install: %v %v", exists, err)
 	}
 	hash, _ := password.PHPPassword{}.Hash(adminPass)
-	if _, err := (&user.DBStorage{DB: conn}).Create(ctx, &user.Account{Name: "admin", Mail: "admin@example.com", Pass: hash, Status: true, RoleIDs: []string{user.AdminRole}}, time.Now().Unix()); err != nil {
+	if _, _, err := site.SetUpAdministrator(ctx, conn, site.ModuleSource{DrupalRoot: root}, "admin", "admin@example.com", hash); err != nil {
 		t.Fatal(err)
 	}
 

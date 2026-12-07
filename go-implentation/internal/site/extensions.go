@@ -19,6 +19,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/ext"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/extension"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation"
+	"github.com/Rational-Boxes/GoPal/go-implentation/modules/user"
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 )
 
@@ -134,6 +135,7 @@ func newExtensions(cs *ConfigServices) *Extensions {
 		RebuildRouter: x.kernel.rebuildRouter,
 		ResetSystem:   func(context.Context) error { cs.resetSchema(); return nil },
 		FlushCaches:   x.kernel.flushCaches,
+		EntityTypes:   entityTypeInstaller{cs: cs},
 	}
 	x.ThemeInstaller = &extension.ThemeInstaller{
 		ThemeHandler: x.ThemeHandler, Config: cs.Factory, ConfigInstaller: cs.Installer, Hooks: x.kernel,
@@ -385,6 +387,22 @@ func (k *installerKernel) Invoke(ctx context.Context, module, hook string, args 
 				tables.Set(s.Table, s.Spec)
 			}
 		}
+		if module == "user" {
+			// user_schema(): users_data.
+			keep := false
+			if k.x.cs.keepExistingTables {
+				var err error
+				if keep, err = k.x.conn.Schema().TableExists(ctx, "users_data", true); err != nil {
+					return nil, err
+				}
+			}
+			if !keep {
+				if tables == nil {
+					tables = phparray.New()
+				}
+				tables.Set("users_data", user.UsersDataSchema())
+			}
+		}
 		if tables == nil {
 			return nil, nil
 		}
@@ -401,6 +419,11 @@ func (k *installerKernel) Invoke(ctx context.Context, module, hook string, args 
 				return nil, err
 			}
 		}
+		if hook == "install" && module == "user" {
+			if err := k.userInstall(ctx); err != nil {
+				return nil, err
+			}
+		}
 		for _, impl := range sdk.Implementations(k.regs, h) {
 			if impl.Module == module {
 				return nil, callHook(module, func() error { return impl.Fn(ctx, syncing) })
@@ -408,6 +431,21 @@ func (k *installerKernel) Invoke(ctx context.Context, module, hook string, args 
 		}
 	}
 	return nil, nil
+}
+
+// userInstall is user_install(): the anonymous user and the placeholder for uid 1.
+// A legacy module list's site has its users (see InstallWith).
+func (k *installerKernel) userInstall(ctx context.Context) error {
+	users, err := k.x.cs.entities().users()
+	if err != nil {
+		return err
+	}
+	if k.x.cs.keepExistingTables {
+		if anonymous, err := users.LoadUser(ctx, int64(0)); err != nil || anonymous != nil {
+			return err
+		}
+	}
+	return user.Install(ctx, users)
 }
 
 // InvokeAll is ModuleHandler::invokeAll() for the hooks the installers call that have an
@@ -436,6 +474,16 @@ func (k *installerKernel) InvokeAll(ctx context.Context, hook string, args ...an
 		}
 		modules, _ := args[0].([]string)
 		syncing, _ := args[1].(bool)
+		if hook == "modules_uninstalled" && len(modules) > 0 {
+			// UserHooks::modulesUninstalled(): remove the uninstalled modules' user data.
+			list := phparray.New()
+			for _, m := range modules {
+				list.Append(m)
+			}
+			if err := k.x.cs.entities().UserData.Delete(ctx, list, nil, nil); err != nil {
+				return err
+			}
+		}
 		for _, impl := range sdk.Implementations(k.regs, h) {
 			if err := callHook(impl.Module, func() error { return impl.Fn(ctx, slices.Clone(modules), syncing) }); err != nil {
 				return err

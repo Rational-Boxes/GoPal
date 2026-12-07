@@ -125,7 +125,7 @@ func (p permissionChecker) HasPermission(permission string, account sdk.Account)
 func (s *Site) permissionChecker() *session.PermissionChecker {
 	processor := session.NewAccessPolicyProcessor(nullVariationCache{}, nullVariationCache{}, cache.NullBackend{}, noCurrentUser{}, noAccountSwitcher{})
 	processor.AddAccessPolicy(session.SuperUserAccessPolicy{})
-	processor.AddAccessPolicy(session.NewUserRolesAccessPolicy(roleStorage{}))
+	processor.AddAccessPolicy(session.NewUserRolesAccessPolicy(s.roleLoader()))
 	return session.NewPermissionChecker(processor)
 }
 
@@ -150,10 +150,20 @@ type noAccountSwitcher struct{}
 func (noAccountSwitcher) SwitchTo(sdk.Account) {}
 func (noAccountSwitcher) SwitchBack()          {}
 
-// roleStorage is the user_role entity storage as Gopal knows it: the anonymous and
-// authenticated roles, and the standard profile's administrator role (is_admin). Gopal has
-// no role configuration yet, so the anonymous and authenticated roles grant no permission;
-// unknown roles are skipped (loadMultiple()).
+// roleLoader is the user_role storage (RoleStorage, over the user.role.* configuration);
+// a site without a database has the fixed roles of roleStorage.
+func (s *Site) roleLoader() session.RoleLoader {
+	if s.entities != nil {
+		if roles, err := s.entities.roles(); err == nil {
+			return roles
+		}
+	}
+	return roleStorage{}
+}
+
+// roleStorage is the user_role storage of a site without a database: the anonymous and
+// authenticated roles, which grant no permission, and the standard profile's
+// administrator role (is_admin); unknown roles are skipped (loadMultiple()).
 type roleStorage struct{}
 
 // LoadRoles is loadMultiple().

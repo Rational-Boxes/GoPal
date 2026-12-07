@@ -96,9 +96,16 @@ func TestUserPasswordSubmission(t *testing.T) {
 		t.Fatalf("mail sent for an unknown account: %d", len(sent))
 	}
 	submit("admin", "admin")
-	submit("ADMIN@example.com", "ADMIN@example.com")
+	submit("admin@example.com", "admin@example.com")
 	if len(sent) != 2 {
 		t.Fatalf("mails sent: %d, want 2", len(sent))
+	}
+	// The email field is not case-insensitive (its value property has no case_sensitive
+	// setting), so on PostgreSQL loadByProperties(['mail' => ...]) compares with "=": the
+	// reference site finds no account for the address in other case either.
+	submit("ADMIN@example.com", "ADMIN@example.com")
+	if len(sent) != 2 {
+		t.Fatalf("mail sent for the address in other case: %d", len(sent))
 	}
 	m := sent[0]
 	if m.ID != "user_password_reset" || m.To != "admin@example.com" || m.Header("From") != "GoPal reference <admin@example.com>" ||

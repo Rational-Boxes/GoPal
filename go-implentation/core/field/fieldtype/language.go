@@ -7,6 +7,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/field"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/language"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/validation"
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 )
 
@@ -110,12 +111,18 @@ func (i *LanguageItem) SettableOptions(account sdk.Account) (*phparray.Array, er
 }
 
 // LanguageItemGenerateSampleValue is LanguageItem::generateSampleValue(): a random language
-// of the language manager. adapt: PHP calls an AllowedValues callback when the item
-// definition has one; callbacks by name are not supported, so the language manager's
-// languages are used.
+// of the item definition's AllowedValues callback (a registered static callable that needs
+// no execution context), else of the language manager.
 func LanguageItemGenerateSampleValue(definition field.FieldDefinitionInterface) (*phparray.Array, error) {
 	var langcodes []string
-	if l, ok := field.ServiceOf(definition, "language_manager").(languageLister); ok {
+	// Defer to the callback in the item definition as it can be overridden.
+	if choices, ok, err := allowedValuesCallbackChoices(definition); err != nil {
+		return nil, err
+	} else if ok {
+		for _, c := range choices.Values() {
+			langcodes = append(langcodes, phparray.ScalarString(c))
+		}
+	} else if l, ok := field.ServiceOf(definition, "language_manager").(languageLister); ok {
 		for _, lang := range l.Languages(language.StateAll) {
 			langcodes = append(langcodes, lang.ID())
 		}
@@ -166,3 +173,53 @@ func languageDataManager(storage field.FieldStorageDefinitionInterface) typeddat
 }
 
 var coreTypedData = typeddata.NewTypedDataManager([]string{typeddata.CoreNamespace}, nil)
+
+// definitionServices is the container of a field definition's field type manager.
+type definitionServices struct{ definition any }
+
+func (s definitionServices) Service(id string) any { return field.ServiceOf(s.definition, id) }
+
+// allowedValuesCallbackChoices calls the AllowedValues callback of the item definition's
+// ComplexData constraint on "value", when there is one that can be called here.
+func allowedValuesCallbackChoices(definition field.FieldDefinitionInterface) (*phparray.Array, bool, error) {
+	item, ok := definition.ItemDefinition().(interface{ Constraint(name string) any })
+	if !ok {
+		return nil, false, nil
+	}
+	complex, _ := item.Constraint("ComplexData").(*phparray.Array)
+	if complex == nil {
+		return nil, false, nil
+	}
+	constraint := complex
+	if p, ok := complex.Value("properties").(*phparray.Array); ok {
+		constraint = p
+	}
+	value, _ := constraint.Value("value").(*phparray.Array)
+	if value == nil {
+		return nil, false, nil
+	}
+	allowed, _ := value.Value("AllowedValues").(*phparray.Array)
+	if allowed == nil || allowed.Value("callback") == nil {
+		return nil, false, nil
+	}
+	cb := allowed.Value("callback")
+	if f := validation.LookupStaticCallable(cb); f != nil {
+		cb = f
+	}
+	var choices *phparray.Array
+	var err error
+	switch f := cb.(type) {
+	case validation.ChoicesCallback:
+		choices, err = f()
+	case func() (*phparray.Array, error):
+		choices, err = f()
+	case validation.ContainerChoicesCallback:
+		choices, err = f(definitionServices{definition})
+	default:
+		return nil, false, nil
+	}
+	if err != nil || choices == nil {
+		return nil, false, err
+	}
+	return choices, true, nil
+}

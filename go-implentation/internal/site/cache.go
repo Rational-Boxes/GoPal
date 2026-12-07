@@ -80,7 +80,7 @@ func (c *siteCaches) allBins() []cache.Backend {
 
 // buildCaches wires the cache services (nothing without a database).
 func (s *Site) buildCaches() {
-	if s.cfg.DB != nil {
+	if s.cfg.DB != nil && s.caches == nil {
 		s.caches = newSiteCaches(s.cfg.DB)
 	}
 }

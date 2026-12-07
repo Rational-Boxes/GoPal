@@ -32,6 +32,9 @@ type Account struct {
 	Admin       bool
 	Created     int64
 	Login       int64
+	// Entity is the user entity the account was loaded from (nil for accounts built by
+	// hand, such as Anonymous()).
+	Entity *User
 }
 
 var _ sdk.Account = (*Account)(nil)

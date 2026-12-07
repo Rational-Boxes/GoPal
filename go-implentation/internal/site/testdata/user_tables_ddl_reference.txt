@@ -1,0 +1,58 @@
+col user__roles 01 bundle character varying(128) not null default ''::character varying
+col user__roles 02 deleted smallint not null default 0
+col user__roles 03 entity_id bigint not null
+col user__roles 04 revision_id bigint not null
+col user__roles 05 langcode character varying(32) not null default ''::character varying
+col user__roles 06 delta bigint not null
+col user__roles 07 roles_target_id character varying(255) not null
+col users 01 uid integer not null default nextval('users_uid_seq'::regclass)
+col users 02 uuid character varying(128) not null
+col users 03 langcode character varying(12) not null
+col users_data 01 uid bigint not null default 0
+col users_data 02 module character varying(50) not null default ''::character varying
+col users_data 03 name character varying(128) not null default ''::character varying
+col users_data 04 value bytea
+col users_data 05 serialized integer default 0
+col users_field_data 01 uid bigint not null
+col users_field_data 02 langcode character varying(12) not null
+col users_field_data 03 preferred_langcode character varying(12)
+col users_field_data 04 preferred_admin_langcode character varying(12)
+col users_field_data 05 name character varying(60) not null
+col users_field_data 06 pass character varying(255)
+col users_field_data 07 mail character varying(254)
+col users_field_data 08 timezone character varying(32)
+col users_field_data 09 status smallint
+col users_field_data 10 created integer not null
+col users_field_data 11 changed integer
+col users_field_data 12 access integer not null
+col users_field_data 13 login integer
+col users_field_data 14 init character varying(254)
+col users_field_data 15 default_langcode smallint not null
+con user__roles user__roles____pkey PRIMARY KEY (entity_id, deleted, delta, langcode)
+con user__roles user__roles_delta_check CHECK ((delta >= 0))
+con user__roles user__roles_entity_id_check CHECK ((entity_id >= 0))
+con user__roles user__roles_revision_id_check CHECK ((revision_id >= 0))
+con users users____pkey PRIMARY KEY (uid)
+con users users__user_field__uuid__value__key UNIQUE (uuid)
+con users users_uid_check CHECK ((uid >= 0))
+con users_data users_data____pkey PRIMARY KEY (uid, module, name)
+con users_data users_data_serialized_check CHECK ((serialized >= 0))
+con users_data users_data_uid_check CHECK ((uid >= 0))
+con users_field_data users_field_data____pkey PRIMARY KEY (uid, langcode)
+con users_field_data users_field_data__user__name__key UNIQUE (name, langcode)
+con users_field_data users_field_data_uid_check CHECK ((uid >= 0))
+idx user__roles user__roles____pkey CREATE UNIQUE INDEX user__roles____pkey ON user__roles USING btree (entity_id, deleted, delta, langcode)
+idx user__roles user__roles__bundle__idx CREATE INDEX user__roles__bundle__idx ON user__roles USING btree (bundle)
+idx user__roles user__roles__revision_id__idx CREATE INDEX user__roles__revision_id__idx ON user__roles USING btree (revision_id)
+idx user__roles user__roles__roles_target_id__idx CREATE INDEX user__roles__roles_target_id__idx ON user__roles USING btree (roles_target_id)
+idx users users____pkey CREATE UNIQUE INDEX users____pkey ON users USING btree (uid)
+idx users users__user_field__uuid__value__key CREATE UNIQUE INDEX users__user_field__uuid__value__key ON users USING btree (uuid)
+idx users_data users_data____pkey CREATE UNIQUE INDEX users_data____pkey ON users_data USING btree (uid, module, name)
+idx users_data users_data__module__idx CREATE INDEX users_data__module__idx ON users_data USING btree (module)
+idx users_data users_data__name__idx CREATE INDEX users_data__name__idx ON users_data USING btree (name)
+idx users_field_data users_field_data____pkey CREATE UNIQUE INDEX users_field_data____pkey ON users_field_data USING btree (uid, langcode)
+idx users_field_data users_field_data__user__id__default_langcode__langcode__idx CREATE INDEX users_field_data__user__id__default_langcode__langcode__idx ON users_field_data USING btree (uid, default_langcode, langcode)
+idx users_field_data users_field_data__user__name__key CREATE UNIQUE INDEX users_field_data__user__name__key ON users_field_data USING btree (name, langcode)
+idx users_field_data users_field_data__user_field__access__idx CREATE INDEX users_field_data__user_field__access__idx ON users_field_data USING btree (access)
+idx users_field_data users_field_data__user_field__created__idx CREATE INDEX users_field_data__user_field__created__idx ON users_field_data USING btree (created)
+idx users_field_data users_field_data__user_field__mail__idx CREATE INDEX users_field_data__user_field__mail__idx ON users_field_data USING btree (mail)

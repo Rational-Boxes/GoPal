@@ -203,8 +203,13 @@ func init() {
 		return &ComplexDataConstraintValidator{}, nil
 	})
 	v(ClassAllowedValuesConstraint+"Validator", func(c validation.Container) (validation.ConstraintValidatorInterface, error) {
-		account, _ := c.Service("current_user").(sdk.Account)
-		return NewAllowedValuesConstraintValidator(account), nil
+		var account sdk.Account
+		if c != nil {
+			account, _ = c.Service("current_user").(sdk.Account)
+		}
+		v := NewAllowedValuesConstraintValidator(account)
+		v.services = c
+		return v, nil
 	})
 	v(ClassSerializedConstraint+"Validator", func(validation.Container) (validation.ConstraintValidatorInterface, error) {
 		return &SerializedConstraintValidator{}, nil
@@ -505,6 +510,8 @@ func (v *ComplexDataConstraintValidator) Validate(value any, c *validation.Const
 type AllowedValuesConstraintValidator struct {
 	validation.ChoiceValidator
 	currentUser sdk.Account
+	// services are the container a ContainerChoicesCallback reads.
+	services validation.Container
 }
 
 // NewAllowedValuesConstraintValidator is `new AllowedValuesConstraintValidator($current_user)`.
@@ -550,11 +557,25 @@ func (v *AllowedValuesConstraintValidator) Validate(value any, c *validation.Con
 	}
 	value = primitive.CastedValue()
 	if cb := c.Get("callback"); phparray.ToBool(cb) {
-		fn, ok := cb.(validation.ChoicesCallback)
-		if !ok {
-			if f, ok2 := cb.(func() (*phparray.Array, error)); ok2 {
-				fn, ok = f, true
-			}
+		// A PHP callable name resolves to its registered Go function.
+		if f := validation.LookupStaticCallable(cb); f != nil {
+			cb = f
+		}
+		var fn func() (*phparray.Array, error)
+		ok := true
+		switch f := cb.(type) {
+		case validation.ChoicesCallback:
+			fn = f
+		case func() (*phparray.Array, error):
+			fn = f
+		case validation.ContextChoicesCallback:
+			fn = func() (*phparray.Array, error) { return f(v.Context) }
+		case func(validation.ExecutionContextInterface) (*phparray.Array, error):
+			fn = func() (*phparray.Array, error) { return f(v.Context) }
+		case validation.ContainerChoicesCallback:
+			fn = func() (*phparray.Array, error) { return f(v.services) }
+		default:
+			ok = false
 		}
 		if !ok {
 			return validation.Errorf(validation.ErrConstraintDefinition, "The AllowedValuesConstraint constraint expects a valid callback")

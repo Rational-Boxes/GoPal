@@ -405,5 +405,12 @@ github.com/Rational-Boxes/GoPal/go-implentation/modules/system.TestCronQueueTest
 github.com/Rational-Boxes/GoPal/go-implentation/modules/system.TestMenuLinkTreeTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestOneTimeAuthenticationTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestPermissionAccessCheckTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserAnonymousActivateTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserControllerTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserEntityTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserInstallTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserNameItemTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserNameValidatorTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserRoleEntityTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserSaveStatusTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserSaveTest: passing

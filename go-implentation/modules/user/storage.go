@@ -2,208 +2,227 @@ package user
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
-	"github.com/Rational-Boxes/GoPal/go-implentation/component/uuid"
-	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/entity"
 )
 
 // AdminRole is the role with is_admin in the standard install profile.
 const AdminRole = "administrator"
 
-// DBStorage is the user entity's SQL storage: the users, users_field_data and user__roles
-// tables, with Drupal's columns. Only the base fields the login and account pages use are
-// read and written; there is no entity API yet.
-type DBStorage struct {
-	DB *db.Connection
+// AccountStorage is the user entity storage as the login, password and account pages use
+// it: the loaded user entities seen as Account values. Loading and saving go through
+// UserStorage (SqlContentEntityStorage on the users, users_field_data and user__roles
+// tables).
+type AccountStorage struct {
+	Users *UserStorage
+	// Roles is the user_role storage; nil leaves Account.Admin false.
+	Roles *RoleStorage
 }
 
-var _ Storage = (*DBStorage)(nil)
+var _ Storage = (*AccountStorage)(nil)
 
-func a(kv ...any) *phparray.Array { return phparray.Of(kv...) }
-
-// Schema are the tables' definitions, as SqlContentEntityStorageSchema creates them.
-func Schema() map[string]*phparray.Array {
-	varchar := func(length int64, notNull bool) *phparray.Array {
-		return a("type", "varchar", "length", length, "not null", notNull)
-	}
-	return map[string]*phparray.Array{
-		"users": a(
-			"fields", a(
-				"uid", a("type", "serial", "not null", true),
-				"uuid", a("type", "varchar_ascii", "length", int64(128), "not null", true),
-				"langcode", a("type", "varchar_ascii", "length", int64(12), "not null", true),
-			),
-			"primary key", phparray.List("uid"),
-			"unique keys", a("user_field__uuid__value", phparray.List("uuid")),
-		),
-		"users_field_data": a(
-			"fields", a(
-				"uid", a("type", "int", "unsigned", true, "not null", true),
-				"langcode", a("type", "varchar_ascii", "length", int64(12), "not null", true),
-				"preferred_langcode", a("type", "varchar_ascii", "length", int64(12), "not null", false),
-				"preferred_admin_langcode", a("type", "varchar_ascii", "length", int64(12), "not null", false),
-				"name", varchar(60, true),
-				"pass", varchar(255, false),
-				"mail", varchar(254, false),
-				"timezone", varchar(32, false),
-				"status", a("type", "int", "size", "tiny", "not null", false),
-				"created", a("type", "int", "not null", true),
-				"changed", a("type", "int", "not null", false),
-				"access", a("type", "int", "not null", true, "default", int64(0)),
-				"login", a("type", "int", "not null", false),
-				"init", varchar(254, false),
-				"default_langcode", a("type", "int", "size", "tiny", "not null", true),
-			),
-			"primary key", phparray.List("uid", "langcode"),
-			"unique keys", a("user__name", phparray.List("name", "langcode")),
-		),
-		"user__roles": a(
-			"fields", a(
-				"bundle", a("type", "varchar_ascii", "length", int64(128), "not null", true, "default", ""),
-				"deleted", a("type", "int", "size", "tiny", "not null", true, "default", int64(0)),
-				"entity_id", a("type", "int", "unsigned", true, "not null", true),
-				"revision_id", a("type", "int", "unsigned", true, "not null", true),
-				"langcode", a("type", "varchar_ascii", "length", int64(32), "not null", true, "default", ""),
-				"delta", a("type", "int", "unsigned", true, "not null", true),
-				"roles_target_id", a("type", "varchar_ascii", "length", int64(255), "not null", true),
-			),
-			"primary key", phparray.List("entity_id", "deleted", "delta", "langcode"),
-		),
-	}
-}
-
-// Install creates the tables and the anonymous user (uid 0), when missing.
-func (s *DBStorage) Install(ctx context.Context) error {
-	for _, name := range []string{"users", "users_field_data", "user__roles"} {
-		exists, err := s.DB.Schema().TableExists(ctx, name, true)
-		if err != nil {
-			return err
-		}
-		if !exists {
-			if err := s.DB.Schema().CreateTable(ctx, name, Schema()[name]); err != nil {
-				return fmt.Errorf("user: creating %s: %w", name, err)
-			}
-		}
-	}
-	if anon, err := s.Load(ctx, 0); err != nil || anon != nil {
-		return err
-	}
-	return s.insert(ctx, &Account{UID: 0, Name: "", Status: false}, 0)
-}
-
-// Create adds an account and returns its uid. account.Pass must be a hash already.
-func (s *DBStorage) Create(ctx context.Context, account *Account, now int64) (int64, error) {
-	st, err := s.DB.Query(ctx, "SELECT COALESCE(MAX(uid), 0) + 1 FROM {users}", nil, nil)
-	if err != nil {
-		return 0, err
-	}
-	v, _, err := st.FetchField(0)
-	if err != nil {
-		return 0, err
-	}
-	account.UID = phparray.ToInt(v)
-	return account.UID, s.insert(ctx, account, now)
-}
-
-func (s *DBStorage) insert(ctx context.Context, account *Account, now int64) error {
-	if _, err := s.DB.Query(ctx, "INSERT INTO {users} (uid, uuid, langcode) VALUES (:uid, :uuid, 'en')",
-		a(":uid", account.UID, ":uuid", uuid.Random{}.Generate()), nil); err != nil {
-		return err
-	}
-	status := int64(0)
-	if account.Status {
-		status = 1
-	}
-	if _, err := s.DB.Query(ctx, `INSERT INTO {users_field_data} (uid, langcode, preferred_langcode, preferred_admin_langcode, name, pass, mail, timezone, status, created, changed, access, login, init, default_langcode)
-		VALUES (:uid, 'en', 'en', NULL, :name, :pass, :mail, 'UTC', :status, :now, :now, 0, 0, :mail, 1)`,
-		a(":uid", account.UID, ":name", account.Name, ":pass", account.Pass, ":mail", account.Mail, ":status", status, ":now", now), nil); err != nil {
-		return err
-	}
-	for i, role := range account.RoleIDs {
-		if _, err := s.DB.Query(ctx, `INSERT INTO {user__roles} (bundle, deleted, entity_id, revision_id, langcode, delta, roles_target_id)
-			VALUES ('user', 0, :uid, :uid, 'en', :delta, :role)`, a(":uid", account.UID, ":delta", int64(i), ":role", role), nil); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (s *DBStorage) loadWhere(ctx context.Context, where string, args *phparray.Array) (*Account, error) {
-	st, err := s.DB.Query(ctx, "SELECT uid, name, pass, mail, status, created, login FROM {users_field_data} WHERE default_langcode = 1 AND "+where, args, nil)
-	if err != nil {
-		return nil, err
-	}
-	row, ok, err := st.FetchAssoc()
-	if err != nil || !ok {
-		return nil, err
-	}
+// AccountOf is the Account view of a user entity.
+func (s *AccountStorage) AccountOf(ctx context.Context, u *User) (*Account, error) {
+	created := phparray.ToInt(u.CreatedTime())
 	account := &Account{
-		UID:     phparray.ToInt(row.Value("uid")),
-		Name:    phparray.ScalarString(row.Value("name")),
-		Pass:    phparray.ScalarString(row.Value("pass")),
-		Mail:    phparray.ScalarString(row.Value("mail")),
-		Status:  phparray.ToInt(row.Value("status")) == 1,
-		Created: phparray.ToInt(row.Value("created")),
-		Login:   phparray.ToInt(row.Value("login")),
+		UID:     u.UID(),
+		Name:    u.AccountName(),
+		Pass:    u.Password(),
+		Mail:    u.Email(),
+		Status:  u.IsActive(),
+		Created: created,
+		Login:   phparray.ToInt(u.LastLoginTime()),
+		Entity:  u,
 	}
-	roles, err := s.DB.Query(ctx, "SELECT roles_target_id FROM {user__roles} WHERE entity_id = :uid AND deleted = 0 ORDER BY delta", a(":uid", account.UID), nil)
-	if err != nil {
-		return nil, err
-	}
-	ids, err := roles.FetchCol(0)
-	if err != nil {
-		return nil, err
-	}
-	for _, r := range ids {
-		role := phparray.ScalarString(r)
-		account.RoleIDs = append(account.RoleIDs, role)
-		if role == AdminRole {
-			account.Admin = true
+	account.RoleIDs = u.RolesExcluding(true)
+	if s.Roles != nil && len(account.RoleIDs) > 0 {
+		roles, err := s.Roles.LoadRoles(ctx, account.RoleIDs)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range roles {
+			if r.IsAdmin() {
+				account.Admin = true
+			}
 		}
 	}
 	return account, nil
 }
 
-// LoadByName is loadByProperties(['name' => $name]). The name field is not case
-// sensitive: the entity query's "=" becomes LIKE of the escaped value (ILIKE on
-// PostgreSQL).
-func (s *DBStorage) LoadByName(ctx context.Context, name string) (*Account, error) {
+func (s *AccountStorage) first(ctx context.Context, entities []entity.EntityInterface) (*Account, error) {
+	for _, e := range entities {
+		if u, ok := e.(*User); ok {
+			return s.AccountOf(ctx, u)
+		}
+	}
+	return nil, nil
+}
+
+// Load is load(): nil when there is none.
+func (s *AccountStorage) Load(ctx context.Context, uid int64) (*Account, error) {
+	u, err := s.Users.LoadUser(ctx, uid)
+	if err != nil || u == nil {
+		return nil, err
+	}
+	return s.AccountOf(ctx, u)
+}
+
+// LoadByName is loadByProperties(['name' => $name]): the name field is not case
+// sensitive, so the entity query compares with LIKE (ILIKE on PostgreSQL).
+func (s *AccountStorage) LoadByName(ctx context.Context, name string) (*Account, error) {
 	if name == "" {
 		return nil, nil
 	}
-	return s.loadWhere(ctx, "name ILIKE :name ORDER BY uid LIMIT 1", a(":name", db.EscapeLike(name)))
+	entities, err := s.Users.LoadByProperties(ctx, phparray.Of("name", name))
+	if err != nil {
+		return nil, err
+	}
+	return s.first(ctx, entities)
 }
 
-// LoadByMail is loadByProperties(['mail' => $mail]): the first account (lowest ID) with the
-// email address, compared without case as the email field is not case sensitive.
-func (s *DBStorage) LoadByMail(ctx context.Context, mail string) (*Account, error) {
+// LoadByMail is loadByProperties(['mail' => $mail]): the first account with the email
+// address. The email field's value has no case_sensitive setting, so the entity query
+// compares with "=" (case-sensitive on PostgreSQL, as on the reference site).
+func (s *AccountStorage) LoadByMail(ctx context.Context, mail string) (*Account, error) {
 	if mail == "" {
 		return nil, nil
 	}
-	return s.loadWhere(ctx, "mail ILIKE :mail ORDER BY uid LIMIT 1", a(":mail", db.EscapeLike(mail)))
+	entities, err := s.Users.LoadByProperties(ctx, phparray.Of("mail", mail))
+	if err != nil {
+		return nil, err
+	}
+	return s.first(ctx, entities)
 }
 
-// Load is load().
-func (s *DBStorage) Load(ctx context.Context, uid int64) (*Account, error) {
-	return s.loadWhere(ctx, "uid = :uid", a(":uid", uid))
-}
-
-// SetPassword is setPassword() and save().
-func (s *DBStorage) SetPassword(ctx context.Context, uid int64, hash string) error {
-	_, err := s.DB.Query(ctx, "UPDATE {users_field_data} SET pass = :pass WHERE uid = :uid", a(":pass", hash, ":uid", uid), nil)
+// SetPassword is $account->setPassword($password)->save() with a password hashed already
+// (the pass item's pre_hashed flag keeps PasswordItem::preSave() from hashing it again).
+func (s *AccountStorage) SetPassword(ctx context.Context, uid int64, hash string) error {
+	u, err := s.Users.LoadUser(ctx, uid)
+	if err != nil || u == nil {
+		return err
+	}
+	items, err := u.Get("pass")
+	if err != nil {
+		return err
+	}
+	if err := items.SetProperty("value", hash); err != nil {
+		return err
+	}
+	if err := items.SetProperty("pre_hashed", true); err != nil {
+		return err
+	}
+	_, err = s.Users.Save(ctx, u)
 	return err
 }
 
-// UpdateLastLoginTimestamp is updateLastLoginTimestamp().
-func (s *DBStorage) UpdateLastLoginTimestamp(ctx context.Context, uid, login int64) error {
-	_, err := s.DB.Query(ctx, "UPDATE {users_field_data} SET login = :login WHERE uid = :uid", a(":login", login, ":uid", uid), nil)
+// UpdateLastLoginTimestamp is $account->setLastLoginTime($login) and
+// UserStorage::updateLastLoginTimestamp().
+func (s *AccountStorage) UpdateLastLoginTimestamp(ctx context.Context, uid, login int64) error {
+	u, err := s.Users.LoadUser(ctx, uid)
+	if err != nil || u == nil {
+		return err
+	}
+	if err := u.SetLastLoginTime(login); err != nil {
+		return err
+	}
+	return s.Users.UpdateLastLoginTimestamp(ctx, u)
+}
+
+// UpdateLastAccessTimestamp is UserStorage::updateLastAccessTimestamp().
+func (s *AccountStorage) UpdateLastAccessTimestamp(ctx context.Context, uid, access int64) error {
+	return s.Users.UpdateLastAccessTimestamp(ctx, uid, access)
+}
+
+// Create creates and saves an active account; account.Pass is a hash already (pre-hashed).
+// created is the creation time (0: the request time). It returns the new user ID.
+func (s *AccountStorage) Create(ctx context.Context, account *Account, created int64) (int64, error) {
+	values := phparray.Of(
+		"name", account.Name,
+		"mail", account.Mail,
+		"init", account.Mail,
+		"pass", phparray.Of("value", account.Pass, "pre_hashed", true),
+		"status", account.Status,
+	)
+	if account.UID != 0 {
+		values.Set("uid", account.UID)
+	}
+	if created != 0 {
+		values.Set("created", created)
+	}
+	roles := phparray.New()
+	for _, r := range account.RoleIDs {
+		roles.Append(r)
+	}
+	values.Set("roles", roles)
+	e, err := s.Users.Create(ctx, values)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := s.Users.Save(ctx, e); err != nil {
+		return 0, err
+	}
+	account.UID = phparray.ToInt(e.ID())
+	return account.UID, nil
+}
+
+// Install is user_install(): the anonymous user (uid 0) and a placeholder for uid 1, which
+// the installer's site form (`gopal install`) then updates (name and mail are unique,
+// hence the placeholders).
+func Install(ctx context.Context, storage entity.StorageInterface) error {
+	anonymous, err := storage.Create(ctx, phparray.Of("uid", int64(0), "status", int64(0), "name", ""))
+	if err != nil {
+		return err
+	}
+	if _, err := storage.Save(ctx, anonymous); err != nil {
+		return err
+	}
+	admin, err := storage.Create(ctx, phparray.Of(
+		"uid", int64(1),
+		"name", "placeholder-for-uid-1",
+		"mail", "placeholder-for-uid-1",
+		"status", true,
+	))
+	if err != nil {
+		return err
+	}
+	_, err = storage.Save(ctx, admin)
 	return err
 }
 
-// UpdateLastAccessTimestamp is updateLastAccessTimestamp().
-func (s *DBStorage) UpdateLastAccessTimestamp(ctx context.Context, uid, access int64) error {
-	_, err := s.DB.Query(ctx, "UPDATE {users_field_data} SET access = :access WHERE uid = :uid", a(":access", access, ":uid", uid), nil)
-	return err
+// SetUpAdmin is the installer's site maintenance account form for uid 1
+// (SiteConfigureForm::submitForm()): uid 1 gets the name, email address and password
+// (a hash: pre-hashed) and the given roles, and is activated. A site without uid 1 gets a
+// new account.
+func (s *AccountStorage) SetUpAdmin(ctx context.Context, name, mail, hash string, roles []string) (int64, error) {
+	u, err := s.Users.LoadUser(ctx, int64(1))
+	if err != nil {
+		return 0, err
+	}
+	if u == nil {
+		return s.Create(ctx, &Account{UID: 1, Name: name, Mail: mail, Pass: hash, Status: true, RoleIDs: roles}, 0)
+	}
+	for _, set := range []struct {
+		field string
+		value any
+	}{
+		{"name", name},
+		{"mail", mail},
+		{"init", mail},
+		{"pass", phparray.Of("value", hash, "pre_hashed", true)},
+		{"status", true},
+	} {
+		if _, err := u.Set(set.field, set.value, true); err != nil {
+			return 0, err
+		}
+	}
+	for _, r := range roles {
+		if err := u.AddRole(r); err != nil {
+			return 0, err
+		}
+	}
+	if _, err := s.Users.Save(ctx, u); err != nil {
+		return 0, err
+	}
+	return 1, nil
 }

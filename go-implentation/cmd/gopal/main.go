@@ -49,7 +49,6 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/buildinfo"
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/server"
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/site"
-	"github.com/Rational-Boxes/GoPal/go-implentation/modules/user"
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk/mw"
 )
@@ -218,8 +217,9 @@ func install(args []string) error {
 	if err := site.InstallConfig(ctx, conn, o.moduleSource(), o.siteName, siteMail); err != nil {
 		return err
 	}
-	users := &user.DBStorage{DB: conn}
-	if existing, err := users.LoadByName(ctx, *adminName); err != nil {
+	if accounts, err := site.Accounts(conn, o.moduleSource()); err != nil {
+		return err
+	} else if existing, err := accounts.LoadByName(ctx, *adminName); err != nil {
 		return err
 	} else if existing != nil {
 		fmt.Printf("Gopal is installed; the account %q exists already.\n", *adminName)
@@ -234,7 +234,9 @@ func install(args []string) error {
 	if !ok {
 		return errors.New("hashing the password failed")
 	}
-	uid, err := users.Create(ctx, &user.Account{Name: *adminName, Mail: *adminMail, Pass: hash, Status: true, RoleIDs: []string{user.AdminRole}}, time.Now().Unix())
+	// The installer's site form: uid 1, the placeholder of user_install(), becomes the
+	// administrator.
+	uid, _, err := site.SetUpAdministrator(ctx, conn, o.moduleSource(), *adminName, *adminMail, hash)
 	if err != nil {
 		return err
 	}

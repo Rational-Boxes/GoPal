@@ -739,6 +739,10 @@ func LookupStaticCallable(callable any) any {
 	return staticCallables[key]
 }
 
+// ContainerChoicesCallback is a Choice callback that reads services from the container
+// (PHP's static callbacks call \Drupal::service()).
+type ContainerChoicesCallback func(services Container) (*phparray.Array, error)
+
 // ContextChoicesCallback is a Choice callback that reads services through the execution
 // context (PHP's static callbacks take them from \Drupal).
 type ContextChoicesCallback func(context ExecutionContextInterface) (*phparray.Array, error)
