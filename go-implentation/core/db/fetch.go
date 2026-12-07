@@ -109,40 +109,65 @@ func assocToFetchMode(row *phparray.Array, mode FetchAs, opts FetchOptions) (any
 	return row, nil // FetchAssociative, FetchObject
 }
 
-// Result is PrefetchedResult: every row of an executed statement, read once, in order.
+// Result is the result set of an executed statement (PdoResult over pdo_pgsql): every
+// row, read once, in order. Rows keep every column by position, as PDO does: columns that
+// share a name (several unnamed encode() columns, `SELECT 1 AS x, 2 AS x`) are merged only
+// when a row is keyed by name (Associative, Object, ClassObject: the key stays where its
+// first column is and takes its last column's value), never in List or Column fetches.
 type Result struct {
 	columns  []string
-	rows     []*phparray.Array
+	rows     [][]any
 	next     int
 	rowCount int64
 	hasCount bool
 }
 
-// NewResult is `new PrefetchedResult(...)`: rows are column => value arrays in the order
-// of columns. rowCount < 0 means the driver gave none.
-func NewResult(columns []string, rows []*phparray.Array, rowCount int64) *Result {
+// NewResult builds the result of an execution: each row holds its values in the order of
+// columns. rowCount < 0 means the driver gave none.
+func NewResult(columns []string, rows [][]any, rowCount int64) *Result {
 	return &Result{columns: columns, rows: rows, rowCount: rowCount, hasCount: rowCount >= 0}
 }
 
 // RowCount is rowCount(); ok is false when the driver gave none.
 func (r *Result) RowCount() (int64, bool) { return r.rowCount, r.hasCount }
 
-// Columns is $columnNames.
+// Columns is the result's column names, in order (duplicates included).
 func (r *Result) Columns() []string { return r.columns }
 
-// fetch is fetch(): the next row in mode; ok is false past the last row.
+// assoc is a row as PDO::FETCH_ASSOC gives it: a later column with the same name
+// overwrites the value, in the first column's place.
+func (r *Result) assoc(values []any) *phparray.Array {
+	row := phparray.New()
+	for i, c := range r.columns {
+		row.Set(c, values[i])
+	}
+	return row
+}
+
+// fetch is PdoResult::fetch(): the next row in mode; ok is false past the last row. List
+// and Column read the row by position (PDO::FETCH_NUM, PDO::FETCH_COLUMN).
 func (r *Result) fetch(mode FetchAs, opts FetchOptions) (any, bool, error) {
 	if r.next >= len(r.rows) {
 		return nil, false, nil
 	}
-	row := r.rows[r.next]
+	values := r.rows[r.next]
 	r.rows[r.next] = nil
 	r.next++
-	v, err := assocToFetchMode(row, mode, opts)
+	switch mode {
+	case FetchList:
+		return append([]any{}, values...), true, nil
+	case FetchColumn:
+		if opts.Column < 0 || opts.Column >= len(values) {
+			return nil, false, ErrInvalidColumn
+		}
+		return values[opts.Column], true, nil
+	}
+	v, err := assocToFetchMode(r.assoc(values), mode, opts)
 	return v, err == nil, err
 }
 
-// Statement is StatementPrefetchIterator: a prepared query and, once executed, its rows.
+// Statement is StatementWrapperIterator, the pgsql driver's statement class: a prepared
+// query and, once executed, its rows (Result).
 type Statement struct {
 	conn            *Connection
 	client          ClientStatement
@@ -158,7 +183,7 @@ type Statement struct {
 	id           int64
 }
 
-// NewStatement is `new StatementPrefetchIterator($pdo, $connection, $query)`.
+// NewStatement is `new StatementWrapperIterator($connection, $pdo, $query, ...)`.
 func NewStatement(conn *Connection, query string, rowCountEnabled bool) *Statement {
 	return &Statement{conn: conn, queryString: query, rowCountEnabled: rowCountEnabled, index: -1, id: nextStatementID.Add(1)}
 }
@@ -327,18 +352,19 @@ func (s *Statement) FetchAll(mode *FetchAs, columnIndex int, constructorArgs []a
 	if constructorArgs != nil {
 		s.fetchOptions.ConstructorArgs = constructorArgs
 	}
+	// PdoResult::fetchAll() is PDOStatement::fetchAll($mode): rows by position for List
+	// and Column.
 	out := []any{}
 	r := s.rows()
 	for {
-		row, ok, err := r.fetch(FetchAssociative, s.fetchOptions)
-		if err != nil || !ok {
-			s.complete()
-			return out, err
-		}
-		v, err := assocToFetchMode(row.(*phparray.Array), m, s.fetchOptions)
+		v, ok, err := r.fetch(m, s.fetchOptions)
 		if err != nil {
 			s.complete()
 			return nil, err
+		}
+		if !ok {
+			s.complete()
+			return out, nil
 		}
 		out = append(out, v)
 	}
@@ -351,7 +377,8 @@ func (s *Statement) FetchCol(index int) ([]any, error) {
 }
 
 // FetchAllAssoc is fetchAllAssoc($key, $fetch): the rows keyed by the key column (a later
-// row with the same key wins, in the first row's place).
+// row with the same key wins, in the first row's place). ResultBase converts each
+// associative row, so here List and Column see columns that share a name merged.
 func (s *Statement) FetchAllAssoc(key string, mode *FetchAs) (*phparray.Array, error) {
 	m := s.fetchMode
 	if mode != nil {
@@ -375,24 +402,26 @@ func (s *Statement) FetchAllAssoc(key string, mode *FetchAs) (*phparray.Array, e
 	}
 }
 
-// FetchAllKeyed is fetchAllKeyed($keyIndex, $valueIndex): an empty array when the result
-// has no such columns.
+// FetchAllKeyed is ResultBase::fetchAllKeyed($keyIndex, $valueIndex): each row read by
+// position (FetchAs::List). An index the row does not have reads as NULL (PHP warns
+// "Undefined array key"), so a missing key column keys every row "".
 func (s *Statement) FetchAllKeyed(keyIndex, valueIndex int) (*phparray.Array, error) {
 	out := phparray.New()
 	r := s.rows()
-	if keyIndex < 0 || keyIndex >= len(r.columns) || valueIndex < 0 || valueIndex >= len(r.columns) {
-		s.complete()
-		return out, nil
+	at := func(values []any, i int) any {
+		if i < 0 || i >= len(values) {
+			return nil
+		}
+		return values[i]
 	}
-	key, value := r.columns[keyIndex], r.columns[valueIndex]
 	for {
-		row, ok, err := r.fetch(FetchAssociative, FetchOptions{})
+		row, ok, err := r.fetch(FetchList, FetchOptions{})
 		if err != nil || !ok {
 			s.complete()
 			return out, err
 		}
-		assoc := row.(*phparray.Array)
-		out.Set(assoc.Value(key), assoc.Value(value))
+		values := row.([]any)
+		out.Set(at(values, keyIndex), at(values, valueIndex))
 	}
 }
 

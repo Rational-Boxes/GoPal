@@ -66,6 +66,8 @@ func TestEval(t *testing.T) {
 		{`max(1, 5, 3)`, `int64(5)`},
 		{`min(4, 2)`, `int64(2)`},
 		{`intdiv(7, 2)`, `int64(3)`},
+		{`[1] + [5, 2]`, `testkit.List{int64(1), int64(2)}`},
+		{`Foo::bar($known, [1, 'a' => TRUE], 1.5)`, `testkit.PHP{Source: "Foo::bar('K', [0 => 1, 'a' => TRUE], 1.5)"}`},
 		{`new class {}`, `testkit.PHP{Source: "new class {}"}`},
 		{`"pre {$known}-$known\n"`, `"pre K-K\n"`},
 		{`"$unknown"`, `testkit.PHP{Source: "\"$unknown\""}`},
@@ -78,7 +80,7 @@ func TestEval(t *testing.T) {
 
 func runProvider(t *testing.T, body string) []dataSet {
 	t.Helper()
-	src := "<?php class X {\npublic static function p() {\n" + body + "\n}\npublic function testA($a, $b = 1) {}\nprotected static function wrap(array $urls, $s): array { $d = []; foreach ($urls as $u) { $d[] = [$u, $s]; } return $d; }\n}"
+	src := "<?php class X {\npublic static function p() {\n" + body + "\n}\npublic function testA($a, $b = 1) {}\nprotected static function wrap(array $urls, $s): array { $d = []; foreach ($urls as $u) { $d[] = [$u, $s]; } return $d; }\nprivate static function stamp(string $s): int { return \\DateTime::createFromFormat('Y-m-d', $s)->getTimestamp(); }\n}"
 	c, conv, err := parseClassSource([]byte(src))
 	if err != nil {
 		t.Fatal(err)
@@ -106,6 +108,10 @@ func TestInterpreter(t *testing.T) {
 		{`$d = ['a' => [1]]; $d += ['a' => [9], 'b' => [2]]; return $d;`, []dataSet{{"a", `testkit.Args{int64(1)}`}, {"b", `testkit.Args{int64(2)}`}}},
 		{`return [['a' => 'x', 'b' => 5]];`, []dataSet{{"#0", `testkit.Args{"x", int64(5)}`}}},
 		{`return self::wrap(['a', 'b'], 'x');`, []dataSet{{"#0", `testkit.Args{"a", "x"}`}, {"#1", `testkit.Args{"b", "x"}`}}},
+		// A helper whose result is unknown stays as the call with its arguments (DateTest's
+		// createTimestamp()), not as the helper's return expression.
+		{`$now = self::stamp('2013-12-11'); $d = '2013-12-10'; return [[self::stamp($d), $now]];`, []dataSet{{"#0", `testkit.Args{testkit.PHP{Source: "self::stamp('2013-12-10')"}, testkit.PHP{Source: "self::stamp('2013-12-11')"}}`}}},
+		{`$g = ['granularity' => 3]; $l = ['langcode' => 'en']; return [[$g + $l, $g + ['granularity' => 4]]];`, []dataSet{{"#0", `testkit.Args{testkit.Map{{Key: "granularity", Value: int64(3)}, {Key: "langcode", Value: "en"}}, testkit.Map{{Key: "granularity", Value: int64(3)}}}`}}},
 		{`return array_merge([[1]], ['k' => [2]], [[3]]);`, []dataSet{{"#0", `testkit.Args{int64(1)}`}, {"k", `testkit.Args{int64(2)}`}, {"#1", `testkit.Args{int64(3)}`}}},
 	} {
 		if tc.want == nil {

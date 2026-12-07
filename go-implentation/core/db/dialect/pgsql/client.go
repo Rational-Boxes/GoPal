@@ -295,11 +295,11 @@ func toResult(r *pgconn.Result) *db.Result {
 	for i, f := range fields {
 		columns[i] = f.Name
 	}
-	rows := make([]*phparray.Array, len(r.Rows))
+	rows := make([][]any, len(r.Rows))
 	for i, raw := range r.Rows {
-		row := phparray.New()
+		row := make([]any, len(fields))
 		for j, f := range fields {
-			row.Set(f.Name, columnValue(f.DataTypeOID, raw[j]))
+			row[j] = columnValue(f.DataTypeOID, raw[j])
 		}
 		rows[i] = row
 	}

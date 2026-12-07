@@ -225,7 +225,11 @@ func (c *converter) eval(n ast.Vertex) any {
 			return l + r
 		}
 	case *ast.ExprBinaryPlus:
-		if v, ok := numOp("+", c.evalQuiet(x.Left), c.evalQuiet(x.Right)); ok {
+		l, r := c.evalQuiet(x.Left), c.evalQuiet(x.Right)
+		if u, ok := arrayUnion(l, r); ok {
+			return u
+		}
+		if v, ok := numOp("+", l, r); ok {
 			return v
 		}
 	case *ast.ExprBinaryMinus:
@@ -329,9 +333,15 @@ func (c *converter) eval(n ast.Vertex) any {
 			return v
 		}
 	case *ast.ExprStaticCall:
-		if v, ok := c.staticCall(x); ok {
+		v, ok := c.staticCall(x)
+		if ok && known(v) {
 			return v
 		}
+		// A helper whose result cannot be evaluated (createTimestamp() calls PHP's
+		// \DateTime) stays as the call, with its arguments, not as the helper's return
+		// expression, which names the helper's own parameters.
+		c.unknowns++
+		return phpSrc(c.callSource(x))
 	}
 	return c.unknown(n)
 }
@@ -781,6 +791,71 @@ func (c *converter) staticCall(x *ast.ExprStaticCall) (any, bool) {
 		return nil, false
 	}
 	return in.result, true
+}
+
+// callSource is the PHP source of a static call whose value is unknown, with each argument
+// that evaluates to a plain value written as a PHP literal, so a call such as
+// self::helper($local) keeps the value of a provider-local variable.
+func (c *converter) callSource(x *ast.ExprStaticCall) string {
+	args := make([]string, 0, len(x.Args))
+	for _, a := range x.Args {
+		ar, ok := a.(*ast.Argument)
+		if !ok || ar.Name != nil || ar.VariadicTkn != nil {
+			return c.text(x)
+		}
+		lit, ok := "", false
+		if v, known := c.evalQuietOK(ar.Expr); known {
+			lit, ok = phpLiteral(v)
+		}
+		if !ok {
+			lit = c.text(ar.Expr)
+		}
+		args = append(args, lit)
+	}
+	return c.text(x.Class) + "::" + c.text(x.Call) + "(" + strings.Join(args, ", ") + ")"
+}
+
+// phpLiteral writes a plain value (string, int64, float64, bool, nil, olist, omap) as PHP
+// source.
+func phpLiteral(v any) (string, bool) {
+	switch x := v.(type) {
+	case nil:
+		return "NULL", true
+	case bool:
+		if x {
+			return "TRUE", true
+		}
+		return "FALSE", true
+	case int64:
+		return strconv.FormatInt(x, 10), true
+	case float64:
+		if math.IsInf(x, 0) || math.IsNaN(x) {
+			return "", false
+		}
+		f := strconv.FormatFloat(x, 'g', -1, 64)
+		if !strings.ContainsAny(f, ".eEn") {
+			f += ".0"
+		}
+		return f, true
+	case string:
+		return "'" + strings.NewReplacer(`\`, `\\`, `'`, `\'`).Replace(x) + "'", true
+	case olist, omap:
+		entries, _ := toEntries(x)
+		parts := make([]string, len(entries))
+		for i, e := range entries {
+			val, ok := phpLiteral(e.val)
+			if !ok {
+				return "", false
+			}
+			parts[i] = val
+			if _, isList := x.(olist); !isList {
+				key, _ := phpLiteral(e.key)
+				parts[i] = key + " => " + val
+			}
+		}
+		return "[" + strings.Join(parts, ", ") + "]", true
+	}
+	return "", false
 }
 
 // compare evaluates <, <=, >, >=, ===, !== on numbers and strings.

@@ -5,7 +5,6 @@
 package datetime_test
 
 import (
-	"strconv"
 	"strings"
 	"testing"
 
@@ -44,101 +43,33 @@ func phpDate(t *testing.T, format string, timestamp int64) string {
 	return s
 }
 
-// dataSetIndex is the number of the running data set ("#12").
-func dataSetIndex(t *testing.T) int {
-	name := t.Name()
-	n, err := strconv.Atoi(name[strings.LastIndex(name, "#")+1:])
-	if err != nil {
-		t.Fatalf("no data set number in %s", name)
+// createTimestampArg is a provider value self::createTimestamp('…'), which gopal-testport
+// keeps as PHP source: the timestamp of its argument.
+func createTimestampArg(t *testing.T, v any) int64 {
+	t.Helper()
+	p, ok := v.(testkit.PHP)
+	arg, found := strings.CutPrefix(p.Source, "self::createTimestamp('")
+	arg, found2 := strings.CutSuffix(arg, "')")
+	if !ok || !found || !found2 {
+		t.Fatalf("not a createTimestamp() call: %#v", v)
 	}
-	return n
+	return createTimestamp(t, arg)
 }
 
-// formatDiffDates are providerTestFormatDiff()'s timestamps (createTimestamp() arguments;
-// $request_time is 2013-12-11 10:09:08) and options, in the provider's order.
-var formatDiffDates = []struct {
-	from, to string
-	options  datetime.DiffOptions
-}{
-	{"2013-12-11 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #0 '0 seconds'
-	{"2013-12-11 10:09:07", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #1 '1 second'
-	{"2013-12-11 10:09:07", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #2 '1 second'
-	{"2013-12-11 10:09:07", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3, Langcode: "en"}},           // #3 '1 second'
-	{"2013-12-11 10:09:07", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 4, Langcode: "xxx-lolspeak"}}, // #4 '1 second'
-	{"2013-12-11 10:09:06", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #5 '2 seconds'
-	{"2013-12-11 10:08:09", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #6 '59 seconds'
-	{"2013-12-11 10:08:09", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #7 '59 seconds'
-	{"2013-12-11 10:08:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #8 '1 minute'
-	{"2013-12-11 10:08:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #9 '1 minute'
-	{"2013-12-11 10:08:07", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #10 '1 minute 1 second'
-	{"2013-12-11 10:07:09", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #11 '1 minute 59 seconds'
-	{"2013-12-11 10:07:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #12 '2 minutes'
-	{"2013-12-11 10:07:07", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #13 '2 minutes 1 second'
-	{"2013-12-11 10:07:06", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #14 '2 minutes 2 seconds'
-	{"2013-12-11 10:07:06", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3}},                           // #15 '2 minutes 2 seconds'
-	{"2013-12-11 10:07:06", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 4}},                           // #16 '2 minutes 2 seconds'
-	{"2013-12-11 09:39:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #17 '30 minutes'
-	{"2013-12-11 09:09:09", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #18 '59 minutes 59 seconds'
-	{"2013-12-11 09:09:09", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #19 '59 minutes 59 seconds'
-	{"2013-12-11 09:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #20 '1 hour'
-	{"2013-12-11 09:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #21 '1 hour'
-	{"2013-12-11 09:09:07", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #22 '1 hour'
-	{"2013-12-11 09:09:06", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #23 '1 hour'
-	{"2013-12-11 09:08:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #24 '1 hour 1 minute'
-	{"2013-12-11 09:08:07", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3}},                           // #25 '1 hour 1 minute 1 second'
-	{"2013-12-11 09:08:06", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 4}},                           // #26 '1 hour 1 minute 2 seconds'
-	{"2013-12-11 08:39:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #27 '1 hour 30 minutes'
-	{"2013-12-11 08:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #28 '2 hours'
-	{"2013-12-10 10:10:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #29 '23 hours 59 minutes'
-	{"2013-12-10 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #30 '1 day'
-	{"2013-12-10 10:09:07", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #31 '1 day'
-	{"2013-12-10 09:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #32 '1 day 1 hour'
-	{"2013-12-10 09:08:07", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3, Langcode: "en"}},           // #33 '1 day 1 hour 1 minute'
-	{"2013-12-10 09:08:07", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 4, Langcode: "xxx-lolspeak"}}, // #34 '1 day 1 hour 1 minute 1 second'
-	{"2013-12-10 08:07:06", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 4}},                           // #35 '1 day 2 hours 2 minutes 2 seconds'
-	{"2013-12-09 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #36 '2 days'
-	{"2013-12-09 10:07:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #37 '2 days'
-	{"2013-12-09 08:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #38 '2 days 2 hours'
-	{"2013-12-09 08:07:06", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3, Langcode: "en"}},           // #39 '2 days 2 hours 2 minutes'
-	{"2013-12-09 08:07:06", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 4, Langcode: "xxx-lolspeak"}}, // #40 '2 days 2 hours 2 minutes 2 seconds'
-	{"2013-12-04 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #41 '1 week'
-	{"2013-12-03 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #42 '1 week 1 day'
-	{"2013-11-27 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #43 '2 weeks'
-	{"2013-11-25 08:07:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #44 '2 weeks 2 days'
-	{"2013-11-25 08:07:08", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 4}},                           // #45 '2 weeks 2 days 2 hours 2 minutes'
-	{"2013-11-13 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #46 '4 weeks'
-	{"2013-11-12 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #47 '4 weeks 1 day'
-	{"2013-11-11 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #48 '1 month'
-	{"2013-11-11 10:09:07", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #49 '1 month'
-	{"2013-11-11 09:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #50 '1 month'
-	{"2013-11-11 09:08:07", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3}},                           // #51 '1 month'
-	{"2013-11-11 09:08:07", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 4}},                           // #52 '1 month'
-	{"2013-10-13 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #53 '1 month 4 weeks'
-	{"2013-10-13 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3}},                           // #54 '1 month 4 weeks 1 day'
-	{"2013-10-12 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #55 '1 month 4 weeks'
-	{"2013-10-12 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3}},                           // #56 '1 month 4 weeks 2 days'
-	{"2013-10-11 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #57 '2 months'
-	{"2013-10-10 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #58 '2 months'
-	{"2013-10-09 08:07:06", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #59 '2 months'
-	{"2013-10-09 08:07:06", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3}},                           // #60 '2 months'
-	{"2013-10-09 08:07:06", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 4}},                           // #61 '2 months'
-	{"2013-06-09 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #62 '6 months'
-	{"2013-01-11 07:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #63 '11 months'
-	{"2012-12-12 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #64 '11 months 4 weeks'
-	{"2012-12-12 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3}},                           // #65 '11 months 4 weeks 2 days'
-	{"2012-12-11 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #66 '1 year'
-	{"2012-12-11 10:08:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #67 '1 year'
-	{"2012-12-10 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #68 '1 year'
-	{"2011-12-11 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #69 '2 years'
-	{"2011-12-11 10:07:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #70 '2 years'
-	{"2011-12-09 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #71 '2 years'
-	{"2011-10-09 08:07:06", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3}},                           // #72 '2 years 2 months'
-	{"2011-10-09 08:07:06", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 4}},                           // #73 '2 years 2 months'
-	{"2003-12-11 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #74 '10 years'
-	{"1913-12-11 10:09:08", "2013-12-11 10:09:08", datetime.DiffOptions{}},                                         // #75 '100 years'
-	{"2013-12-11 10:09:08", "2013-12-11 10:09:07", datetime.DiffOptions{NonStrict: true}},                          // #76 '1 second'
-	{"2013-12-11 10:09:08", "2013-12-11 10:09:07", datetime.DiffOptions{}},                                         // #77 '0 seconds'
-	{"2011-08-30 11:15:57", "2013-12-11 10:09:08", datetime.DiffOptions{Granularity: 3}},                           // #78 '2 years 3 months 1 week'
+// diffOptions is formatDiff()'s $options array.
+func diffOptions(m testkit.Map) datetime.DiffOptions {
+	var o datetime.DiffOptions
+	for _, e := range m {
+		switch e.Key {
+		case "granularity":
+			o.Granularity = int(testkit.ToInt(e.Value))
+		case "langcode":
+			o.Langcode = testkit.ToStr(e.Value)
+		case "strict":
+			o.NonStrict = !testkit.ToBool(e.Value)
+		}
+	}
+	return o
 }
 
 // DateTest_setUp ports:
@@ -377,15 +308,14 @@ func DateTest_testFormatTimeDiffSince(t *testing.T) {
 //	}
 func DateTest_testFormatDiff(t *testing.T, a testkit.Args) {
 	expected, maxAge := a.Str(0), int(a.Int(1))
-	// adapt: gopal-testport kept the timestamps as PHP source without createTimestamp()'s
-	// argument, so the data set's dates and options are read from formatDiffDates, which
-	// repeats the provider's entries in order.
-	set := formatDiffDates[dataSetIndex(t)]
-	timestamp1, timestamp2 := createTimestamp(t, set.from), createTimestamp(t, set.to)
+	// adapt: the timestamps are self::createTimestamp('…') calls, which gopal-testport
+	// keeps as PHP source; the port evaluates them.
+	timestamp1, timestamp2 := createTimestampArg(t, a.Get(2, nil)), createTimestampArg(t, a.Get(3, nil))
+	options := diffOptions(a.Map(4))
 
 	// adapt: formatDiff() returns the FormattedDateDiff ('return_as_object'); its String
 	// is the TranslatableMarkup's string.
-	result := dateFormatter.FormatDiff(timestamp1, timestamp2, set.options)
+	result := dateFormatter.FormatDiff(timestamp1, timestamp2, options)
 	assert.Equal(t, expected, result.String)
 	assert.Equal(t, datetime.FormattedDateDiff{String: expected, MaxAge: maxAge}, result)
 }

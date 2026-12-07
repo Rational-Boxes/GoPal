@@ -100,9 +100,11 @@ func TestConnectionPostgreSQL(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, []any{"25", "27", "28"}, ages)
 
-		empty, err := mustQuery(t, conn, q, nil).FetchAllKeyed(0, 5)
+		// pdo_pgsql's PdoResult reads each row by position: a column the row does not
+		// have is NULL (PHP warns), not an empty result.
+		missing, err := mustQuery(t, conn, q, nil).FetchAllKeyed(0, 5)
 		assert.NoError(t, err)
-		assert.Equal(t, 0, empty.Len())
+		assert.True(t, phparray.Of("John", nil, "George", nil, "Ringo", nil).Identical(missing), missing)
 	})
 	t.Run("row count", func(t *testing.T) {
 		s, err := conn.PrepareStatement(ctx, "UPDATE {test_people} SET job = 'Musician' WHERE job = :job", db.QueryOptions{}, true)

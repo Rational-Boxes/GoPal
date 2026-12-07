@@ -1,0 +1,1687 @@
+[
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetch",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "encode",
+                    "b"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetch Associative",
+        "result": {
+            "array": [
+                [
+                    "encode",
+                    "b"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetch List",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "a"
+                ],
+                [
+                    1,
+                    "b"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetch Object",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "encode",
+                    "b"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetch PDO::FETCH_NUM",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "a"
+                ],
+                [
+                    1,
+                    "b"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "setFetchMode Column 1, fetch",
+        "result": "b"
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "setFetchMode Column 2, fetch",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchObject",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "encode",
+                    "b"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchObject stdClass",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "encode",
+                    "b"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchAssoc",
+        "result": {
+            "array": [
+                [
+                    "encode",
+                    "b"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchField 0",
+        "result": "a"
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchField 1",
+        "result": "b"
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchField 2",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchField 3",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchCol 0",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "a"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchCol 1",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "b"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchCol 2",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchCol 3",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchAll",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "encode",
+                                "b"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchAll Associative",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "array": [
+                            [
+                                "encode",
+                                "b"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchAll List",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "a"
+                            ],
+                            [
+                                1,
+                                "b"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchAll Column 2",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchAll PDO::FETCH_NUM",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "a"
+                            ],
+                            [
+                                1,
+                                "b"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchAllAssoc encode",
+        "result": {
+            "array": [
+                [
+                    "b",
+                    {
+                        "array": [
+                            [
+                                "encode",
+                                "b"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchAllKeyed 0 1",
+        "result": {
+            "array": [
+                [
+                    "a",
+                    "b"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchAllKeyed 1 0",
+        "result": {
+            "array": [
+                [
+                    "b",
+                    "a"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchAllKeyed 0 2",
+        "result": {
+            "array": [
+                [
+                    "a",
+                    null
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "fetchAllKeyed 2 0",
+        "result": {
+            "array": [
+                [
+                    "",
+                    "a"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT encode('a', 'escape'), encode('b', 'escape')",
+        "method": "foreach",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "encode",
+                                "b"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetch",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "x",
+                    "10"
+                ],
+                [
+                    "y",
+                    "100"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetch Associative",
+        "result": {
+            "array": [
+                [
+                    "x",
+                    "10"
+                ],
+                [
+                    "y",
+                    "100"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetch List",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "1"
+                ],
+                [
+                    1,
+                    "10"
+                ],
+                [
+                    2,
+                    "100"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetch Object",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "x",
+                    "10"
+                ],
+                [
+                    "y",
+                    "100"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetch PDO::FETCH_NUM",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "1"
+                ],
+                [
+                    1,
+                    "10"
+                ],
+                [
+                    2,
+                    "100"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "setFetchMode Column 1, fetch",
+        "result": "10"
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "setFetchMode Column 2, fetch",
+        "result": "100"
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchObject",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "x",
+                    "10"
+                ],
+                [
+                    "y",
+                    "100"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchObject stdClass",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "x",
+                    "10"
+                ],
+                [
+                    "y",
+                    "100"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAssoc",
+        "result": {
+            "array": [
+                [
+                    "x",
+                    "10"
+                ],
+                [
+                    "y",
+                    "100"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchField 0",
+        "result": "1"
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchField 1",
+        "result": "10"
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchField 2",
+        "result": "100"
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchField 3",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchCol 0",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "1"
+                ],
+                [
+                    1,
+                    "2"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchCol 1",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "10"
+                ],
+                [
+                    1,
+                    "20"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchCol 2",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "100"
+                ],
+                [
+                    1,
+                    "200"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchCol 3",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAll",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "10"
+                            ],
+                            [
+                                "y",
+                                "100"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    1,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "20"
+                            ],
+                            [
+                                "y",
+                                "200"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAll Associative",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "array": [
+                            [
+                                "x",
+                                "10"
+                            ],
+                            [
+                                "y",
+                                "100"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    1,
+                    {
+                        "array": [
+                            [
+                                "x",
+                                "20"
+                            ],
+                            [
+                                "y",
+                                "200"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAll List",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "1"
+                            ],
+                            [
+                                1,
+                                "10"
+                            ],
+                            [
+                                2,
+                                "100"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    1,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "2"
+                            ],
+                            [
+                                1,
+                                "20"
+                            ],
+                            [
+                                2,
+                                "200"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAll Column 2",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "100"
+                ],
+                [
+                    1,
+                    "200"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAll PDO::FETCH_NUM",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "1"
+                            ],
+                            [
+                                1,
+                                "10"
+                            ],
+                            [
+                                2,
+                                "100"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    1,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "2"
+                            ],
+                            [
+                                1,
+                                "20"
+                            ],
+                            [
+                                2,
+                                "200"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAllAssoc x",
+        "result": {
+            "array": [
+                [
+                    10,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "10"
+                            ],
+                            [
+                                "y",
+                                "100"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    20,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "20"
+                            ],
+                            [
+                                "y",
+                                "200"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAllAssoc x Associative",
+        "result": {
+            "array": [
+                [
+                    10,
+                    {
+                        "array": [
+                            [
+                                "x",
+                                "10"
+                            ],
+                            [
+                                "y",
+                                "100"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    20,
+                    {
+                        "array": [
+                            [
+                                "x",
+                                "20"
+                            ],
+                            [
+                                "y",
+                                "200"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAllAssoc x List",
+        "result": {
+            "array": [
+                [
+                    10,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "10"
+                            ],
+                            [
+                                1,
+                                "100"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    20,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "20"
+                            ],
+                            [
+                                1,
+                                "200"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "setFetchMode Column 1, fetchAllAssoc x Column",
+        "result": {
+            "array": [
+                [
+                    10,
+                    "100"
+                ],
+                [
+                    20,
+                    "200"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "setFetchMode Column 2, fetchAllAssoc x Column",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAllKeyed 0 1",
+        "result": {
+            "array": [
+                [
+                    1,
+                    "10"
+                ],
+                [
+                    2,
+                    "20"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAllKeyed 1 0",
+        "result": {
+            "array": [
+                [
+                    10,
+                    "1"
+                ],
+                [
+                    20,
+                    "2"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAllKeyed 0 2",
+        "result": {
+            "array": [
+                [
+                    1,
+                    "100"
+                ],
+                [
+                    2,
+                    "200"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "fetchAllKeyed 2 0",
+        "result": {
+            "array": [
+                [
+                    100,
+                    "1"
+                ],
+                [
+                    200,
+                    "2"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS x, g * 100 AS y FROM generate_series(1, 2) g",
+        "method": "foreach",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "10"
+                            ],
+                            [
+                                "y",
+                                "100"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    1,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "20"
+                            ],
+                            [
+                                "y",
+                                "200"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetch",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "x",
+                    "100"
+                ],
+                [
+                    "y",
+                    "10"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetch Associative",
+        "result": {
+            "array": [
+                [
+                    "x",
+                    "100"
+                ],
+                [
+                    "y",
+                    "10"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetch List",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "1"
+                ],
+                [
+                    1,
+                    "10"
+                ],
+                [
+                    2,
+                    "100"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetch Object",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "x",
+                    "100"
+                ],
+                [
+                    "y",
+                    "10"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetch PDO::FETCH_NUM",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "1"
+                ],
+                [
+                    1,
+                    "10"
+                ],
+                [
+                    2,
+                    "100"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "setFetchMode Column 1, fetch",
+        "result": "10"
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "setFetchMode Column 2, fetch",
+        "result": "100"
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchObject",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "x",
+                    "100"
+                ],
+                [
+                    "y",
+                    "10"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchObject stdClass",
+        "result": {
+            "object": "stdClass",
+            "props": [
+                [
+                    "x",
+                    "100"
+                ],
+                [
+                    "y",
+                    "10"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAssoc",
+        "result": {
+            "array": [
+                [
+                    "x",
+                    "100"
+                ],
+                [
+                    "y",
+                    "10"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchField 0",
+        "result": "1"
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchField 1",
+        "result": "10"
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchField 2",
+        "result": "100"
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchField 3",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchCol 0",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "1"
+                ],
+                [
+                    1,
+                    "2"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchCol 1",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "10"
+                ],
+                [
+                    1,
+                    "20"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchCol 2",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "100"
+                ],
+                [
+                    1,
+                    "200"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchCol 3",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAll",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "100"
+                            ],
+                            [
+                                "y",
+                                "10"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    1,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "200"
+                            ],
+                            [
+                                "y",
+                                "20"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAll Associative",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "array": [
+                            [
+                                "x",
+                                "100"
+                            ],
+                            [
+                                "y",
+                                "10"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    1,
+                    {
+                        "array": [
+                            [
+                                "x",
+                                "200"
+                            ],
+                            [
+                                "y",
+                                "20"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAll List",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "1"
+                            ],
+                            [
+                                1,
+                                "10"
+                            ],
+                            [
+                                2,
+                                "100"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    1,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "2"
+                            ],
+                            [
+                                1,
+                                "20"
+                            ],
+                            [
+                                2,
+                                "200"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAll Column 2",
+        "result": {
+            "array": [
+                [
+                    0,
+                    "100"
+                ],
+                [
+                    1,
+                    "200"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAll PDO::FETCH_NUM",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "1"
+                            ],
+                            [
+                                1,
+                                "10"
+                            ],
+                            [
+                                2,
+                                "100"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    1,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "2"
+                            ],
+                            [
+                                1,
+                                "20"
+                            ],
+                            [
+                                2,
+                                "200"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAllAssoc x",
+        "result": {
+            "array": [
+                [
+                    100,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "100"
+                            ],
+                            [
+                                "y",
+                                "10"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    200,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "200"
+                            ],
+                            [
+                                "y",
+                                "20"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAllAssoc x Associative",
+        "result": {
+            "array": [
+                [
+                    100,
+                    {
+                        "array": [
+                            [
+                                "x",
+                                "100"
+                            ],
+                            [
+                                "y",
+                                "10"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    200,
+                    {
+                        "array": [
+                            [
+                                "x",
+                                "200"
+                            ],
+                            [
+                                "y",
+                                "20"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAllAssoc x List",
+        "result": {
+            "array": [
+                [
+                    100,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "100"
+                            ],
+                            [
+                                1,
+                                "10"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    200,
+                    {
+                        "array": [
+                            [
+                                0,
+                                "200"
+                            ],
+                            [
+                                1,
+                                "20"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "setFetchMode Column 1, fetchAllAssoc x Column",
+        "result": {
+            "array": [
+                [
+                    100,
+                    "10"
+                ],
+                [
+                    200,
+                    "20"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "setFetchMode Column 2, fetchAllAssoc x Column",
+        "result": {
+            "error": "ValueError",
+            "message": "Invalid column index"
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAllKeyed 0 1",
+        "result": {
+            "array": [
+                [
+                    1,
+                    "10"
+                ],
+                [
+                    2,
+                    "20"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAllKeyed 1 0",
+        "result": {
+            "array": [
+                [
+                    10,
+                    "1"
+                ],
+                [
+                    20,
+                    "2"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAllKeyed 0 2",
+        "result": {
+            "array": [
+                [
+                    1,
+                    "100"
+                ],
+                [
+                    2,
+                    "200"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "fetchAllKeyed 2 0",
+        "result": {
+            "array": [
+                [
+                    100,
+                    "1"
+                ],
+                [
+                    200,
+                    "2"
+                ]
+            ]
+        }
+    },
+    {
+        "query": "SELECT g AS x, g * 10 AS y, g * 100 AS x FROM generate_series(1, 2) g",
+        "method": "foreach",
+        "result": {
+            "array": [
+                [
+                    0,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "100"
+                            ],
+                            [
+                                "y",
+                                "10"
+                            ]
+                        ]
+                    }
+                ],
+                [
+                    1,
+                    {
+                        "object": "stdClass",
+                        "props": [
+                            [
+                                "x",
+                                "200"
+                            ],
+                            [
+                                "y",
+                                "20"
+                            ]
+                        ]
+                    }
+                ]
+            ]
+        }
+    }
+]
