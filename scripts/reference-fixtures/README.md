@@ -14,6 +14,7 @@ These scripts record what Drupal 11.4.14 does on the reference site (`reference-
 | `pcre_other_table.php` (plain `php`, no drush) | PCRE's `\p{C}` (UTF-8 mode) as code point ranges, as Go source | `go-implentation/component/utility/pcre_other_php.go` |
 | `iconv_tables.php` (plain `php`, no drush) | What `iconv($name, 'utf-8', …)` does for every charset glibc lists, as Go source | `go-implentation/component/utility/unicode_convert_tables_gen.go` |
 | `php_iconv_corpus.php` (plain `php`, no drush) | `Unicode::convertToUtf8()` on a broad set of inputs and charsets | `go-implentation/component/utility/testdata/php_iconv_corpus.json` |
+| `capture_user_password.sh` (from the host, curl and `drush uli`) | `/user/password` pages, its validation errors and submissions, the response headers of the tested routes and a redirect page; Claro default and aggregation off during the run, restored after | `go-implentation/internal/site/testdata/user_password_*`, `response_headers_php.txt`, `redirect_user_php.html` |
 | `render_scenarios.php` | the markup of each render array in `/tmp/render_scenarios.json`, rendered with Claro active | `go-implentation/themes/claro/testdata/render_php.json` |
 
 Example, from `reference-env/`:

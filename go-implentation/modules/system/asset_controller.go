@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/httpfoundation"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
@@ -240,25 +241,12 @@ func phpBasename(name, suffix string) string {
 
 // writeRedirect is Symfony's RedirectResponse: the Location header and its HTML page.
 func writeRedirect(w http.ResponseWriter, r *http.Request, url string, status int, cacheControl string) {
-	escaped := htmlspecialchars(url)
-	body := `<!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="UTF-8" />
-        <meta http-equiv="refresh" content="0;url='` + escaped + `'" />
-
-        <title>Redirecting to ` + escaped + `</title>
-    </head>
-    <body>
-        Redirecting to <a href="` + escaped + `">` + escaped + `</a>.
-    </body>
-</html>`
 	w.Header().Set("Location", url)
 	w.Header().Set("Cache-Control", cacheControl)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	if r.Method != http.MethodHead {
-		_, _ = w.Write([]byte(body))
+		_, _ = w.Write([]byte(httpfoundation.RedirectPage(url)))
 	}
 }
 
@@ -274,6 +262,3 @@ func WriteBadRequest(w http.ResponseWriter, message string) {
 // ExpiresInThePast is the Expires header Drupal's FinishResponseSubscriber gives
 // responses that must not be cached.
 const ExpiresInThePast = "Sun, 19 Nov 1978 05:00:00 GMT"
-
-// htmlspecialchars is htmlspecialchars($s, ENT_QUOTES, 'UTF-8') of valid UTF-8.
-var htmlspecialchars = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#039;").Replace

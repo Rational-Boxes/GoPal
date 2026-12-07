@@ -33,10 +33,11 @@ How a request is served, in order:
    users.
 3. **`internal/site/handler.go`**: `ServeHTTP`, the request pipeline. It serves static files
    under `/core`, loads the session, authenticates the current user, matches the route,
-   checks access (CSRF included), runs the controller (a form, a page, a redirect), renders the HTML page and saves
-   the session. `internal/site/assets.go` wires CSS/JS aggregation, `internal/site/middleware.go` the site-tier middleware list (doc 13), `param_conversion.go` route parameter conversion (the {user} converter), `exceptions.go` the kernel.exception subscribers (403/404 pages and redirects), `access.go`,
+   checks access (CSRF included), runs the controller (a form, a page, a redirect), renders the HTML page, builds the
+   Response (`buildResponse`), runs the kernel.response listeners (FinishResponseSubscriber,
+   ResponseGeneratorSubscriber, the user module's addCheckToUrl), saves the session and sends the response. `internal/site/assets.go` wires CSS/JS aggregation, `internal/site/middleware.go` the site-tier middleware list (doc 13), `param_conversion.go` route parameter conversion (the {user} converter), `exceptions.go` the kernel.exception subscribers (403/404 pages and redirects), `access.go`,
    `current_user.go`, `logger.go` and `request_sanitizer.go` Drupal's access, authentication
-   and current user, logger and request sanitizer services, and `internal/site/modules.go` the module set (the host's own modules plus the enabled sdk modules such as ban, compiled in or loaded as Go plugins; their `Register` calls, install and uninstall).
+   and current user, logger and request sanitizer services, `mail.go` plugin.manager.mail (with the logging backend) and the user module's mail, and `internal/site/modules.go` the module set (the host's own modules plus the enabled sdk modules such as ban, compiled in or loaded as Go plugins; their `Register` calls, install and uninstall).
 4. **`core/routing/router.go`** matches the route; **`core/render/renderer.go`** turns
    render arrays into HTML; **`core/theme/twig_environment.go`** renders Claro's Twig
    templates.
@@ -74,6 +75,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | **`utility`** | `Html` (load/serialize on `x/net/html`), `Xss`, `Unicode`, `UrlHelper`, `Crypt`, `NestedArray`, `SortArray`, `Bytes`, `Color`, `Number`, the email validator and an iconv port. |
 | `serialization` | YAML and JSON as Drupal reads and writes them. |
 | `render` | `MarkupInterface`, `FormattableMarkup`, `HtmlEscapedText`. |
+| `httpfoundation` | Symfony's `Response`, `ResponseHeaderBag` (the computed Cache-Control header) and `RedirectResponse` (its meta-refresh page): the response objects of the kernel.response listeners. Drupal\Component\HttpFoundation belongs here too. |
 | `datetime` | `DateTimePlus` on a port of PHP's timelib (`timelib_*.go`). |
 | `plugin`, `plugin/…` | Plugin managers, discovery, context, exceptions. |
 | `discovery`, `filesystem`, `filesecurity`, `frontmatter` | YAML discovery, directory scanning, `.htaccess` protection, front matter. |
@@ -91,7 +93,9 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | `access` | `AccessResult`, the access manager and checks, the CSRF token generator, access check and route processor. `internal/site/access.go` wires them (with the user module's `PermissionAccessCheck` and `LoginStatusCheck`). |
 | `authentication`, `corehttp`, `security`, `tempstore`, `logger` | Authentication providers, cacheable HTTP errors and the HTTP client, the request sanitizer and trusted callbacks, shared and private temp stores, logger channels. |
 | `paramconverter`, `enhancer`, `routeprocessor`, `pathprocessor` | Route parameter conversion (entities, revisions), route enhancers, outbound route processors, inbound/outbound path processors (front page). |
-| `eventsubscriber` | The kernel.exception event (`ExceptionEvent`, dispatch by priority), `HttpExceptionSubscriberBase`, `CsrfExceptionSubscriber`, `ExceptionLoggingSubscriber` (client errors). `internal/site/exceptions.go` wires them with the user module's `AccessDeniedSubscriber` and the system.4xx subrequest pages. |
+| `eventsubscriber` | The kernel.exception event (`ExceptionEvent`, dispatch by priority), `HttpExceptionSubscriberBase`, `CsrfExceptionSubscriber`, `ExceptionLoggingSubscriber` (client errors). `internal/site/exceptions.go` wires them with the user module's `AccessDeniedSubscriber` and the system.4xx subrequest pages. The kernel.response event (`ResponseEvent`), `FinishResponseSubscriber` (Content-language, X-Content-Type-Options, X-Frame-Options, Cache-Control, Expires) and `ResponseGeneratorSubscriber` (X-Generator), wired in `internal/site/handler.go`. |
+| `pagecache` | The page cache request and response policies (`ChainRequestPolicy`, `DefaultRequestPolicy`, `KillSwitch`, `DenyNoCacheRoutes`, `NoServerError`) FinishResponseSubscriber consults. |
+| `mail` | `MailManager::mail()` (hook_mail, hook_mail_alter, format, send, the "Unable to send email" error) behind the `MailInterface` backend; `LogMail`, the only backend so far, logs messages instead of sending them. |
 | `password`, `flood` | Drupal's password hashes (`PhpPassword`), flood control. |
 
 **Rendering**
@@ -138,7 +142,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 
 | Package | Contents |
 |---|---|
-| **`user`** | Accounts and their storage (`storage.go`), the login and logout forms, the account page, `AccessDeniedSubscriber`. |
+| **`user`** | Accounts and their storage (`storage.go`), the login, logout and password reset forms (`password_form.go`), the account page, `AccessDeniedSubscriber`, the cookie provider with addCheckToUrl (`cookie.go`), `UserNameValidator`, the user mail (`mail.go`: _user_mail_notify, hook_mail, one-time login URLs and the tokens the user.mail templates use). |
 | `system` | The system module: its hooks and the CSS/JS aggregate controllers (`asset_controller.go`). |
 | `block` | Block placement and rendering in theme regions. |
 | `help`, `path_alias` | Help blocks; path aliases. |

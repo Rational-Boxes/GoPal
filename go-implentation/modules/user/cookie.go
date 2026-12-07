@@ -5,8 +5,11 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/httpfoundation"
 	crender "github.com/Rational-Boxes/GoPal/go-implentation/component/render"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/authentication"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/eventsubscriber"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/messenger"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/session"
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
@@ -70,6 +73,37 @@ func (c *Cookie) userFromSession(ctx context.Context, s *session.Session) (sdk.A
 	}
 	// This is an anonymous session.
 	return nil, nil
+}
+
+// AddCheckToURL is addCheckToUrl() (kernel.response, priority -1000): a redirect after
+// user_login_finalize() (the session has check_logged_in) gets check_logged_in=1 in its
+// query, so that the next request can tell the user when the browser refused the cookie.
+//
+// adapt: the session is the request's (session.FromContext). Gopal's redirects are
+// httpfoundation.RedirectResponses; TrustedRedirectResponse's trusted URL list has no
+// counterpart on them.
+func (c *Cookie) AddCheckToURL(ctx context.Context, event *eventsubscriber.ResponseEvent) error {
+	response, ok := event.Response().(*httpfoundation.RedirectResponse)
+	if !ok {
+		return nil
+	}
+	s := session.FromContext(ctx)
+	if s == nil || !s.Has("check_logged_in") {
+		return nil
+	}
+	s.Remove("check_logged_in")
+	options := utility.ParseURL(response.TargetURL())
+	options.Query.Set("check_logged_in", "1")
+	url := options.Path + "?" + utility.BuildQuery(options.Query, "")
+	if options.Fragment != "" {
+		url += "#" + options.Fragment
+	}
+	return response.SetTargetURL(url)
+}
+
+// AddCheckToURLListener is the kernel.response listener of AddCheckToURL.
+func (c *Cookie) AddCheckToURLListener() eventsubscriber.ResponseListener {
+	return eventsubscriber.ResponseListener{Name: "user.authentication.cookie:addCheckToUrl", Priority: -1000, Listener: c.AddCheckToURL}
 }
 
 // UserSession is the account as `new UserSession($values)` with the values the cookie

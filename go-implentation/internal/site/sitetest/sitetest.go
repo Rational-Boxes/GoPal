@@ -63,7 +63,9 @@ func (h *Harness) Post(t *testing.T, path string, form url.Values) (int, string,
 func (h *Harness) Login(t *testing.T, name, pass string) {
 	t.Helper()
 	status, location, _ := h.Post(t, "/user/login", url.Values{"name": {name}, "pass": {pass}, "form_id": {"user_login_form"}, "op": {"Log in"}})
-	if status != http.StatusSeeOther || location != h.URL+"/user/1" {
+	// The user module's Cookie::addCheckToUrl() adds check_logged_in=1, as on the reference
+	// site.
+	if status != http.StatusSeeOther || location != h.URL+"/user/1?check_logged_in=1" {
 		t.Fatalf("login: status %d, location %q", status, location)
 	}
 }

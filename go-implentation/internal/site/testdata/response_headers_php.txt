@@ -1,0 +1,197 @@
+== GET /user/login
+HTTP/1.1 200 OK
+Cache-Control: must-revalidate, no-cache, private
+X-Drupal-Dynamic-Cache: MISS
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+X-Drupal-Cache: MISS
+Content-Type: text/html; charset=utf-8
+== GET /user/password
+HTTP/1.1 200 OK
+Cache-Control: must-revalidate, no-cache, private
+X-Drupal-Dynamic-Cache: MISS
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+X-Drupal-Cache: MISS
+Content-Type: text/html; charset=utf-8
+== GET /admin
+HTTP/1.1 403 Forbidden
+Cache-Control: must-revalidate, no-cache, private
+X-Drupal-Dynamic-Cache: UNCACHEABLE (403, sub-request: MISS)
+X-Drupal-Cache: MISS
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+Content-Type: text/html; charset=utf-8
+== GET /user/0
+HTTP/1.1 403 Forbidden
+Cache-Control: must-revalidate, no-cache, private
+X-Drupal-Dynamic-Cache: UNCACHEABLE (403, sub-request: HIT)
+X-Drupal-Cache: MISS
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+Content-Type: text/html; charset=utf-8
+== GET /user/register
+HTTP/1.1 403 Forbidden
+Cache-Control: must-revalidate, no-cache, private
+X-Drupal-Dynamic-Cache: UNCACHEABLE (403, sub-request: HIT)
+X-Drupal-Cache: MISS
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+Content-Type: text/html; charset=utf-8
+== GET /user/999
+HTTP/1.1 404 Not Found
+Cache-Control: must-revalidate, no-cache, private
+X-Drupal-Dynamic-Cache: UNCACHEABLE (404, sub-request: MISS)
+X-Drupal-Cache: MISS
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+Content-Type: text/html; charset=utf-8
+== GET /nonexistent
+HTTP/1.1 404 Not Found
+Cache-Control: must-revalidate, no-cache, private
+X-Drupal-Dynamic-Cache: UNCACHEABLE (404, sub-request: HIT)
+X-Drupal-Cache: MISS
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+Content-Type: text/html; charset=utf-8
+== GET /user
+HTTP/1.1 302 Found
+Cache-Control: must-revalidate, no-cache, private
+Location: http://127.0.0.1:8088/user/login
+X-Drupal-Dynamic-Cache: UNCACHEABLE (302)
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+X-Drupal-Cache: MISS
+Content-Type: text/html; charset=utf-8
+== GET /user/logout
+HTTP/1.1 302 Found
+Cache-Control: must-revalidate, no-cache, private
+Location: http://127.0.0.1:8088/
+X-Drupal-Dynamic-Cache: UNCACHEABLE (302)
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+X-Drupal-Cache: MISS
+Content-Type: text/html; charset=utf-8
+== GET /user/logout/confirm
+HTTP/1.1 302 Found
+Cache-Control: must-revalidate, no-cache, private
+Location: http://127.0.0.1:8088/
+X-Drupal-Dynamic-Cache: UNCACHEABLE (302)
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+X-Drupal-Cache: MISS
+Content-Type: text/html; charset=utf-8
+== PUT /user/logout/confirm
+HTTP/1.1 405 Method Not Allowed
+Cache-Control: must-revalidate, no-cache, private
+Allow: GET, POST, HEAD
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+Content-Type: text/html; charset=utf-8
+== GET /user/1 (admin)
+HTTP/1.1 200 OK
+Cache-Control: must-revalidate, no-cache, private
+X-Drupal-Dynamic-Cache: MISS
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+Surrogate-Control: no-store, content="BigPipe/1.0"
+X-Accel-Buffering: no
+X-Drupal-Cache: UNCACHEABLE (request policy)
+Content-Type: text/html; charset=utf-8
+== GET /user/password (admin)
+HTTP/1.1 200 OK
+Cache-Control: must-revalidate, no-cache, private
+X-Drupal-Dynamic-Cache: UNCACHEABLE (poor cacheability)
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+Surrogate-Control: no-store, content="BigPipe/1.0"
+X-Accel-Buffering: no
+X-Drupal-Cache: UNCACHEABLE (request policy)
+Content-Type: text/html; charset=utf-8
+== GET /user/login (admin)
+HTTP/1.1 302 Found
+Cache-Control: must-revalidate, no-cache, private
+Location: http://127.0.0.1:8088/user/1
+X-Drupal-Dynamic-Cache: UNCACHEABLE (302)
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+X-Drupal-Cache: UNCACHEABLE (request policy)
+Content-Type: text/html; charset=utf-8
+== GET /user/register (admin)
+HTTP/1.1 302 Found
+Cache-Control: must-revalidate, no-cache, private
+Location: http://127.0.0.1:8088/user/1/edit
+X-Drupal-Dynamic-Cache: UNCACHEABLE (302)
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+X-Drupal-Cache: UNCACHEABLE (request policy)
+Content-Type: text/html; charset=utf-8
+== GET /user/logout (admin)
+HTTP/1.1 302 Found
+Cache-Control: must-revalidate, no-cache, private
+Location: /user/logout/confirm
+X-Drupal-Dynamic-Cache: UNCACHEABLE (302)
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+X-Drupal-Cache: UNCACHEABLE (request policy)
+Content-Type: text/html; charset=utf-8
+== GET /user (admin)
+HTTP/1.1 302 Found
+Cache-Control: must-revalidate, no-cache, private
+Location: http://127.0.0.1:8088/user/1
+X-Drupal-Dynamic-Cache: UNCACHEABLE (no cacheability)
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+X-Drupal-Cache: UNCACHEABLE (request policy)
+Content-Type: text/html; charset=utf-8

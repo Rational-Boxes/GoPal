@@ -164,6 +164,14 @@ func install(args []string) error {
 	if err := setState(ctx, conn, "gopal.site_name", o.siteName); err != nil {
 		return err
 	}
+	// system.site mail: Drupal's installer offers the administrator's address.
+	if v, err := getState(ctx, conn, "gopal.site_mail"); err != nil {
+		return err
+	} else if v == "" {
+		if err := setState(ctx, conn, "gopal.site_mail", *adminMail); err != nil {
+			return err
+		}
+	}
 	// The modules' tables: users, sessions and the enabled modules' (ban_ip); existing tables
 	// are kept. A new site enables the compiled-in modules of site.DefaultModules.
 	if err := site.InstallWith(ctx, conn, o.moduleSource()); err != nil {
@@ -226,9 +234,13 @@ func serve(args []string) error {
 	if name == "" {
 		name = o.siteName
 	}
+	siteMail, err := getState(ctx, conn, "gopal.site_mail")
+	if err != nil {
+		return err
+	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	s, err := site.New(site.Config{
-		DrupalRoot: o.drupalRoot, SiteName: name, HashSalt: hashSalt, PrivateKey: privateKey,
+		DrupalRoot: o.drupalRoot, SiteName: name, SiteMail: siteMail, HashSalt: hashSalt, PrivateKey: privateKey,
 		DB: conn, Logger: logger,
 		Performance: &site.Performance{CSSPreprocess: *cssPreprocess, JSPreprocess: *jsPreprocess, CSSCompress: true, JSCompress: true},
 		PublicFiles: *publicFiles,

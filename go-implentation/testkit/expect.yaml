@@ -191,6 +191,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/entity/access.TestEntityFor
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity/access.TestEntityViewDisplayAccessControlHandlerTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity/keyvaluestore.TestKeyValueEntityStorageTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/eventsubscriber.TestCsrfExceptionSubscriberTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/eventsubscriber.TestFinishResponseSubscriberTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestDatabaseDriverListTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestDefaultConfigTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestDependencyTest: passing
@@ -229,6 +230,12 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/lock.TestLockBackendAbstrac
 github.com/Rational-Boxes/GoPal/go-implentation/core/logger.TestLogMessageParserTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/logger.TestLoggerChannelFactoryTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/logger.TestLoggerChannelTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/mail.TestMailManagerTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/pagecache.TestChainRequestPolicyTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/pagecache.TestChainResponsePolicyTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/pagecache.TestCommandLineOrUnsafeMethodTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/pagecache.TestDenyNoCacheRoutesTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/pagecache.TestNoSessionOpenTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/paramconverter.TestEntityConverterTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/paramconverter.TestEntityRevisionParamConverterTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/paramconverter.TestParamConverterManagerTest: passing
@@ -312,3 +319,4 @@ github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanAdminTest: pa
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanIpTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanMiddlewareTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestPermissionAccessCheckTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserNameValidatorTest: passing

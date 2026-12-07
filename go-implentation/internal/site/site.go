@@ -31,8 +31,10 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/flood"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/form"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/logger"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/mail"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/menu"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/messenger"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/pagecache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/paramconverter"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/password"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/render"
@@ -55,8 +57,9 @@ type Config struct {
 	// DrupalRoot is the directory with Drupal's core/ (templates, CSS, JavaScript and the
 	// modules' YAML files).
 	DrupalRoot string
-	// SiteName is system.site name.
-	SiteName string
+	// SiteName is system.site name; SiteMail system.site mail (the From address of the
+	// site's email).
+	SiteName, SiteMail string
 	// HashSalt is $settings['hash_salt']; PrivateKey is the private_key state value.
 	HashSalt, PrivateKey string
 	DB                   *db.Connection
@@ -77,22 +80,26 @@ type Config struct {
 
 // Site is a running Gopal site.
 type Site struct {
-	cfg         Config
-	root        fs.FS
-	Router      *routing.Router
-	URLs        *routing.Generator
-	Links       *routing.LinkGenerator
-	Access      *access.Manager
-	Titles      *routing.TitleResolver
-	Renderer    *render.Renderer
-	Forms       *form.Builder
-	HTML        *maincontent.HTMLRenderer
-	Users       *user.DBStorage
-	Sessions    *session.Manager
-	CSRF        *access.CsrfTokenGenerator
-	Flood       flood.Backend
-	Login       *user.LoginForm
-	Logout      *user.LogoutConfirmForm
+	cfg      Config
+	root     fs.FS
+	Router   *routing.Router
+	URLs     *routing.Generator
+	Links    *routing.LinkGenerator
+	Access   *access.Manager
+	Titles   *routing.TitleResolver
+	Renderer *render.Renderer
+	Forms    *form.Builder
+	HTML     *maincontent.HTMLRenderer
+	Users    *user.DBStorage
+	Sessions *session.Manager
+	CSRF     *access.CsrfTokenGenerator
+	Flood    flood.Backend
+	Login    *user.LoginForm
+	Logout   *user.LogoutConfirmForm
+	Password *user.PasswordForm
+	// Mail is plugin.manager.mail; UserMail the user module's mail (mail.go).
+	Mail        *mail.MailManager
+	UserMail    *user.Mailer
 	controllers map[string]controller
 	aggregation *aggregation
 
@@ -116,6 +123,10 @@ type Site struct {
 	Registrations *sdk.Registrations
 	Permissions   []Permission
 	modules       []ModuleInfo
+	// pageCacheKillSwitch is page_cache_kill_switch; cookieAuth is
+	// user.authentication.cookie (its kernel.response listener, handler.go).
+	pageCacheKillSwitch *pagecache.KillSwitch
+	cookieAuth          *user.Cookie
 	// handler is the request handling wrapped in the site-tier middlewares (middleware.go);
 	// moduleMiddlewares are the sdk modules' (ban.middleware).
 	handler           http.Handler
@@ -130,7 +141,7 @@ func New(cfg Config) (*Site, error) {
 	if cfg.AssetQueryString == "" {
 		cfg.AssetQueryString = strconv.FormatInt(time.Now().Unix(), 36)
 	}
-	s := &Site{cfg: cfg, root: os.DirFS(cfg.DrupalRoot)}
+	s := &Site{cfg: cfg, root: os.DirFS(cfg.DrupalRoot), pageCacheKillSwitch: &pagecache.KillSwitch{}}
 	s.buildLoggers()
 	s.buildCSRF()
 	if err := s.setUpModules(context.Background()); err != nil {
@@ -165,6 +176,16 @@ func New(cfg Config) (*Site, error) {
 		Logger: cfg.Logger,
 	}
 	s.Logout = &user.LogoutConfirmForm{Logout: s.logout}
+	if err := s.buildMail(); err != nil {
+		return nil, err
+	}
+	s.Password = &user.PasswordForm{
+		Storage:     s.Users,
+		Flood:       s.Flood,
+		FloodConfig: user.DefaultFloodConfig,
+		Notify:      s.UserMail.NotifyAccount,
+		Logger:      s.logger("user"),
+	}
 	s.controllers = s.buildControllers()
 	if err := s.wireModules(); err != nil {
 		return nil, err

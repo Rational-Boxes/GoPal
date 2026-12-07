@@ -34,6 +34,13 @@ func newSite(t *testing.T) (*httptest.Server, *http.Client) {
 // newSiteWith is newSite with the configuration changed by configure.
 func newSiteWith(t *testing.T, configure func(*site.Config)) (*httptest.Server, *http.Client) {
 	t.Helper()
+	_, srv, c := newSiteServer(t, configure)
+	return srv, c
+}
+
+// newSiteServer is newSiteWith that also returns the site.
+func newSiteServer(t *testing.T, configure func(*site.Config)) (*site.Site, *httptest.Server, *http.Client) {
+	t.Helper()
 	root := testkit.DrupalRoot(t)
 	conn := pgtest.Open(t)
 	ctx := context.Background()
@@ -45,7 +52,7 @@ func newSiteWith(t *testing.T, configure func(*site.Config)) (*httptest.Server, 
 	if _, err := users.Create(ctx, &user.Account{Name: "admin", Mail: "admin@example.com", Pass: hash, Status: true, RoleIDs: []string{user.AdminRole}}, time.Now().Unix()); err != nil {
 		t.Fatal(err)
 	}
-	cfg := site.Config{DrupalRoot: root, SiteName: "GoPal reference", HashSalt: "salt", PrivateKey: "key", DB: conn, PublicFiles: t.TempDir()}
+	cfg := site.Config{DrupalRoot: root, SiteName: "GoPal reference", SiteMail: "admin@example.com", HashSalt: "salt", PrivateKey: "key", DB: conn, PublicFiles: t.TempDir()}
 	configure(&cfg)
 	s, err := site.New(cfg)
 	if err != nil {
@@ -55,7 +62,7 @@ func newSiteWith(t *testing.T, configure func(*site.Config)) (*httptest.Server, 
 	t.Cleanup(srv.Close)
 	jar, _ := cookiejar.New(nil)
 	client := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	return srv, client
+	return s, srv, client
 }
 
 func get(t *testing.T, c *http.Client, u string) (int, string) {
@@ -127,7 +134,8 @@ func TestAdministratorLogin(t *testing.T) {
 		t.Fatalf("anonymous /admin: status %d", status)
 	}
 	status, location, _ := login(adminPass)
-	if status != http.StatusSeeOther || location != srv.URL+"/user/1" {
+	// Cookie::addCheckToUrl(): the redirect after user_login_finalize() has check_logged_in=1.
+	if status != http.StatusSeeOther || location != srv.URL+"/user/1?check_logged_in=1" {
 		t.Fatalf("login: status %d, location %q", status, location)
 	}
 	status, body = get(t, c, srv.URL+"/user/1")

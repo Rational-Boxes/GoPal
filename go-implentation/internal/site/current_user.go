@@ -20,11 +20,12 @@ import (
 func (s *Site) buildAuthentication() {
 	collector := authentication.NewCollector()
 	if s.Users != nil {
-		collector.AddProvider(&user.Cookie{
+		s.cookieAuth = &user.Cookie{
 			SessionConfiguration: session.NewSessionConfiguration(nil),
 			Users:                s.Users,
 			Messenger:            messenger.Messenger{},
-		}, user.CookieProviderID, 0, true)
+		}
+		collector.AddProvider(s.cookieAuth, user.CookieProviderID, 0, true)
 	}
 	s.Authentication = authentication.NewManager(collector)
 }

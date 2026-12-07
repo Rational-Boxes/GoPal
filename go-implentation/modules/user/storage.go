@@ -131,7 +131,7 @@ func (s *DBStorage) insert(ctx context.Context, account *Account, now int64) err
 }
 
 func (s *DBStorage) loadWhere(ctx context.Context, where string, args *phparray.Array) (*Account, error) {
-	st, err := s.DB.Query(ctx, "SELECT uid, name, pass, mail, status, created, login FROM {users_field_data} WHERE "+where+" AND default_langcode = 1", args, nil)
+	st, err := s.DB.Query(ctx, "SELECT uid, name, pass, mail, status, created, login FROM {users_field_data} WHERE default_langcode = 1 AND "+where, args, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -166,12 +166,23 @@ func (s *DBStorage) loadWhere(ctx context.Context, where string, args *phparray.
 	return account, nil
 }
 
-// LoadByName is loadByProperties(['name' => $name]).
+// LoadByName is loadByProperties(['name' => $name]). The name field is not case
+// sensitive: the entity query's "=" becomes LIKE of the escaped value (ILIKE on
+// PostgreSQL).
 func (s *DBStorage) LoadByName(ctx context.Context, name string) (*Account, error) {
 	if name == "" {
 		return nil, nil
 	}
-	return s.loadWhere(ctx, "name = :name", a(":name", name))
+	return s.loadWhere(ctx, "name ILIKE :name ORDER BY uid LIMIT 1", a(":name", db.EscapeLike(name)))
+}
+
+// LoadByMail is loadByProperties(['mail' => $mail]): the first account (lowest ID) with the
+// email address, compared without case as the email field is not case sensitive.
+func (s *DBStorage) LoadByMail(ctx context.Context, mail string) (*Account, error) {
+	if mail == "" {
+		return nil, nil
+	}
+	return s.loadWhere(ctx, "mail ILIKE :mail ORDER BY uid LIMIT 1", a(":mail", db.EscapeLike(mail)))
 }
 
 // Load is load().

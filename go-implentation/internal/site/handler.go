@@ -5,21 +5,26 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"net"
 	"net/http"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/httpfoundation"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	crender "github.com/Rational-Boxes/GoPal/go-implentation/component/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/access"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/eventsubscriber"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/form"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/logger"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/messenger"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/pagecache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/routing"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/session"
@@ -137,16 +142,17 @@ func (s *Site) serve(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	var body string
-	if resp.redirect == "" && resp.plain == "" {
-		renderCtx := ctx
-		if resp.ctx != nil {
-			renderCtx = resp.ctx
-		}
-		if body, err = s.HTML.Render(renderCtx, resp.main, resp.title); err != nil {
-			s.fail(w, err)
-			return
-		}
+	response, err := s.buildResponse(ctx, resp)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	// KernelEvents::RESPONSE, before the session middleware saves the session (the user
+	// module's addCheckToUrl() changes it).
+	event := eventsubscriber.NewResponseEvent(routing.RequestFromHTTP(r), true, response)
+	if err := eventsubscriber.DispatchResponse(ctx, s.responseListeners(ctx), event); err != nil {
+		s.fail(w, err)
+		return
 	}
 	// Messages not shown yet stay for the next page.
 	stored = stored[:0]
@@ -163,38 +169,113 @@ func (s *Site) serve(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	w.Header().Set("Cache-Control", "must-revalidate, no-cache, private")
-	w.Header().Set("X-Generator", "Gopal (Drupal 11 compatible)")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("X-Frame-Options", "SAMEORIGIN")
-	for k, v := range resp.headers {
-		w.Header().Set(k, v)
-	}
-	if resp.redirect != "" {
+	final := event.Response().HTTPResponse()
+	final.Prepare(r)
+	final.Send(w, r)
+}
+
+// buildResponse is the Response object of a controller's result: a RedirectResponse, a
+// plain text Response (FinalExceptionSubscriber) or the HTML page (HtmlRenderer's
+// HtmlResponse, a CacheableResponse), with the exception's headers.
+func (s *Site) buildResponse(ctx context.Context, resp *response) (httpfoundation.ResponseInterface, error) {
+	var response httpfoundation.ResponseInterface
+	switch {
+	case resp.redirect != "":
 		status := resp.redirectStatus
 		if status == 0 {
 			status = http.StatusFound
 		}
-		http.Redirect(w, r, resp.redirect, status)
-		return
-	}
-	status := resp.status
-	if status == 0 {
-		status = http.StatusOK
-	}
-	if resp.plain != "" {
-		w.Header().Set("Content-Type", "text/plain; charset=UTF-8")
-		w.WriteHeader(status)
-		if r.Method != http.MethodHead {
-			_, _ = w.Write([]byte(resp.plain))
+		redirect, err := httpfoundation.NewRedirectResponse(resp.redirect, status)
+		if err != nil {
+			return nil, err
 		}
-		return
+		response = redirect
+	case resp.plain != "":
+		status := resp.status
+		if status == 0 {
+			status = http.StatusOK
+		}
+		// new Response($message, $status_code, ['Content-Type' => 'text/plain']).
+		plain := httpfoundation.NewResponse(resp.plain, status)
+		plain.Headers.Set("Content-Type", "text/plain")
+		response = plain
+	default:
+		renderCtx := ctx
+		if resp.ctx != nil {
+			renderCtx = resp.ctx
+		}
+		page, err := s.HTML.RenderPage(renderCtx, resp.main, resp.title)
+		if err != nil {
+			return nil, err
+		}
+		status := resp.status
+		if status == 0 {
+			status = http.StatusOK
+		}
+		html := cache.NewCacheableResponse(page.Content, status)
+		html.Headers.Set("Content-Type", "text/html; charset=utf-8")
+		// HtmlResponseAttachmentsProcessor::setHeaders().
+		for _, h := range page.Headers {
+			if strings.ToLower(h.Name) == "status" {
+				if code, err := strconv.Atoi(h.Value); err == nil {
+					html.SetStatusCode(code)
+				}
+				continue
+			}
+			html.Headers.SetValues(h.Name, []string{h.Value}, h.Replace)
+		}
+		response = html
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Language", "en")
-	w.WriteHeader(status)
-	if r.Method != http.MethodHead {
-		_, _ = w.Write([]byte(body))
+	// The HTTP exception's headers ($response->headers->add($exception->getHeaders())).
+	for _, k := range slices.Sorted(maps.Keys(resp.headers)) {
+		response.HTTPResponse().Headers.Set(k, resp.headers[k])
+	}
+	return response, nil
+}
+
+// responseListeners are the kernel.response listeners of the services Gopal has: the user
+// module's cookie provider (addCheckToUrl), FinishResponseSubscriber and
+// ResponseGeneratorSubscriber.
+//
+// Not ported, because they only add cacheability metadata, which is not exposed while
+// http.response.debug_cacheability_headers is off and no page cache stores responses:
+// ClientErrorResponseSubscriber, AnonymousUserResponseSubscriber and
+// RouteAccessResponseSubscriber. RedirectResponseSubscriber (the destination query
+// parameter) is not ported yet: the login form handles destination itself. The page_cache,
+// dynamic_page_cache and big_pipe modules (X-Drupal-Cache, X-Drupal-Dynamic-Cache,
+// Surrogate-Control, X-Accel-Buffering) are not ported.
+func (s *Site) responseListeners(ctx context.Context) []eventsubscriber.ResponseListener {
+	listeners := append([]eventsubscriber.ResponseListener{}, s.finishResponseSubscriber(ctx).Listeners()...)
+	listeners = append(listeners, eventsubscriber.ResponseGeneratorSubscriber{}.Listener())
+	if s.cookieAuth != nil {
+		listeners = append(listeners, s.cookieAuth.AddCheckToURLListener())
+	}
+	return listeners
+}
+
+// finishResponseSubscriber is finish_response_subscriber for the request: the language is
+// English (the language module is not ported), page_cache_request_policy is
+// DefaultRequestPolicy and page_cache_response_policy has core's rules (the kill switch,
+// the no_cache route option of the current route and server errors).
+func (s *Site) finishResponseSubscriber(ctx context.Context) *eventsubscriber.FinishResponseSubscriber {
+	var routeMatch routing.RouteMatchInterface = routing.NullRouteMatch{}
+	if m := routing.CurrentMatch(ctx); m != nil {
+		routeMatch = routing.NewRouteMatch(m.RouteName(), m.Route, m.ParamsArray(), m.ParamsArray())
+	}
+	responsePolicy := &pagecache.ChainResponsePolicy{}
+	responsePolicy.AddPolicy(s.pageCacheKillSwitch)
+	responsePolicy.AddPolicy(&pagecache.DenyNoCacheRoutes{RouteMatch: routeMatch})
+	responsePolicy.AddPolicy(pagecache.NoServerError{})
+	maxAge := 0
+	if s.cfg.Performance != nil {
+		maxAge = s.cfg.Performance.PageMaxAge
+	}
+	return &eventsubscriber.FinishResponseSubscriber{
+		CurrentLanguage: func(context.Context) string { return "en" },
+		MaxAge:          maxAge,
+		RequestPolicy:   pagecache.NewDefaultRequestPolicy(session.NewSessionConfiguration(nil)),
+		ResponsePolicy:  responsePolicy,
+		RequestTime:     time.Now,
 	}
 }
 
@@ -328,6 +409,7 @@ func (s *Site) buildControllers() map[string]controller {
 	return map[string]controller{
 		`Drupal\user\Form\UserLoginForm`:     s.formController(s.Login),
 		`Drupal\user\Form\UserLogoutConfirm`: s.formController(s.Logout),
+		`Drupal\user\Form\UserPasswordForm`:  s.formController(s.Password),
 		`Drupal\user\Controller\UserController::logout`: func(ctx context.Context, m *routing.Match) (*response, error) {
 			if req := sdk.FromContext(ctx); req.User.IsAuthenticated() {
 				if err := s.logout(ctx); err != nil {

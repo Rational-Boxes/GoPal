@@ -13,6 +13,7 @@ import (
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/eventsubscriber"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/system"
 )
 
@@ -21,6 +22,9 @@ import (
 type Performance struct {
 	CSSPreprocess, JSPreprocess bool
 	CSSCompress, JSCompress     bool
+	// PageMaxAge is cache.page.max_age: the browser and proxy cache maximum age
+	// FinishResponseSubscriber allows (0, Drupal's default, sends no-cache headers).
+	PageMaxAge int
 }
 
 // DefaultPerformance is system.performance as Drupal installs it: everything on.
@@ -160,12 +164,14 @@ func (s *Site) serveAggregateRoute(w http.ResponseWriter, r *http.Request) bool 
 	if assetType == "js" {
 		controller = s.aggregation.js
 	}
+	// The headers of FinishResponseSubscriber and ResponseGeneratorSubscriber, under the
+	// names Drupal sets them with.
 	h := w.Header()
-	h.Set("Content-Language", "en")
+	h["Content-language"] = []string{"en"}
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("X-Frame-Options", "SAMEORIGIN")
 	h.Set("Expires", system.ExpiresInThePast)
-	h.Set("X-Generator", "Gopal (Drupal 11 compatible)")
+	h.Set("X-Generator", eventsubscriber.Generator())
 	err := controller.Deliver(r.Context(), w, r, fileName)
 	var bad *system.BadRequestError
 	switch {
