@@ -55,6 +55,29 @@ func CreateMapDataDefinition(dataType string) *MapDataDefinition {
 	return d
 }
 
+// NewMapDataDefinition is `new MapDataDefinition($values)`.
+func NewMapDataDefinition(values *phparray.Array) *MapDataDefinition {
+	d := &MapDataDefinition{}
+	d.Init(d, values)
+	return d
+}
+
+// Clone is `clone $definition`: the definition array is copied, the property definition
+// objects are shared.
+func (d *MapDataDefinition) Clone() *MapDataDefinition {
+	c := &MapDataDefinition{mainPropertyName: d.mainPropertyName}
+	c.Init(c, d.definition.Copy())
+	c.manager = d.manager
+	if d.propertyDefinitions != nil {
+		props := phparray.New()
+		for k, v := range d.propertyDefinitions.All() {
+			props.Set(k, v)
+		}
+		c.propertyDefinitions = props
+	}
+	return c
+}
+
 // PropertyDefinitions is getPropertyDefinitions().
 func (d *MapDataDefinition) PropertyDefinitions() *phparray.Array {
 	if d.propertyDefinitions == nil {

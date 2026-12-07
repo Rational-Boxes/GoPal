@@ -13,7 +13,9 @@ var pregCache sync.Map
 // flags, and an unescaped "$" outside a character class also matches before a final
 // newline, as PCRE's does without D. Constructs RE2 lacks (lookarounds, backreferences,
 // possessive quantifiers) make the pattern invalid: preg_match() would return FALSE, which
-// is an error here.
+// is an error here; the one exception is a negative lookahead right after a leading "^"
+// (without m), as in "/^(?!\.)[a-z0-9_.]+$/" (block.block.*:id), which is matched as
+// "the lookahead does not match a prefix, and the rest matches".
 func PregMatch(pattern, subject string) (bool, error) {
 	re, err := compilePreg(pattern)
 	if err != nil {
@@ -22,9 +24,47 @@ func PregMatch(pattern, subject string) (bool, error) {
 	return re.MatchString(subject), nil
 }
 
-func compilePreg(pattern string) (*regexp.Regexp, error) {
+// pregMatcher is a compiled pattern.
+type pregMatcher interface{ MatchString(s string) bool }
+
+// leadingNegativeLookahead is ^(?!look)rest.
+type leadingNegativeLookahead struct{ look, rest *regexp.Regexp }
+
+func (m leadingNegativeLookahead) MatchString(s string) bool {
+	return !m.look.MatchString(s) && m.rest.MatchString(s)
+}
+
+// splitLeadingNegativeLookahead splits "^(?!A)B" into A and B.
+func splitLeadingNegativeLookahead(body string) (look, rest string, ok bool) {
+	if !strings.HasPrefix(body, "^(?!") {
+		return "", "", false
+	}
+	depth := 1
+	inClass := false
+	for i := 4; i < len(body); i++ {
+		c := body[i]
+		switch {
+		case c == '\\':
+			i++
+		case c == '[' && !inClass:
+			inClass = true
+		case c == ']' && inClass:
+			inClass = false
+		case c == '(' && !inClass:
+			depth++
+		case c == ')' && !inClass:
+			depth--
+			if depth == 0 {
+				return body[4:i], body[i+1:], true
+			}
+		}
+	}
+	return "", "", false
+}
+
+func compilePreg(pattern string) (pregMatcher, error) {
 	if v, ok := pregCache.Load(pattern); ok {
-		return v.(*regexp.Regexp), nil
+		return v.(pregMatcher), nil
 	}
 	p := strings.TrimLeft(pattern, " \t\n\r\v\f")
 	if p == "" {
@@ -66,18 +106,39 @@ func compilePreg(pattern string) (*regexp.Regexp, error) {
 			return nil, Errorf(ErrRuntime, "preg_match(): Unknown modifier '%c'", m)
 		}
 	}
-	if !dollarEndOnly && !strings.Contains(flags, "m") {
-		body = translateDollar(body)
+	compile := func(body string) (*regexp.Regexp, error) {
+		if !dollarEndOnly && !strings.Contains(flags, "m") {
+			body = translateDollar(body)
+		}
+		if flags != "" {
+			body = "(?" + flags + ")" + body
+		}
+		re, err := regexp.Compile(body)
+		if err != nil {
+			return nil, Errorf(ErrRuntime, "preg_match(): Compilation failed: %s", err)
+		}
+		return re, nil
 	}
-	if flags != "" {
-		body = "(?" + flags + ")" + body
+	var m pregMatcher
+	if look, rest, ok := splitLeadingNegativeLookahead(body); ok && !strings.Contains(flags, "m") {
+		lookRe, err := compile("^(?:" + look + ")")
+		if err != nil {
+			return nil, err
+		}
+		restRe, err := compile("^" + rest)
+		if err != nil {
+			return nil, err
+		}
+		m = leadingNegativeLookahead{look: lookRe, rest: restRe}
+	} else {
+		re, err := compile(body)
+		if err != nil {
+			return nil, err
+		}
+		m = re
 	}
-	re, err := regexp.Compile(body)
-	if err != nil {
-		return nil, Errorf(ErrRuntime, "preg_match(): Compilation failed: %s", err)
-	}
-	pregCache.Store(pattern, re)
-	return re, nil
+	pregCache.Store(pattern, m)
+	return m, nil
 }
 
 // translateDollar makes each unescaped "$" outside a character class match at the end

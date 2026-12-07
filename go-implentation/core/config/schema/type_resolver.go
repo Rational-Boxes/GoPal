@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata"
 )
 
 // ErrInvalidExpression wraps the LogicException TypeResolver throws for a malformed
@@ -17,21 +18,47 @@ type ErrInvalidExpression struct{ Message string }
 
 func (e *ErrInvalidExpression) Error() string { return e.Message }
 
-// Element is the part of TypedDataInterface that dynamic type names read: the element's
-// parent (an untyped nil at the root, not a typed nil pointer), its name in the parent, its
-// value and its data type.
-type Element interface {
-	Parent() Element
+// ExpressionData is the part of TypedDataInterface that dynamic type names read: the
+// element's parent (an untyped nil at the root, not a typed nil pointer), its name in the
+// parent, its value and its data type. A typeddata.TypedDataInterface passed to
+// ResolveExpression or ResolveDynamicTypeName is read through it.
+type ExpressionData interface {
+	Parent() ExpressionData
 	Name() string
 	Value() any
 	DataType() string
 }
 
+// typedExpressionData reads a typed data object as ExpressionData.
+type typedExpressionData struct{ data typeddata.TypedDataInterface }
+
+func (e typedExpressionData) Parent() ExpressionData {
+	if p := e.data.Parent(); p != nil {
+		return typedExpressionData{p}
+	}
+	return nil
+}
+func (e typedExpressionData) Name() string { return nameString(e.data.Name()) }
+func (e typedExpressionData) Value() any   { return e.data.Value() }
+func (e typedExpressionData) DataType() string {
+	return e.data.DataDefinition().DataType()
+}
+
+// asExpressionData wraps typed data; other values are returned as they are.
+func asExpressionData(v any) any {
+	if td, ok := v.(typeddata.TypedDataInterface); ok {
+		if _, isExpr := v.(ExpressionData); !isExpr {
+			return typedExpressionData{td}
+		}
+	}
+	return v
+}
+
 var dynamicPart = regexp.MustCompile(`\[(.*?)\]`)
 
 // ResolveDynamicTypeName is TypeResolver::resolveDynamicTypeName(): every "[expression]" in
-// name is replaced by ResolveExpression(expression, data). data is a *phparray.Array or an
-// Element.
+// name is replaced by ResolveExpression(expression, data). data is a *phparray.Array, an
+// ExpressionData or typed data.
 func ResolveDynamicTypeName(name string, data any) (string, error) {
 	matches := dynamicPart.FindAllStringSubmatch(name, -1)
 	if matches == nil {
@@ -53,7 +80,8 @@ func ResolveDynamicTypeName(name string, data any) (string, error) {
 // data, where %parent, %key and %type step to the parent element, the element's key and its
 // type. When the path cannot be followed the expression is returned unchanged.
 func ResolveExpression(expression string, data any) (string, error) {
-	if el, ok := data.(Element); ok {
+	data = asExpressionData(data)
+	if el, ok := data.(ExpressionData); ok {
 		var parent any // a nil Parent() stays nil, so isset() is FALSE as for PHP's NULL
 		if p := el.Parent(); p != nil {
 			parent = p
@@ -84,7 +112,7 @@ func ResolveExpression(expression string, data any) (string, error) {
 			return stringOf(value), nil
 		}
 		if name == "%parent" {
-			parent, ok := value.(Element)
+			parent, ok := asExpressionData(value).(ExpressionData)
 			if !ok {
 				return expression, nil
 			}
@@ -99,7 +127,7 @@ func ResolveExpression(expression string, data any) (string, error) {
 // elementData is the array resolveExpression walks after stepping to a parent element: its
 // value with %type and, when it has a parent itself, %parent and %key (the name of that
 // grandparent, as in PHP) added.
-func elementData(el Element) *phparray.Array {
+func elementData(el ExpressionData) *phparray.Array {
 	out, ok := el.Value().(*phparray.Array)
 	if ok {
 		out = out.Copy()

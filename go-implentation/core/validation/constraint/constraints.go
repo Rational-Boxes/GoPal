@@ -282,15 +282,15 @@ func (v *NotNullConstraintValidator) Validate(value any, c *validation.Constrain
 	if err != nil {
 		return err
 	}
-	// adapt: config schema's ArrayElement (Mapping, Sequence), which is not treated as
-	// NULL when empty, is not ported; ArrayElementMarker stands for it.
+	// Config schema's ArrayElement (Mapping, Sequence) is not treated as NULL when empty.
 	if _, isArrayElement := data.(ArrayElementMarker); !isArrayElement && isEmptyContainer(data) {
 		value = nil
 	}
 	return v.NotNullValidator.Validate(value, c)
 }
 
-// ArrayElementMarker is implemented by config schema's ArrayElement data.
+// ArrayElementMarker is implemented by config schema's ArrayElement data
+// (schema.ArrayElement; the interface avoids checking the concrete types).
 type ArrayElementMarker interface{ IsArrayElement() }
 
 func isEmptyContainer(data typeddata.TypedDataInterface) bool {

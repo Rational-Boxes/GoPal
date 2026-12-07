@@ -37,13 +37,13 @@ func TestResolveDynamicTypeNamePHP(t *testing.T) {
 
 // element is a typed data element for the %parent, %key and %type walk.
 type element struct {
-	parent   schema.Element
+	parent   schema.ExpressionData
 	name     string
 	value    any
 	dataType string
 }
 
-func (e *element) Parent() schema.Element {
+func (e *element) Parent() schema.ExpressionData {
 	if e.parent == nil {
 		return nil
 	}

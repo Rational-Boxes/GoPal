@@ -471,12 +471,48 @@ func (v *CallbackValidator) Validate(object any, c *Constraint) error {
 	case func(any, ExecutionContextInterface):
 		m(object, v.Context)
 	case nil:
+	case *phparray.Array:
+		// A [class, method] callable: PHP calls the static method.
+		fn := LookupStaticCallable(m)
+		if fn == nil {
+			return Errorf(ErrConstraintDefinition, "%s targeted by Callback constraint is not a valid callable.", jsonCallable(m))
+		}
+		return callStatic(fn, object, v.Context, c.Payload)
 	default:
+		if fn := LookupStaticCallable(m); fn != nil {
+			return callStatic(fn, object, v.Context, c.Payload)
+		}
 		if object != nil {
 			return Errorf(ErrConstraintDefinition, `Method "%s" targeted by Callback constraint does not exist in class "%s".`, phparray.ScalarString(m), DebugType(object))
 		}
 	}
 	return nil
+}
+
+// callStatic calls a registered static callable as the Callback validator does.
+func callStatic(fn any, object any, context ExecutionContextInterface, payload any) error {
+	switch f := fn.(type) {
+	case CallbackFunc:
+		f(object, context, payload)
+	case func(any, ExecutionContextInterface, any):
+		f(object, context, payload)
+	case func(any, ExecutionContextInterface):
+		f(object, context)
+	case func(any, ExecutionContextInterface) error:
+		return f(object, context)
+	default:
+		return Errorf(ErrConstraintDefinition, "the static callable registered for the Callback constraint has the unsupported type %T", fn)
+	}
+	return nil
+}
+
+// jsonCallable is json_encode() of a [class, method] callable.
+func jsonCallable(a *phparray.Array) string {
+	parts := make([]string, 0, a.Len())
+	for _, v := range a.Values() {
+		parts = append(parts, `"`+strings.ReplaceAll(strings.ReplaceAll(phparray.ScalarString(v), `\`, `\\`), `/`, `\/`)+`"`)
+	}
+	return "[" + strings.Join(parts, ",") + "]"
 }
 
 // stringable reports whether a value is a PHP scalar or a \Stringable, and its string.
@@ -671,10 +707,18 @@ func (v *ChoiceValidator) Validate(value any, c *Constraint) error {
 	}
 	choices := choicesOpt
 	if cb := c.Get("callback"); phparray.ToBool(cb) {
+		if static := LookupStaticCallable(cb); static != nil {
+			cb = static
+		}
 		fn, ok := cb.(ChoicesCallback)
 		if !ok {
-			if f, ok2 := cb.(func() (*phparray.Array, error)); ok2 {
+			switch f := cb.(type) {
+			case func() (*phparray.Array, error):
 				fn, ok = f, true
+			case ContextChoicesCallback:
+				fn, ok = func() (*phparray.Array, error) { return f(v.Context) }, true
+			case func(ExecutionContextInterface) (*phparray.Array, error):
+				fn, ok = func() (*phparray.Array, error) { return f(v.Context) }, true
 			}
 		}
 		if !ok {

@@ -210,6 +210,19 @@ func (c *ExecutionContext) Constraint() *Constraint { return c.constraint }
 func (c *ExecutionContext) Clone() *ExecutionContext {
 	n := *c
 	n.violations = c.violations.Clone()
+	// PHP copies the arrays of validated objects and constraints with the object.
+	n.validatedObjects = make(map[string]map[string]bool, len(c.validatedObjects))
+	for k, groups := range c.validatedObjects {
+		cp := make(map[string]bool, len(groups))
+		for g, v := range groups {
+			cp[g] = v
+		}
+		n.validatedObjects[k] = cp
+	}
+	n.validatedConstraints = make(map[string]bool, len(c.validatedConstraints))
+	for k, v := range c.validatedConstraints {
+		n.validatedConstraints[k] = v
+	}
 	return &n
 }
 
