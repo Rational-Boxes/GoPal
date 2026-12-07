@@ -12,6 +12,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/entity"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/field"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/language"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/validation"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
@@ -159,8 +160,9 @@ func ContentEntityBaseUnitTest_setUp(t *testing.T) {
 
 	s.fieldTypePluginManager = &cebFieldTypeManager{}
 
-	// adapt: the container is the Services value; typed_data_manager and uuid are not
-	// used by the ported ContentEntityBase methods.
+	// adapt: the container is the Services value; uuid is not used by the ported
+	// ContentEntityBase methods.
+	s.typedDataManager = &cebTypedDataManager{definition: phparray.Of("class", `\Drupal\Core\Entity\Plugin\DataType\EntityAdapter`)}
 	s.fieldDefinitions = phparray.Of(
 		"id", field.CreateBaseFieldDefinition(s.fieldTypePluginManager, "integer"),
 		"revision_id", field.CreateBaseFieldDefinition(s.fieldTypePluginManager, "integer"),
@@ -173,6 +175,7 @@ func ContentEntityBaseUnitTest_setUp(t *testing.T) {
 		Extra: map[string]any{
 			"entity_field.manager":            s.entityFieldManager,
 			"plugin.manager.field.field_type": s.fieldTypePluginManager,
+			"typed_data_manager":              s.typedDataManager,
 		},
 	}
 
@@ -408,7 +411,37 @@ func ContentEntityBaseUnitTest_testPreSaveRevision(t *testing.T) {
 //	  $this->assertInstanceOf($expected, $entity->getTypedData());
 //	}
 func ContentEntityBaseUnitTest_testTypedData(t *testing.T, a testkit.Args) {
-	t.Fatal("red: getTypedData() needs EntityAdapter and the typed data manager's data type plugins, not ported yet")
+	s := &contentEntityBaseUnitTest
+	bundleTypedDataDefinition := a[0].(bool)
+	entityTypeTypedDataDefinition := a[1].(bool)
+	expected := entity.ClassEntityAdapter
+
+	defOrNil := func(present bool) *phparray.Array {
+		if present {
+			return phparray.Of("class", expected)
+		}
+		return nil
+	}
+	typedDataManager := &cebTypedDataManager{definitions: map[string]*phparray.Array{
+		"entity:" + s.entityTypeID + ":" + s.bundle: defOrNil(bundleTypedDataDefinition),
+		"entity:" + s.entityTypeID:                  defOrNil(entityTypeTypedDataDefinition),
+		"entity":                                    phparray.Of("class", expected),
+	}}
+
+	// Temporarily replace the appropriate services in the container.
+	s.services.Extra["typed_data_manager"] = typedDataManager
+
+	// Create a mock entity used to retrieve typed data.
+	e := newCebMockable(phparray.New(), s.entityTypeID, s.bundle, true, s.services)
+
+	// Assert that the returned data type is an instance of EntityAdapter.
+	data, err := e.TypedData()
+	assert.NoError(t, err)
+	_, ok := data.(*entity.EntityAdapter)
+	assert.True(t, ok)
+	// ->expects($this->once())->method('getDefinition'): hasDefinition() is not mocked,
+	// so only the generic "entity" definition is read.
+	assert.Equal(t, []string{"entity"}, typedDataManager.definitionCalls)
 }
 
 // ContentEntityBaseUnitTest_testValidate ports:
@@ -431,7 +464,30 @@ func ContentEntityBaseUnitTest_testTypedData(t *testing.T, a testkit.Args) {
 //	  $this->assertCount(1, $this->entity->validate());
 //	}
 func ContentEntityBaseUnitTest_testValidate(t *testing.T) {
-	t.Fatal("red: validate() needs getTypedData() and the typed data validator, not ported yet")
+	s := &contentEntityBaseUnitTest
+	emptyViolationList := validation.NewConstraintViolationList()
+	nonEmptyViolationList := emptyViolationList.Clone()
+	violation := validation.NewConstraintViolation("", "", nil, nil, "", nil, nil, "", nil, nil)
+	nonEmptyViolationList.Add(violation)
+	validator := &cebValidator{returns: []*validation.ConstraintViolationList{emptyViolationList, nonEmptyViolationList}}
+	s.typedDataManager.validator = validator
+
+	list, err := s.entity.Validate()
+	assert.NoError(t, err)
+	assert.Equal(t, 0, list.Count())
+	list, err = s.entity.Validate()
+	assert.NoError(t, err)
+	assert.Equal(t, 1, list.Count())
+
+	// ->expects($this->exactly(2))->method('validate')->with($this->entity->getTypedData())
+	data, err := s.entity.TypedData()
+	assert.NoError(t, err)
+	assert.Equal(t, 2, len(validator.values))
+	for _, v := range validator.values {
+		assert.True(t, v == any(data))
+	}
+	// ->expects($this->exactly(2))->method('getValidator')
+	assert.Equal(t, 2, s.typedDataManager.validatorCalls)
 }
 
 // ContentEntityBaseUnitTest_testRequiredValidation ports:
@@ -482,7 +538,39 @@ func ContentEntityBaseUnitTest_testValidate(t *testing.T) {
 //	  $this->entity->save();
 //	}
 func ContentEntityBaseUnitTest_testRequiredValidation(t *testing.T) {
-	t.Fatal("red: validate() needs getTypedData() and the typed data validator, not ported yet")
+	s := &contentEntityBaseUnitTest
+	ctx := context.Background()
+	emptyViolationList := validation.NewConstraintViolationList()
+	validator := &cebValidator{returns: []*validation.ConstraintViolationList{emptyViolationList}}
+	s.typedDataManager.validator = validator
+
+	s.entityTypeManager.storage = &cebStorage{}
+
+	// Check that entities can be saved normally when validation is not required.
+	assert.False(t, s.entity.IsValidationRequired())
+	_, err := s.entity.Save(ctx)
+	assert.NoError(t, err)
+
+	// Make validation required and check that if the entity is validated, it can be
+	// saved normally.
+	s.entity.SetValidationRequired(true)
+	assert.True(t, s.entity.IsValidationRequired())
+	_, err = s.entity.Validate()
+	assert.NoError(t, err)
+	_, err = s.entity.Save(ctx)
+	assert.NoError(t, err)
+
+	// Check that the "validated" status is reset after saving the entity and that trying
+	// to save a non-validated entity when validation is required results in an exception.
+	assert.True(t, s.entity.IsValidationRequired())
+	_, err = s.entity.Save(ctx)
+	assert.ErrorIs(t, err, entity.ErrLogic)
+	assert.ErrorContains(t, err, "Entity validation is required, but was skipped.")
+
+	// ->expects($this->once())->method('validate')->with($this->entity->getTypedData())
+	data, _ := s.entity.TypedData()
+	assert.Equal(t, 1, len(validator.values))
+	assert.True(t, validator.values[0] == any(data))
 }
 
 // ContentEntityBaseUnitTest_testBundle ports:
@@ -763,6 +851,7 @@ type cebState struct {
 	services               *entity.Services
 	id                     int64
 	fieldDefinitions       *phparray.Array
+	typedDataManager       *cebTypedDataManager
 }
 
 // cebStubFieldItemBase is Drupal\Tests\Core\Entity\StubFieldItemBase, a FieldItemBase

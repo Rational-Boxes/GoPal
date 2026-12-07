@@ -77,7 +77,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | `render` | `MarkupInterface`, `FormattableMarkup`, `HtmlEscapedText`. |
 | `httpfoundation` | Symfony's `Response`, `ResponseHeaderBag` (the computed Cache-Control header) and `RedirectResponse` (its meta-refresh page): the response objects of the kernel.response listeners. Drupal\Component\HttpFoundation belongs here too. |
 | `datetime` | `DateTimePlus` on a port of PHP's timelib (`timelib_*.go`). |
-| `plugin`, `plugin/…` | Plugin managers, discovery, context, exceptions. |
+| `plugin`, `plugin/…` | Plugin managers, discovery, context, exceptions. `DefaultPluginManager` and attribute discovery over registered namespaces (`default_plugin_manager.go`; `RegisterDefinition` stands in for scanning `#[Attribute]` classes). |
 | `discovery`, `filesystem`, `filesecurity`, `frontmatter` | YAML discovery, directory scanning, `.htaccess` protection, front matter. |
 | `gettext`, `transliteration`, `diff` | `.po` files, transliteration tables, sebastian/diff. |
 | `graph`, `semver`, `version`, `uuid` | Dependency ordering, Composer constraints, module versions, UUIDs. |
@@ -132,6 +132,10 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | `db/kernel` | The database kernel tests, run against a throwaway PostgreSQL. |
 | `cache`, `cache/cachecontext` | Cache backends and tags, cacheable metadata, `VariationCache`, cache contexts. |
 | `config`, `config/…` | Configuration storage, schema and typed casting, config actions, checkpoints, config entities (entities *in progress*). |
+| `entity`, `entity/…` | The Entity API: entity types and their manager, `EntityBase` and `ContentEntityBase`, storage bases, the field manager, access handlers; the entity side of typed data (`typed_data.go`: `EntityAdapter`, `EntityDataDefinition`, `getTypedData()`, `validate()`) and `EntityConstraintViolationList`. `entity/typeddata` holds only EntityAdapterUnitTest (the classes sit in `entity` to avoid an import cycle). SQL entity storage is not built (decision 10). |
+| `field` | Field definitions (`BaseFieldDefinition`, field item data definitions); `FieldItemListInterface` is a typed data list. `FieldItemList`/`FieldItemBase` are still to come. |
+| `typeddata`, `typeddata/kernel` | The Typed Data API: `TypedDataManager` (data type plugins, `getPropertyInstance()` prototypes, default constraints, canonical representation), `TypedData` and the primitive data types, `Map`, `ItemList`, the list, map and reference definitions, and the `RecursiveValidator` (`recursive_validator.go`). |
+| `validation`, `validation/constraint` | Symfony's validator as Drupal uses it: constraints and their option handling (`constraint.go`), violations, the execution context and violation builder, `DrupalTranslator`, the `ConstraintManager` (validation.constraint) and the Symfony constraints core uses. `validation/constraint` is Drupal's constraint plugins (NotNull, Null, PrimitiveType, ComplexData, AllowedValues, Serialized, CountryCode, Range, Length, Count, Regex, Email); import it for its registrations. |
 | `kv`, `state`, `lock`, `queue` | Key/value stores, state, locks, queues. |
 | `extension` | Module and theme discovery, `.info.yml` parsing, the module handler. |
 | `ext` | The module system's host side (doc 03; not a Drupal namespace): the static module registry and the Go plugin loader with its manifest and ABI checks. |

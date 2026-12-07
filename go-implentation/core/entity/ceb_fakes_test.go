@@ -9,6 +9,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/field"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/language"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/validation"
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 )
 
@@ -116,8 +117,10 @@ func (l *cebLanguageManager) IsMultilingual() bool                      { return
 func (l *cebLanguageManager) Languages(int) []*language.Language        { return l.languages }
 
 // cebItems is a mocked FieldItemListInterface: getValue() and $items->$property return
-// NULL; setValue() and setLangcode() are recorded.
+// NULL; setValue() and setLangcode() are recorded. The typed data list methods no test
+// calls are the embedded (nil) interface's: PHPUnit mocks return NULL from them.
 type cebItems struct {
+	field.FieldItemListInterface
 	name      string
 	setValues []any
 	langcodes []string
@@ -230,3 +233,59 @@ func (d *cebFieldDefinition) IsComputed() bool {
 }
 
 type typeddataDefinition = typeddata.DataDefinitionInterface
+
+// cebTypedDataManager is the mocked TypedDataManagerInterface: getDefinition() returns
+// definition, or the definitions entry when definitions is set (willReturnMap);
+// hasDefinition() is not mocked (FALSE); getValidator() returns validator.
+type cebTypedDataManager struct {
+	typeddata.TypedDataManagerInterface
+	definition      *phparray.Array
+	definitions     map[string]*phparray.Array
+	definitionCalls []string
+	validator       validation.ValidatorInterface
+	validatorCalls  int
+}
+
+func (m *cebTypedDataManager) HasDefinition(string) bool { return false }
+func (m *cebTypedDataManager) Definition(id string) *phparray.Array {
+	m.definitionCalls = append(m.definitionCalls, id)
+	if m.definitions != nil {
+		return m.definitions[id]
+	}
+	return m.definition
+}
+func (m *cebTypedDataManager) DefaultConstraints(typeddata.DataDefinitionInterface) *phparray.Array {
+	return phparray.New()
+}
+func (m *cebTypedDataManager) Validator() validation.ValidatorInterface {
+	m.validatorCalls++
+	return m.validator
+}
+
+// cebValidator is the mocked ValidatorInterface: validate() returns the lists in turn
+// (willReturnOnConsecutiveCalls) and records what it was given.
+type cebValidator struct {
+	validation.ValidatorInterface
+	returns []*validation.ConstraintViolationList
+	values  []any
+}
+
+func (v *cebValidator) Validate(value, _, _ any) (*validation.ConstraintViolationList, error) {
+	v.values = append(v.values, value)
+	if n := len(v.values) - 1; n < len(v.returns) {
+		return v.returns[n], nil
+	}
+	return nil, nil
+}
+
+// cebStorage is the mocked EntityStorageInterface: save() calls the entity's preSave().
+type cebStorage struct {
+	entity.StorageInterface
+}
+
+func (s *cebStorage) Save(ctx context.Context, e entity.EntityInterface) (int, error) {
+	return 0, e.PreSave(ctx, s)
+}
+
+// BundleOf is getBundleOf(), not mocked: NULL.
+func (e *cebEntityType) BundleOf() string { return "" }

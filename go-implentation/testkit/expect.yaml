@@ -175,8 +175,9 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestUpsertTest: p
 github.com/Rational-Boxes/GoPal/go-implentation/core/enhancer.TestEntityRevisionRouteEnhancerTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/enhancer.TestParamConversionEnhancerTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity.TestBaseFieldDefinitionTest: passing
-github.com/Rational-Boxes/GoPal/go-implentation/core/entity.TestContentEntityBaseUnitTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/entity.TestContentEntityBaseUnitTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity.TestEntityAccessCheckTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/entity.TestEntityConstraintViolationListTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity.TestEntityCreateAccessCheckTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity.TestEntityFieldManagerTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity.TestEntityRepositoryTest: passing
@@ -191,6 +192,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/entity/access.TestEntityCre
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity/access.TestEntityFormDisplayAccessControlHandlerTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity/access.TestEntityViewDisplayAccessControlHandlerTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity/keyvaluestore.TestKeyValueEntityStorageTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/entity/typeddata.TestEntityAdapterUnitTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/eventsubscriber.TestCsrfExceptionSubscriberTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/eventsubscriber.TestFinishResponseSubscriberTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestDatabaseDriverListTest: ported_failing
@@ -316,6 +318,13 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation.TestTrans
 github.com/Rational-Boxes/GoPal/go-implentation/core/template/loader.TestThemeRegistryLoaderTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/tempstore.TestPrivateTempStoreTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/tempstore.TestSharedTempStoreTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata.TestRecursiveContextualValidatorTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata/kernel.TestAllowedValuesConstraintValidatorTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata/kernel.TestComplexDataConstraintValidatorTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata/kernel.TestTypedDataDefinitionTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/validation/constraint.TestCountryCodeConstraintTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/validation/constraint.TestPrimitiveTypeConstraintValidatorTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/validation/constraint.TestSerializedConstraintValidatorTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanAdminTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanIpTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanMiddlewareTest: passing

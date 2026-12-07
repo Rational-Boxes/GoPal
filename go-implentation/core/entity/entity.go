@@ -9,6 +9,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/access"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/language"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata"
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 )
 
@@ -68,6 +69,8 @@ type Base struct {
 	enforceIsNew bool
 	props        *phparray.Array
 	original     EntityInterface
+	// typedData is the cached getTypedData() object.
+	typedData typeddata.TypedDataInterface
 }
 
 // Init is EntityBase::__construct($values, $entity_type) for the outermost value this:
@@ -329,6 +332,7 @@ func Clone(e EntityInterface) EntityInterface {
 	db := dup.EntityBase()
 	db.this = dup
 	db.props = db.props.Copy()
+	db.typedData = nil
 	db.CacheableMetadata = cache.CacheableMetadata{}
 	db.CacheableMetadata.Merge(&e.EntityBase().CacheableMetadata)
 	if c, ok := dup.(Cloner); ok {

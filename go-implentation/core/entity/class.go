@@ -1,9 +1,11 @@
 package entity
 
 import (
-	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"strings"
 	"sync"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata"
 )
 
 // Class is a PHP class known to Gopal by name: an entity class or an entity handler class.
@@ -23,6 +25,9 @@ type Class struct {
 	// Handler creates an instance of a handler class: EntityHandlerInterface::createInstance()
 	// or `new $class($entity_type)`.
 	Handler func(s *Services, entityType EntityTypeInterface) (any, error)
+	// CreateFromEntity is the static createFromEntity() of a typed data class for entities
+	// (EntityAdapter), which getTypedData() calls.
+	CreateFromEntity func(e EntityInterface) (typeddata.TypedDataInterface, error)
 }
 
 // StaticMethods are the static methods of EntityInterface that storages call on the entity
