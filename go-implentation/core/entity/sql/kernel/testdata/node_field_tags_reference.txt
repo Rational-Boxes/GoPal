@@ -1,0 +1,14 @@
+node__field_tags|bundle|character varying|128|NO|''::character varying
+node__field_tags|deleted|smallint||NO|0
+node__field_tags|entity_id|bigint||NO|
+node__field_tags|revision_id|bigint||NO|
+node__field_tags|langcode|character varying|32|NO|''::character varying
+node__field_tags|delta|bigint||NO|
+node__field_tags|field_tags_target_id|bigint||NO|
+node_revision__field_tags|bundle|character varying|128|NO|''::character varying
+node_revision__field_tags|deleted|smallint||NO|0
+node_revision__field_tags|entity_id|bigint||NO|
+node_revision__field_tags|revision_id|bigint||NO|
+node_revision__field_tags|langcode|character varying|32|NO|''::character varying
+node_revision__field_tags|delta|bigint||NO|
+node_revision__field_tags|field_tags_target_id|bigint||NO|

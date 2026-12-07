@@ -45,6 +45,15 @@ func CreateBaseFieldDefinition(m FieldTypePluginManagerInterface, fieldType stri
 		}
 	}
 	item.SetSettings(settings)
+	// PHP's definitions reach \Drupal::typedDataManager() for getClass(); Gopal's take the
+	// field type manager's.
+	if tm, ok := m.(interface {
+		TypedDataManagerService() typeddata.TypedDataManagerInterface
+	}); ok && tm.TypedDataManagerService() != nil {
+		if mi, ok := tm.TypedDataManagerService().(typeddata.ManagerInterface); ok {
+			d.SetTypedDataManager(mi)
+		}
+	}
 	return d
 }
 

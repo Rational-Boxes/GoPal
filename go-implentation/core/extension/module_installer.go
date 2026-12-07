@@ -78,10 +78,10 @@ const CoreMinimumSchemaVersion = int64(8000)
 //
 // Drupal reaches most of these services through \Drupal; here they are fields. The kernel
 // steps (updateKernel(), the router rebuild, the plugin, theme registry, theme info and
-// library caches, the cache bins) are funcs the host provides; nil skips one. Gopal has no
-// entity type SQL storage (decision 10), so the entity type and field storage
-// installation steps are not ported, and no module declares cache bins in a services.yml
-// that Gopal reads, so removeCacheBins() has nothing to remove. Loading the .module and
+// library caches, the cache bins) are funcs the host provides; nil skips one. The entity
+// type and field storage installation steps go through EntityTypes (the entity definition
+// update manager, *sql.DefinitionUpdateManager); nil skips them. No module declares cache
+// bins in a services.yml that Gopal reads, so removeCacheBins() has nothing to remove. Loading the .module and
 // .install files is a no-op: Go modules are compiled in or plugins.
 type ModuleInstaller struct {
 	Root            fs.FS
@@ -115,6 +115,22 @@ type ModuleInstaller struct {
 	FlushCaches func(ctx context.Context) error
 	// Deprecated receives E_USER_DEPRECATED messages (nil: dropped).
 	Deprecated func(message string)
+	// EntityTypes installs and uninstalls the modules' entity types and field storage
+	// definitions (EntityTypeListener and FieldStorageDefinitionListener through
+	// entity.definition_update_manager); nil skips the step.
+	EntityTypes ModuleEntityTypeInstaller
+}
+
+// ModuleEntityTypeInstaller is the entity step of doInstall() and uninstall();
+// *sql.DefinitionUpdateManager implements it.
+type ModuleEntityTypeInstaller interface {
+	// InstallModuleEntityTypes installs the entity types the module provides and the field
+	// storage definitions it adds to other entity types, except those of
+	// providersToInstall (the modules installed after it in the same call).
+	InstallModuleEntityTypes(ctx context.Context, module string, providersToInstall []string) error
+	// UninstallModuleEntityTypes uninstalls the module's entity types and field storage
+	// definitions.
+	UninstallModuleEntityTypes(ctx context.Context, module string) error
 }
 
 func (m *ModuleInstaller) logger() *slog.Logger {
@@ -382,6 +398,17 @@ func (m *ModuleInstaller) doInstall(ctx context.Context, list []string, installe
 		}
 	}
 
+	if m.EntityTypes != nil {
+		// Notify interested components that this module's entity types and field storage
+		// definitions are new. For example, a SQL-based storage handler can use this as an
+		// opportunity to create the necessary database tables.
+		for i, module := range list {
+			if err := m.EntityTypes.InstallModuleEntityTypes(ctx, module, list[i+1:]); err != nil {
+				return err
+			}
+		}
+	}
+
 	for _, module := range list {
 		if err := m.ConfigInstaller.InstallDefaultConfigMode(ctx, "module", module, config.DefaultConfigModeInstallSimple); err != nil {
 			return err
@@ -520,6 +547,14 @@ func (m *ModuleInstaller) Uninstall(ctx context.Context, moduleList []string, un
 		}
 		if m.ConfigManager != nil {
 			if err := m.ConfigManager.Uninstall(ctx, "module", module); err != nil {
+				return false, err
+			}
+		}
+		if m.EntityTypes != nil {
+			// Notify interested components that this module's entity types are being
+			// deleted. For example, a SQL-based storage handler can use this as an
+			// opportunity to drop the corresponding database tables.
+			if err := m.EntityTypes.UninstallModuleEntityTypes(ctx, module); err != nil {
 				return false, err
 			}
 		}

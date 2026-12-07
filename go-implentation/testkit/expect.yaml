@@ -212,7 +212,11 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/entity.TestFieldDefinitionT
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity/access.TestEntityCreateAccessCustomCidTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity/access.TestEntityFormDisplayAccessControlHandlerTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity/access.TestEntityViewDisplayAccessControlHandlerTest: ported_failing
+github.com/Rational-Boxes/GoPal/go-implentation/core/entity/kernel.TestDefaultTableMappingIntegrationTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/entity/kernel.TestEntityLoadByUuidTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/entity/kernel.TestEntityRevisionsTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity/keyvaluestore.TestKeyValueEntityStorageTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/entity/query.TestQueryTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/entity/typeddata.TestEntityAdapterUnitTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/eventsubscriber.TestCsrfExceptionSubscriberTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/eventsubscriber.TestFinishResponseSubscriberTest: passing

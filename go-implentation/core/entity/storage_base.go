@@ -181,6 +181,17 @@ func (s *StorageBase) SetStaticCache(ctx context.Context, entities []EntityInter
 	}
 }
 
+// setStaticCache calls the outermost storage's setStaticCache().
+func (s *StorageBase) setStaticCache(ctx context.Context, entities []EntityInterface) {
+	if o, ok := s.this.(interface {
+		SetStaticCache(context.Context, []EntityInterface)
+	}); ok {
+		o.SetStaticCache(ctx, entities)
+		return
+	}
+	s.SetStaticCache(ctx, entities)
+}
+
 // InvokeHook is invokeHook(): hook_ENTITY_TYPE_HOOK() then hook_entity_HOOK().
 func (s *StorageBase) InvokeHook(ctx context.Context, hookName string, e EntityInterface) error {
 	if s.moduleHandler == nil {
@@ -229,6 +240,25 @@ func (s *StorageBase) DoCreate(_ context.Context, values *phparray.Array) (Entit
 		return nil, err
 	}
 	return NewEntity(class, values, s.entityTypeID, s.services)
+}
+
+// NewContentEntity is `new $class($values, $entity_type_id, $bundle, $translations)` for a
+// registered content entity class; classes without a content constructor get NewEntity.
+func NewContentEntity(class string, values *phparray.Array, entityTypeID, bundle string, translations []string, s *Services) (EntityInterface, error) {
+	c := LookupClass(class)
+	if c == nil {
+		return nil, Errorf(ErrLogic, `Class "%s" not found`, class)
+	}
+	if c.Abstract {
+		return nil, Errorf(ErrLogic, "Cannot instantiate abstract class %s", c.Name)
+	}
+	ctor := contentConstructor(class)
+	if ctor == nil {
+		return NewEntity(class, values, entityTypeID, s)
+	}
+	e := ctor(values, entityTypeID, bundle, translations, s)
+	e.EntityBase().class = c.Name
+	return e, nil
 }
 
 // NewEntity is `new $class($values, $entity_type_id)` for a registered entity class.
@@ -327,7 +357,7 @@ func (s *StorageBase) LoadMultiple(ctx context.Context, ids []any) ([]EntityInte
 			if ids != nil {
 				ids = without(ids, entities)
 			}
-			s.SetStaticCache(ctx, pre)
+			s.setStaticCache(ctx, pre)
 		}
 	}
 	if ids == nil || len(ids) > 0 {
@@ -340,7 +370,7 @@ func (s *StorageBase) LoadMultiple(ctx context.Context, ids []any) ([]EntityInte
 				return nil, err
 			}
 			entities = addMissing(entities, queried)
-			s.SetStaticCache(ctx, queried)
+			s.setStaticCache(ctx, queried)
 		}
 	}
 	if len(requested) > 0 {

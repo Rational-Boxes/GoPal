@@ -294,8 +294,14 @@ func mainPropertyNameOf(item typeddata.DataDefinitionInterface) string {
 	if item == nil {
 		return ""
 	}
-	if c := LookupClass(item.Class()); c != nil && c.MainPropertyName != nil {
-		return c.MainPropertyName()
+	// The static mainPropertyName() is inherited (FieldItemBase's is 'value').
+	for c := LookupClass(item.Class()); c != nil; c = LookupClass(c.Parent) {
+		if c.MainPropertyName != nil {
+			return c.MainPropertyName()
+		}
+		if c.Parent == "" {
+			break
+		}
 	}
 	return ""
 }

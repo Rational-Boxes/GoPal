@@ -7,10 +7,8 @@ import "github.com/Rational-Boxes/GoPal/go-implentation/core/field"
 func (c *ContentEntityBase) InitUnconstructed(this ContentEntityInterface) {
 	c.Base.this = this
 	c.cthis = this
-	c.fields = map[string]map[string]field.FieldItemListInterface{}
-	c.translations = map[string]*translationData{}
-	c.entityKeys = map[string]any{}
-	c.translatableEntityKeys = map[string]map[string]any{}
+	c.contentShared = newContentShared()
+	c.isDefaultRevision = false
 }
 
 // PokeActiveLangcode sets the protected $activeLangcode (ReflectionProperty in PHP).

@@ -1,0 +1,8 @@
+CREATE INDEX node__field_tags__bundle__idx ON public.node__field_tags USING btree (bundle)
+CREATE INDEX node__field_tags__field_tags_target_id__idx ON public.node__field_tags USING btree (field_tags_target_id)
+CREATE INDEX node__field_tags__revision_id__idx ON public.node__field_tags USING btree (revision_id)
+CREATE INDEX node_revision__field_tags__bundle__idx ON public.node_revision__field_tags USING btree (bundle)
+CREATE INDEX node_revision__field_tags__field_tags_target_id__idx ON public.node_revision__field_tags USING btree (field_tags_target_id)
+CREATE INDEX node_revision__field_tags__revision_id__idx ON public.node_revision__field_tags USING btree (revision_id)
+CREATE UNIQUE INDEX node__field_tags____pkey ON public.node__field_tags USING btree (entity_id, deleted, delta, langcode)
+CREATE UNIQUE INDEX node_revision__field_tags____pkey ON public.node_revision__field_tags USING btree (entity_id, revision_id, deleted, delta, langcode)

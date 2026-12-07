@@ -3,6 +3,7 @@ package entity
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 	"unicode/utf8"
 
@@ -73,7 +74,10 @@ func init() {
 	RegisterClass(Class{Name: ClassEntityHandlerBase, Abstract: true})
 	RegisterClass(Class{Name: ClassEntityStorageBase, Parent: ClassEntityHandlerBase, Abstract: true,
 		Interfaces: []string{ClassEntityStorageInterface, ClassEntityHandlerInterface}})
-	RegisterClass(Class{Name: ClassContentEntityStorageBase, Parent: ClassEntityStorageBase, Abstract: true})
+	RegisterClass(Class{Name: ClassContentEntityStorageInterface, Abstract: true,
+		Interfaces: []string{ClassEntityStorageInterface}})
+	RegisterClass(Class{Name: ClassContentEntityStorageBase, Parent: ClassEntityStorageBase, Abstract: true,
+		Interfaces: []string{ClassContentEntityStorageInterface}})
 	RegisterClass(Class{Name: ClassSqlContentEntityStorage, Parent: ClassContentEntityStorageBase})
 	RegisterClass(Class{Name: ClassKeyValueEntityStorage, Parent: ClassEntityStorageBase})
 	RegisterClass(Class{Name: ClassEntityAccessControlHandler, Parent: ClassEntityHandlerBase,
@@ -732,3 +736,18 @@ func (t *EntityType) Services() *Services { return t.services }
 
 // GoString keeps test failure output short.
 func (t *EntityType) GoString() string { return fmt.Sprintf("EntityType(%q)", t.ID()) }
+
+// Properties returns the entity type's properties as an array (property => value), the
+// definition array a new EntityType of the same class could be built from.
+func (t *EntityType) Properties() *phparray.Array {
+	keys := make([]string, 0, len(t.props))
+	for k := range t.props {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := phparray.New()
+	for _, k := range keys {
+		out.Set(k, t.props[k])
+	}
+	return out
+}

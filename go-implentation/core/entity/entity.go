@@ -322,13 +322,10 @@ type Cloner interface {
 // Clone is PHP's `clone $entity`: a copy of the outermost value, with its own property bag
 // and cacheability.
 func Clone(e EntityInterface) EntityInterface {
-	v := reflect.ValueOf(e)
-	if v.Kind() != reflect.Pointer {
+	dup := cloneValue(e)
+	if dup == e {
 		return e
 	}
-	cp := reflect.New(v.Elem().Type())
-	cp.Elem().Set(v.Elem())
-	dup := cp.Interface().(EntityInterface)
 	db := dup.EntityBase()
 	db.this = dup
 	db.props = db.props.Copy()
@@ -339,6 +336,17 @@ func Clone(e EntityInterface) EntityInterface {
 		c.PostClone()
 	}
 	return dup
+}
+
+// cloneValue copies the outermost value of an entity (a pointer to a struct).
+func cloneValue(e EntityInterface) EntityInterface {
+	v := reflect.ValueOf(e)
+	if v.Kind() != reflect.Pointer {
+		return e
+	}
+	cp := reflect.New(v.Elem().Type())
+	cp.Elem().Set(v.Elem())
+	return cp.Interface().(EntityInterface)
 }
 
 // PreSave is preSave(): a bundle entity's ID may not exceed BundleMaxLength.

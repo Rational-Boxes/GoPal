@@ -1,0 +1,37 @@
+node|nid|integer||NO
+node|vid|bigint||YES
+node|type|character varying|32|NO
+node|uuid|character varying|128|NO
+node|langcode|character varying|12|NO
+node_field_data|nid|bigint||NO
+node_field_data|vid|bigint||NO
+node_field_data|type|character varying|32|NO
+node_field_data|langcode|character varying|12|NO
+node_field_data|status|smallint||NO
+node_field_data|uid|bigint||NO
+node_field_data|title|character varying|255|NO
+node_field_data|created|integer||NO
+node_field_data|changed|integer||NO
+node_field_data|promote|smallint||NO
+node_field_data|sticky|smallint||NO
+node_field_data|default_langcode|smallint||NO
+node_field_data|revision_translation_affected|smallint||YES
+node_field_revision|nid|bigint||NO
+node_field_revision|vid|bigint||NO
+node_field_revision|langcode|character varying|12|NO
+node_field_revision|status|smallint||NO
+node_field_revision|uid|bigint||NO
+node_field_revision|title|character varying|255|YES
+node_field_revision|created|integer||YES
+node_field_revision|changed|integer||YES
+node_field_revision|promote|smallint||YES
+node_field_revision|sticky|smallint||YES
+node_field_revision|default_langcode|smallint||NO
+node_field_revision|revision_translation_affected|smallint||YES
+node_revision|nid|bigint||NO
+node_revision|vid|integer||NO
+node_revision|langcode|character varying|12|NO
+node_revision|revision_uid|bigint||YES
+node_revision|revision_timestamp|integer||YES
+node_revision|revision_log|text||YES
+node_revision|revision_default|smallint||YES

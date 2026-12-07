@@ -74,7 +74,7 @@ func (c *ContentEntityBase) OnChange(name string) {
 		}
 	case name == c.revisionTranslationAffectedKey:
 		// If the revision translation affected flag is being set then enforce its value.
-		c.revisionTranslationAffectedEnforced = true
+		c.enforceRevisionTranslationAffected[c.activeLangcode] = true
 	}
 }
 
@@ -89,12 +89,12 @@ func (c *ContentEntityBase) updateFieldLangcodes(langcode string) {
 
 // IsRevisionTranslationAffectedEnforced is isRevisionTranslationAffectedEnforced().
 func (c *ContentEntityBase) IsRevisionTranslationAffectedEnforced() bool {
-	return c.revisionTranslationAffectedEnforced
+	return c.enforceRevisionTranslationAffected[c.activeLangcode]
 }
 
 // SetRevisionTranslationAffectedEnforced is setRevisionTranslationAffectedEnforced().
 func (c *ContentEntityBase) SetRevisionTranslationAffectedEnforced(enforced bool) *ContentEntityBase {
-	c.revisionTranslationAffectedEnforced = enforced
+	c.enforceRevisionTranslationAffected[c.activeLangcode] = enforced
 	return c
 }
 

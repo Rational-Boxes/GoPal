@@ -44,6 +44,41 @@ type LanguageLister interface {
 
 type translationData struct {
 	status int
+	// statusExisted is $translations[$langcode]['status_existed'].
+	statusExisted bool
+	// entity is the translation object ($translations[$langcode]['entity']).
+	entity ContentEntityInterface
+}
+
+// contentShared is the state PHP's initializeTranslation() shares by reference between an
+// entity and its translation objects; ContentEntityBase embeds a pointer to it, so every
+// translation object sees the same values.
+type contentShared struct {
+	values                 *phparray.Array
+	fields                 map[string]map[string]field.FieldItemListInterface
+	translations           map[string]*translationData
+	translationOrder       []string
+	entityKeys             map[string]any
+	translatableEntityKeys map[string]map[string]any
+	newRevision            bool
+	isDefaultRevision      bool
+	loadedRevisionID       any
+	// enforceRevisionTranslationAffected is keyed by langcode.
+	enforceRevisionTranslationAffected map[string]bool
+	sharedIsNew                        bool
+	sharedOriginal                     EntityInterface
+	isSyncing                          bool
+}
+
+func newContentShared() *contentShared {
+	return &contentShared{
+		fields:                             map[string]map[string]field.FieldItemListInterface{},
+		translations:                       map[string]*translationData{},
+		entityKeys:                         map[string]any{},
+		translatableEntityKeys:             map[string]map[string]any{},
+		enforceRevisionTranslationAffected: map[string]bool{},
+		isDefaultRevision:                  true,
+	}
 }
 
 // ContentEntityBase is Drupal\Core\Entity\ContentEntityBase. Field values are kept as
@@ -58,26 +93,20 @@ type ContentEntityBase struct {
 	Base
 
 	cthis ContentEntityInterface
+	*contentShared
 
-	values                              *phparray.Array
-	fields                              map[string]map[string]field.FieldItemListInterface
-	fieldDefinitions                    *phparray.Array
-	languages                           map[string]*language.Language
-	langcodeKey                         string
-	defaultLangcodeKey                  string
-	revisionTranslationAffectedKey      string
-	activeLangcode                      string
-	defaultLangcode                     string
-	translations                        map[string]*translationData
-	translationOrder                    []string
-	entityKeys                          map[string]any
-	translatableEntityKeys              map[string]map[string]any
-	newRevision                         bool
-	isDefaultRevision                   bool
-	loadedRevisionID                    any
-	validated                           bool
-	validationRequired                  bool
-	revisionTranslationAffectedEnforced bool
+	fieldDefinitions               *phparray.Array
+	languages                      map[string]*language.Language
+	languageOrder                  []string
+	langcodeKey                    string
+	defaultLangcodeKey             string
+	revisionTranslationAffectedKey string
+	activeLangcode                 string
+	defaultLangcode                string
+	validated                      bool
+	validationRequired             bool
+	// enforceDefaultTranslation is $enforceDefaultTranslation (nil is NULL).
+	enforceDefaultTranslation *bool
 }
 
 // InitContent is ContentEntityBase::__construct($values, $entity_type, $bundle,
@@ -86,11 +115,7 @@ func (c *ContentEntityBase) InitContent(this ContentEntityInterface, values *php
 	c.Base.Init(this, nil, nil, entityTypeID, s)
 	c.cthis = this
 	c.activeLangcode = language.LangcodeDefault
-	c.isDefaultRevision = true
-	c.fields = map[string]map[string]field.FieldItemListInterface{}
-	c.translations = map[string]*translationData{}
-	c.entityKeys = map[string]any{}
-	c.translatableEntityKeys = map[string]map[string]any{}
+	c.contentShared = newContentShared()
 	if values == nil {
 		values = phparray.New()
 	}
@@ -196,7 +221,7 @@ func (c *ContentEntityBase) setProperty(name string, v any) {
 	case "validationRequired":
 		c.validationRequired = phparray.ToBool(v)
 	case "enforceIsNew":
-		c.Base.EnforceIsNew(phparray.ToBool(v))
+		c.sharedIsNew = phparray.ToBool(v)
 	}
 }
 
@@ -207,22 +232,32 @@ func (c *ContentEntityBase) languageManager() language.ManagerInterface {
 	return c.Services().LanguageManager
 }
 
-// getLanguages is getLanguages().
+// getLanguages is getLanguages(): every language of the site (with the entity's default
+// language), in the language manager's order (languageOrder).
 func (c *ContentEntityBase) getLanguages() map[string]*language.Language {
 	if len(c.languages) == 0 {
 		c.languages = map[string]*language.Language{}
+		c.languageOrder = nil
+		add := func(l *language.Language) {
+			if _, ok := c.languages[l.ID()]; !ok {
+				c.languageOrder = append(c.languageOrder, l.ID())
+			}
+			c.languages[l.ID()] = l
+		}
 		lm := c.languageManager()
 		if l, ok := lm.(LanguageLister); ok {
 			for _, lang := range l.Languages(language.StateAll) {
-				c.languages[lang.ID()] = lang
+				add(lang)
 			}
 		} else if lm != nil {
 			if lang := lm.Language(c.defaultLangcode); lang != nil {
-				c.languages[c.defaultLangcode] = lang
+				add(lang)
 			}
 		}
 		if _, ok := c.languages[c.defaultLangcode]; !ok {
-			c.languages[c.defaultLangcode] = language.New(language.Values{ID: c.defaultLangcode})
+			// If the entity references a language that is not or no longer available,
+			// we return a mock language object to avoid disrupting the consuming code.
+			add(language.New(language.Values{ID: c.defaultLangcode}))
 		}
 	}
 	return c.languages
@@ -283,6 +318,9 @@ func (c *ContentEntityBase) IsDefaultRevision(newValue ...bool) bool {
 
 // IsDefaultTranslation is isDefaultTranslation().
 func (c *ContentEntityBase) IsDefaultTranslation() bool {
+	if c.enforceDefaultTranslation != nil {
+		return *c.enforceDefaultTranslation
+	}
 	return c.activeLangcode == language.LangcodeDefault
 }
 
@@ -341,6 +379,7 @@ func (c *ContentEntityBase) PostSave(ctx context.Context, storage StorageInterfa
 	}
 	c.translationOrder = order
 	c.newRevision = false
+	c.enforceRevisionTranslationAffected = map[string]bool{}
 	return nil
 }
 
@@ -547,32 +586,9 @@ func (c *ContentEntityBase) setDefaultLangcode() {
 	}
 }
 
-// Translation is getTranslation(). Only the default translation exists so far.
-func (c *ContentEntityBase) Translation(langcode string) (ContentEntityInterface, error) {
-	if langcode != language.LangcodeDefault && langcode == c.defaultLangcode {
-		langcode = language.LangcodeDefault
-	}
-	if langcode == c.activeLangcode {
-		return c.cthis, nil
-	}
-	if _, ok := c.translations[langcode]; ok {
-		return nil, Errorf(ErrNotImplemented, "translation objects (%s) are not ported yet", langcode)
-	}
-	return nil, Errorf(ErrInvalidArgument, "Invalid translation language (%s) specified.", langcode)
-}
-
 // Untranslated is getUntranslated().
 func (c *ContentEntityBase) Untranslated() (ContentEntityInterface, error) {
 	return c.Translation(language.LangcodeDefault)
-}
-
-// HasTranslation is hasTranslation().
-func (c *ContentEntityBase) HasTranslation(langcode string) bool {
-	if langcode == c.defaultLangcode {
-		langcode = language.LangcodeDefault
-	}
-	t, ok := c.translations[langcode]
-	return ok && t.status != TranslationRemoved
 }
 
 // entityKey is getEntityKey().

@@ -20,6 +20,9 @@ type Class struct {
 	Abstract bool
 	// New creates an entity of an entity class: `new $class($values, $entity_type_id)`.
 	New func(values *phparray.Array, entityTypeID string, s *Services) EntityInterface
+	// NewContent creates a content entity: `new $class($values, $entity_type_id, $bundle,
+	// $translations)`. Content entity classes set it; New is used when it is nil.
+	NewContent func(values *phparray.Array, entityTypeID, bundle string, translations []string, s *Services) EntityInterface
 	// Static holds the static methods of an entity class; nil methods are inherited.
 	Static *StaticMethods
 	// Handler creates an instance of a handler class: EntityHandlerInterface::createInstance()
@@ -177,6 +180,24 @@ func handlerFactory(class string) func(*Services, EntityTypeInterface) (any, err
 		}
 		if c.Handler != nil {
 			return c.Handler
+		}
+		n = c.Parent
+	}
+	return nil
+}
+
+// contentConstructor resolves the content constructor of a class, inheriting from parents.
+func contentConstructor(class string) func(*phparray.Array, string, string, []string, *Services) EntityInterface {
+	for n := normalizeClass(class); n != ""; {
+		c := LookupClass(n)
+		if c == nil {
+			return nil
+		}
+		if c.NewContent != nil {
+			return c.NewContent
+		}
+		if c.New != nil {
+			return nil
 		}
 		n = c.Parent
 	}

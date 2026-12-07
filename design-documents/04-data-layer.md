@@ -70,6 +70,18 @@ Runtime schema changes follow Drupal:
 - Deleting one is two-phase: the tables are renamed to `field_deleted_*`, then purged in batches on cron.
 - Changing an entity type definition between releases is handled by `entity.DefinitionUpdate`. It diffs against the last installed definitions, which are kept in `key_value` collection `entity.definitions.installed` as JSON.
 
+**What is built (Stage 3).**
+
+- **Packages.** `core/entity/sql` has the mapping, the schema, the storage, the definition repositories and a minimal `DefinitionUpdateManager`. `core/entity/query` is the SQL entity query, with aggregates. `core/kv/database.go` is the `key_value` table. `ModuleInstaller.EntityTypes` installs a module's entity types after its `hook_schema()` tables, and uninstalls them before those tables are dropped. The `internal/site` wiring is still to do.
+- **Table names.** They are the entity type's own: `base_table`, else `{id}`; `data_table`, else `{id}_field_data`; `revision_table`; and `revision_data_table`, else `{id}_field_revision`. The base table holds only the entity keys. The revision table holds `id`, `revision`, `langcode` and the revision metadata.
+- **Types without langcode or translation.** If the type has no `langcode` key, the extra columns `langcode` (varchar_ascii 12, default `und`) and `default_langcode` are added. If it is not translatable, only `default_langcode` is added.
+- **Dedicated tables.** They keep Drupal's columns, keys and indexes. The table holding dedicated tables' long names is the `gopal_schema` key/value collection. Field schema identifiers (index names) keep Drupal's 48-character hash rule.
+- **Comparison with the reference site.** For a node-shaped type, the generated tables match the reference site's node tables exactly, apart from three gaps. The bundle is a string field, because node_type is not ported. NodeStorageSchema is not ported. `node__field_tags` and `node_revision__field_tags`, with their indexes, are identical.
+- **Values and IDs.** Values come back as strings, as PDO returns them, and new IDs are cast to strings as Drupal casts them. Serialized columns are JSON.
+- **Persistent entity cache.** It keeps values, not objects (decision 3).
+- **Transactions.** Save, delete and deleteRevision run in `Connection.Tx`. Tag invalidations wait for the commit.
+- **Hooks and transactions.** Hook listeners get no context, so a hook that saves an entity must be given the invoking context to join the transaction. The test kernel passes it through `ModuleHandler.Ctx()`. The typed hooks of doc 03 should take `ctx`.
+
 ## 4. Entity API: `core/entity`
 
 **Definitions.** `entity.TypeDef{ID, Label, Class: Content|Config, Keys{ID, Revision, Bundle, Label, Langcode, UUID, Published, Owner}, BundleEntityType, Revisionable, Translatable, PersistentCache, Handlers{Storage, Access, ViewBuilder, ListBuilder, Forms map[op]FormFactory, RouteProviders, Translation, ViewsData, StorageSchema}, LinkTemplates, BaseFields func() []field.Def, BundleFields func(bundle) []field.Def, Hooks{PreCreate, PreSave, PostSave, PreDelete, PostDelete, PostLoad}}`.
