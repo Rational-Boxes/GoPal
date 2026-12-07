@@ -25,6 +25,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/authentication"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/breadcrumb"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/datetime"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
@@ -136,6 +137,15 @@ type Site struct {
 	// moduleMiddlewares are the sdk modules' (ban.middleware).
 	handler           http.Handler
 	moduleMiddlewares []Middleware
+
+	// The menu link system (menu.go): menu.tree_storage, plugin.manager.menu.link,
+	// menu.link_tree, the cache.menu bin and the system module's admin pages.
+	MenuTree         *menu.MenuTreeStorage
+	MenuLinks        *menu.MenuLinkManager
+	MenuLinkTree     *menu.MenuLinkTree
+	SystemController *system.SystemController
+	menuCache        *cache.MemoryBackend
+	adminPreprocess  *system.AdminPreprocess
 }
 
 // New builds the site.
@@ -194,6 +204,9 @@ func New(cfg Config) (*Site, error) {
 	if err := s.buildUserController(); err != nil {
 		return nil, err
 	}
+	if err := s.buildMenu(context.Background()); err != nil {
+		return nil, err
+	}
 	s.controllers = s.buildControllers()
 	if err := s.wireModules(); err != nil {
 		return nil, err
@@ -228,9 +241,7 @@ func (s *Site) buildRouting() error {
 	}
 	// Routes Drupal declares in PHP: SystemController's #[Route] attributes and
 	// UserRouteProvider's entity routes.
-	s.Router.Add(&routing.Route{Name: "system.admin", Path: "/admin", Module: "system",
-		Defaults:     phparray.Of("_title", "Administration", "_controller", `\Drupal\system\Controller\SystemController::systemAdminMenuBlockPage`),
-		Requirements: phparray.Of("_permission", "access administration pages")})
+	s.addSystemControllerRoutes()
 	s.Router.Add(&routing.Route{Name: "entity.user.canonical", Path: "/user/{user}", Module: "user",
 		Defaults:     phparray.Of("_entity_view", "user.full", "_title_callback", `Drupal\user\Controller\UserController::userTitle`),
 		Requirements: phparray.Of("user", `\d+`, "_entity_access", "user.view")})
@@ -324,7 +335,8 @@ func (s *Site) buildRendering(claroInfo *phparray.Array) error {
 	}
 	formPreprocess := &form.Preprocess{HTML5Validation: true}
 	manager.Callables = map[string]theme.PreprocessFunc{}
-	for _, c := range []map[string]theme.PreprocessFunc{themePreprocess.Callables(), formPreprocess.Callables(), block.Callables(), menu.Callables(), breadcrumb.Callables(), user.Callables()} {
+	s.adminPreprocess = &system.AdminPreprocess{CompactMode: compactMode}
+	for _, c := range []map[string]theme.PreprocessFunc{themePreprocess.Callables(), formPreprocess.Callables(), block.Callables(), menu.Callables(), breadcrumb.Callables(), user.Callables(), s.adminPreprocess.Callables()} {
 		for k, v := range c {
 			manager.Callables[k] = v
 		}
@@ -337,6 +349,7 @@ func (s *Site) buildRendering(claroInfo *phparray.Array) error {
 		Alters: []func(*phparray.Array){claro.ElementInfoAlter},
 	}
 	s.Links = &routing.LinkGenerator{URLs: s.URLs, Renderer: s.Renderer}
+	s.adminPreprocess.Links = s.Links
 	s.Forms = &form.Builder{
 		ElementInfo:     s.Renderer.ElementInfo,
 		CSRF:            s.csrfTokens,
@@ -371,7 +384,7 @@ func (s *Site) buildRendering(claroInfo *phparray.Array) error {
 		"form_builder:renderPlaceholderFormAction": render.LazyBuilderFunc(s.Forms.RenderPlaceholderFormAction),
 		"form_builder:renderFormTokenPlaceholder":  render.LazyBuilderFunc(s.Forms.RenderFormTokenPlaceholder),
 	}
-	for _, m := range []map[string]any{element.Callbacks(), element.PageCallbacks(s.Links), claro.Callbacks(), view.Callbacks()} {
+	for _, m := range []map[string]any{element.Callbacks(), element.PageCallbacks(s.Links), s.compactLink().Callbacks(), claro.Callbacks(), view.Callbacks()} {
 		for k, v := range m {
 			callbacks[k] = v
 		}

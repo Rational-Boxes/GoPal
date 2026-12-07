@@ -267,5 +267,22 @@
         "#theme": "links__dropbutton",
         "#type": "dropbutton",
         "#defaults_loaded": true
+    },
+    "system_compact_link": {
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\SystemCompactLink::preRenderCompactLink",
+            "Drupal\\Core\\Render\\Element\\SystemCompactLink::preRenderLink"
+        ],
+        "#theme_wrappers": {
+            "container": {
+                "#attributes": {
+                    "class": [
+                        "compact-link"
+                    ]
+                }
+            }
+        },
+        "#type": "system_compact_link",
+        "#defaults_loaded": true
     }
 }

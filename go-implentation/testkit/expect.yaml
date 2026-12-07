@@ -241,6 +241,15 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/logger.TestLogMessageParser
 github.com/Rational-Boxes/GoPal/go-implentation/core/logger.TestLoggerChannelFactoryTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/logger.TestLoggerChannelTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/mail.TestMailManagerTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/menu.TestDefaultMenuLinkTreeManipulatorsTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/menu.TestMenuActiveTrailTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/menu.TestMenuLinkDefaultIntegrationTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/menu.TestMenuLinkDefaultTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/menu.TestMenuLinkTreeElementTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/menu.TestMenuLinkTreeTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/menu.TestMenuTreeParametersTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/menu.TestMenuTreeStorageTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/menu.TestStaticMenuLinkOverridesTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/pagecache.TestChainRequestPolicyTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/pagecache.TestChainResponsePolicyTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/pagecache.TestCommandLineOrUnsafeMethodTest: passing
@@ -335,6 +344,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/validation/constraint.TestS
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanAdminTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanIpTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanMiddlewareTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/system.TestMenuLinkTreeTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestOneTimeAuthenticationTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestPermissionAccessCheckTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserControllerTest: passing

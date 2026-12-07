@@ -61,6 +61,9 @@ const moduleListState = "gopal.module_list"
 type ModuleSource struct {
 	PluginDir string
 	HostABI   string
+	// DrupalRoot is the Drupal checkout with the modules' *.links.menu.yml: when set,
+	// Install, InstallModule and UninstallModule rebuild the menu links (menu.go).
+	DrupalRoot string
 }
 
 // ModuleInfo is an enabled module, in module order.
@@ -337,9 +340,34 @@ func InstallWith(ctx context.Context, conn *db.Connection, src ModuleSource) err
 		return err
 	}
 	if !ok {
-		return setEnabledModules(ctx, conn, moduleNames(modules))
+		if err := setEnabledModules(ctx, conn, moduleNames(modules)); err != nil {
+			return err
+		}
 	}
-	return nil
+	return installMenu(ctx, conn, src, modules)
+}
+
+// installMenu creates the menu_tree table and, with a Drupal root, rebuilds the menu links
+// of modules (what Drupal's module installer gets from the router rebuild).
+func installMenu(ctx context.Context, conn *db.Connection, src ModuleSource, modules []ModuleInfo) error {
+	if src.DrupalRoot == "" {
+		storage, _ := newMenuLinkManager(conn, nil, nil, nil)
+		return storage.EnsureTableExists(ctx)
+	}
+	return rebuildMenu(ctx, conn, src.DrupalRoot, modules)
+}
+
+// reinstallMenu is installMenu for the stored module list.
+func reinstallMenu(ctx context.Context, conn *db.Connection, src ModuleSource) error {
+	names, err := storedOrDefault(ctx, conn)
+	if err != nil {
+		return err
+	}
+	modules, err := resolveModules(names, src)
+	if err != nil {
+		return err
+	}
+	return installMenu(ctx, conn, src, modules)
 }
 
 // InstallModule installs the sdk module name (doc 03 §7, reduced to what ban needs): its
@@ -368,7 +396,10 @@ func InstallModule(ctx context.Context, conn *db.Connection, name string, src Mo
 	if !slices.Contains(names, name) {
 		names = append(names, name)
 	}
-	return setEnabledModules(ctx, conn, names)
+	if err := setEnabledModules(ctx, conn, names); err != nil {
+		return err
+	}
+	return reinstallMenu(ctx, conn, src)
 }
 
 // UninstallModule uninstalls the sdk module name: its tables are dropped and it leaves the
@@ -404,7 +435,10 @@ func UninstallModule(ctx context.Context, conn *db.Connection, name string, src 
 			}
 		}
 	}
-	return setEnabledModules(ctx, conn, slices.DeleteFunc(names, func(n string) bool { return n == name }))
+	if err := setEnabledModules(ctx, conn, slices.DeleteFunc(names, func(n string) bool { return n == name })); err != nil {
+		return err
+	}
+	return reinstallMenu(ctx, conn, src)
 }
 
 func storedOrDefault(ctx context.Context, conn *db.Connection) ([]string, error) {

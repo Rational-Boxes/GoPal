@@ -37,7 +37,7 @@ How a request is served, in order:
    Response (`buildResponse`), runs the kernel.response listeners (FinishResponseSubscriber,
    ResponseGeneratorSubscriber, the user module's addCheckToUrl), saves the session and sends the response. `internal/site/assets.go` wires CSS/JS aggregation, `internal/site/middleware.go` the site-tier middleware list (doc 13), `param_conversion.go` route parameter conversion (the {user} converter), `exceptions.go` the kernel.exception subscribers (403/404 pages and redirects), `access.go`,
    `current_user.go`, `logger.go` and `request_sanitizer.go` Drupal's access, authentication
-   and current user, logger and request sanitizer services, `mail.go` plugin.manager.mail (with the logging backend) and the user module's mail, `user_controller.go` date.formatter and the user module's UserController (one-time login links), and `internal/site/modules.go` the module set (the host's own modules plus the enabled sdk modules such as ban, compiled in or loaded as Go plugins; their `Register` calls, install and uninstall).
+   and current user, logger and request sanitizer services, `mail.go` plugin.manager.mail (with the logging backend) and the user module's mail, `user_controller.go` date.formatter and the user module's UserController (one-time login links), `menu.go` the menu link system (menu_tree storage, plugin.manager.menu.link, menu.link_tree, the per-request menu.active_trail, the system admin pages and /admin/compact), and `internal/site/modules.go` the module set (the host's own modules plus the enabled sdk modules such as ban, compiled in or loaded as Go plugins; their `Register` calls, install and uninstall, which also create and rebuild the menu_tree table).
 4. **`core/routing/router.go`** matches the route; **`core/render/renderer.go`** turns
    render arrays into HTML; **`core/theme/twig_environment.go`** renders Claro's Twig
    templates.
@@ -88,7 +88,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 
 | Package | Contents |
 |---|---|
-| **`routing`** | Routes from `*.routing.yml` (`route_builder.go`), Symfony's `Route` and route compiler, matching (`router.go`, and Drupal's `CoreRouter` in `core_router.go`), route matches, `UrlGenerator`, `Url` (`url_object.go`), request filters, redirects. |
+| **`routing`** | Routes from `*.routing.yml` (`route_builder.go`), Symfony's `Route` and route compiler, matching (`router.go`, and Drupal's `CoreRouter` in `core_router.go`), route matches, `UrlGenerator`, `Url` (`url_object.go`), `Link` (`link.go`), request filters, redirects. |
 | **`session`** | Sessions in the `sessions` table with Drupal's cookie (`session_configuration.go`), user and anonymous accounts, access policies and the permission checker. |
 | `access` | `AccessResult`, the access manager and checks, the CSRF token generator, access check and route processor. `internal/site/access.go` wires them (with the user module's `PermissionAccessCheck` and `LoginStatusCheck`). |
 | `authentication`, `corehttp`, `security`, `tempstore`, `logger` | Authentication providers, cacheable HTTP errors and the HTTP client, the request sanitizer and trusted callbacks, shared and private temp stores, logger channels. |
@@ -103,7 +103,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | Package | Contents |
 |---|---|
 | **`render`** | Render arrays and the `Renderer` (`renderer.go`), bubbleable metadata (`bubbleable_metadata.go`, `attachments.go`), placeholders (`placeholder_generator.go`), the render cache (`render_cache.go`), element info. |
-| `render/element` | Render and form elements (`elements.go`, `form_elements.go`, `page_elements.go`, `table.go`). |
+| `render/element` | Render and form elements (`elements.go`, `form_elements.go`, `page_elements.go`, `table.go`, `system_compact_link.go`). |
 | `render/maincontent` | The HTML page: a controller's render array into `html.html.twig` with attachments. |
 | `render/placeholder`, `render/plugin/…` | Placeholder strategies, the simple page display variant. |
 | **`theme`** | The theme registry (`registry.go`), theme manager, preprocess functions, the Twig engine and environment. |
@@ -112,7 +112,8 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | `template/loader` | Template loaders (theme registry, file system). |
 | `asset` | Library discovery and dependency resolution, CSS/JS grouping, the CSS optimizer (byte-identical to Drupal's), JS minification (`js_minify.go`, tdewolff/minify), aggregation and file dumping, the collection renderers. |
 | `ajax` | Ajax responses and commands. |
-| `messenger`, `breadcrumb`, `menu` | Status messages, breadcrumbs, menu links and local tasks. |
+| `messenger`, `breadcrumb` | Status messages, breadcrumbs. |
+| **`menu`** | Menu links and local tasks. The menu link system: `menu_link_manager.go` (plugin.manager.menu.link: *.links.menu.yml discovery, rebuild with the static overrides), `menu_tree_storage.go` (MenuTreeStorage and the menu_tree schema), `menu_link_tree.go` (MenuLinkTree: load, transform, build), `menu_tree_parameters.go`, `menu_link_tree_element.go`, `menu_active_trail.go`, `menu_link.go` (MenuLinkBase, MenuLinkDefault), `static_menu_link_overrides.go`, `default_menu_link_tree_manipulators.go`. `menu/menutest` holds MenuLinkMock for tests. |
 | `stringtranslation` | `t()`, `TranslatableMarkup`, plural formatting. |
 | `datetime` | `DateFormatter` (date.formatter: `format()` with the date format patterns, `formatInterval()`, `formatDiff()` "3 hours 2 minutes", `getSampleDateFormats()`; `date_formatter.go`, `format_diff.go`) and `DrupalDateTime::format()`, in English. |
 
@@ -148,7 +149,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | Package | Contents |
 |---|---|
 | **`user`** | Accounts and their storage (`storage.go`), the login, logout and password reset forms (`password_form.go`), the one-time login routes (`user_controller.go`: UserController's resetPass, getResetPassForm, resetPassLogin and userEditPage; `password_reset_form.go`, the confirm form; `one_time_authentication.go`, the links' HMAC), the account page, `AccessDeniedSubscriber`, the cookie provider with addCheckToUrl (`cookie.go`), `UserNameValidator`, the user mail (`mail.go`: _user_mail_notify, hook_mail, one-time login URLs and the tokens the user.mail templates use). |
-| `system` | The system module: its hooks and the CSS/JS aggregate controllers (`asset_controller.go`). |
+| `system` | The system module: its hooks, the CSS/JS aggregate controllers (`asset_controller.go`), and SystemManager, SystemController's overview() and systemAdminMenuBlockPage(), and the admin_block_content/admin_page preprocess (`admin.go`). |
 | `block` | Block placement and rendering in theme regions. |
 | `help`, `path_alias` | Help blocks; path aliases. |
 | `ban` | The pilot module for the porting procedure (doc 09): the `ban_ip` table, the middleware (priority 250) and the admin and delete forms, declared in `Register` (`module.go`). Runs compiled in or as a Go plugin (`plugin/main.go`). |

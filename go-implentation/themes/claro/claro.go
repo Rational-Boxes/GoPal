@@ -27,6 +27,8 @@ func ThemeExtension() *theme.Extension {
 		Name: "claro",
 		Path: Path,
 		Preprocess: map[string]theme.PreprocessFunc{
+			"preprocess_admin_block":            preprocessAdminBlock,
+			"preprocess_admin_block_content":    preprocessAdminBlockContent,
 			"preprocess_block":                  preprocessBlock,
 			"preprocess_menu_local_tasks":       preprocessMenuLocalTasks,
 			"preprocess_menu_local_task":        preprocessMenuLocalTask,

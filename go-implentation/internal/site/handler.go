@@ -434,16 +434,15 @@ func (s *Site) buildControllers() map[string]controller {
 		`Drupal\system\Controller\Http4xxController::on401`: http4xx("Log in to access this page."),
 		`Drupal\system\Controller\Http4xxController::on403`: http4xx("You are not authorized to access this page."),
 		`Drupal\system\Controller\Http4xxController::on404`: http4xx("The requested page could not be found."),
-		// SystemController::systemAdminMenuBlockPage() with no menu links below the page:
-		// the menu link tree is not ported, so the page lists nothing yet.
-		`Drupal\system\Controller\SystemController::systemAdminMenuBlockPage`: func(ctx context.Context, m *routing.Match) (*response, error) {
-			return &response{main: phparray.Of("#markup", t("You do not have any administrative items.", nil))}, nil
-		},
 		// The front page: Drupal shows the frontpage view of the node module, which is not
 		// ported; its text for a site without content is shown.
 		"<front>": func(ctx context.Context, m *routing.Match) (*response, error) {
 			return &response{main: phparray.Of("#markup", t("<p>No front page content has been created yet.</p>", nil))}, nil
 		},
+	}
+	// SystemController's administrative pages (menu.go).
+	for k, c := range s.menuControllers() {
+		controllers[k] = c
 	}
 	// UserController's one-time login routes (user_controller.go).
 	for k, c := range s.userControllerRoutes() {

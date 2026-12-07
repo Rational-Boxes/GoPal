@@ -1,0 +1,70 @@
+menu_name	character varying	32	NO	''::character varying
+mlid	integer		NO	nextval('menu_tree_mlid_seq'::regclass)
+id	character varying	255	NO
+parent	character varying	255	NO	''::character varying
+route_name	character varying	255	YES
+route_param_key	character varying	2048	YES
+route_parameters	bytea		YES
+url	character varying	2048	NO	''::character varying
+title	bytea		YES
+description	bytea		YES
+class	text		YES
+options	bytea		YES
+provider	character varying	50	NO	'system'::character varying
+enabled	smallint		NO	1
+discovered	smallint		NO	0
+expanded	smallint		NO	0
+weight	integer		NO	0
+metadata	bytea		YES
+has_children	smallint		NO	0
+depth	smallint		NO	0
+p1	bigint		NO	0
+p2	bigint		NO	0
+p3	bigint		NO	0
+p4	bigint		NO	0
+p5	bigint		NO	0
+p6	bigint		NO	0
+p7	bigint		NO	0
+p8	bigint		NO	0
+p9	bigint		NO	0
+form_class	character varying	255	YES
+
+menu_tree____pkey	CREATE UNIQUE INDEX menu_tree____pkey ON public.menu_tree USING btree (mlid)
+menu_tree__id__key	CREATE UNIQUE INDEX menu_tree__id__key ON public.menu_tree USING btree (id)
+menu_tree__menu_parent_expand_child__idx	CREATE INDEX menu_tree__menu_parent_expand_child__idx ON public.menu_tree USING btree (menu_name, expanded, has_children, substr((parent)::text, 1, 16))
+menu_tree__menu_parents__idx	CREATE INDEX menu_tree__menu_parents__idx ON public.menu_tree USING btree (menu_name, p1, p2, p3, p4, p5, p6, p7, p8, p9)
+menu_tree__route_values__idx	CREATE INDEX menu_tree__route_values__idx ON public.menu_tree USING btree (substr((route_name)::text, 1, 32), substr((route_param_key)::text, 1, 16))
+
+menu_name	The menu name. All links with the same menu name (such as 'tools') are part of the same menu.
+mlid	The menu link ID (mlid) is the integer primary key.
+id	Unique machine name: the plugin ID.
+parent	The plugin ID for the parent of this link.
+route_name	The machine name of a defined Symfony Route this menu link represents.
+route_param_key	An encoded string of route parameters for loading by route.
+route_parameters	Serialized array of route parameters of this menu link.
+url	The external path this link points to (when not using a route).
+title	The serialized title for the link. May be a TranslatableMarkup.
+description	The serialized description of this link - used for admin pages and title attribute. May be a TranslatableMarkup.
+class	The class for this link plugin.
+options	A serialized array of URL options, such as a query string or HTML attributes.
+provider	The name of the module that generated this link.
+enabled	A flag for whether the link should be rendered in menus. (0 = a disabled menu link that may be shown on admin screens, 1 = a normal, visible link)
+discovered	A flag for whether the link was discovered, so can be purged on rebuild
+expanded	Flag for whether this link should be rendered as expanded in menus - expanded links always have their child links displayed, instead of only when the link is in the active trail (1 = expanded, 0 = not expanded)
+weight	Link weight among links in the same menu at the same depth.
+metadata	A serialized array of data that may be used by the plugin instance.
+has_children	Flag indicating whether any enabled links have this link as a parent (1 = enabled children exist, 0 = no enabled children).
+depth	The depth relative to the top level. A link with empty parent will have depth == 1.
+p1	The first mlid in the materialized path. If N = depth, then pN must equal the mlid. If depth > 1 then p(N-1) must equal the parent link mlid. All pX where X > depth must equal zero. The columns p1 .. p9 are also called the parents.
+p2	The second mlid in the materialized path. See p1.
+p3	The third mlid in the materialized path. See p1.
+p4	The fourth mlid in the materialized path. See p1.
+p5	The fifth mlid in the materialized path. See p1.
+p6	The sixth mlid in the materialized path. See p1.
+p7	The seventh mlid in the materialized path. See p1.
+p8	The eighth mlid in the materialized path. See p1.
+p9	The ninth mlid in the materialized path. See p1.
+form_class	meh
+
+Contains the menu tree hierarchy.
+

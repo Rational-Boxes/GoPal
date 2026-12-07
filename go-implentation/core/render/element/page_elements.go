@@ -36,6 +36,7 @@ func pageTypes() map[string]render.ElementType {
 		"link": {Class: ns + "Link", Info: func() *phparray.Array {
 			return phparray.Of("#pre_render", callables("Link", "preRenderLink"))
 		}},
+		"system_compact_link": {Class: ns + "SystemCompactLink", Info: systemCompactLinkInfo},
 		"html_tag": {Class: ns + "HtmlTag", Info: func() *phparray.Array {
 			return phparray.Of("#pre_render", callables("HtmlTag", "preRenderHtmlTag"), "#attributes", phparray.New(), "#value", nil)
 		}},

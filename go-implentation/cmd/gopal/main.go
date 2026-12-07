@@ -100,7 +100,7 @@ func commonFlags(fs *flag.FlagSet) *options {
 
 // moduleSource is where modules that are not compiled in come from.
 func (o *options) moduleSource() site.ModuleSource {
-	return site.ModuleSource{PluginDir: o.pluginDir, HostABI: buildinfo.ABI}
+	return site.ModuleSource{PluginDir: o.pluginDir, HostABI: buildinfo.ABI, DrupalRoot: o.drupalRoot}
 }
 
 func (o *options) connect(ctx context.Context) (*db.Connection, error) {
