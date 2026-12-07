@@ -1,0 +1,21 @@
+package field
+
+// FieldItemListInterface is the part of Drupal\Core\Field\FieldItemListInterface content
+// entities use. The field item list class itself (FieldItemList with its items) is still
+// to come; field type managers create lists through FieldItemListFactory.
+type FieldItemListInterface interface {
+	// Value is getValue(): the items' values.
+	Value() any
+	// SetValue is setValue($values, $notify).
+	SetValue(values any, notify bool) error
+	// SetLangcode is setLangcode().
+	SetLangcode(langcode string)
+	// Property is `$items->$name` (__get()): the property of the first item, nil when
+	// there is none.
+	Property(name string) any
+}
+
+// FieldItemListFactory is FieldTypePluginManagerInterface::createFieldItemList().
+type FieldItemListFactory interface {
+	CreateFieldItemList(entity FieldableEntity, fieldName string, values any) (FieldItemListInterface, error)
+}

@@ -3,10 +3,12 @@ package site
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"net"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	crender "github.com/Rational-Boxes/GoPal/go-implentation/component/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/access"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/eventsubscriber"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/form"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/logger"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/messenger"
@@ -30,6 +33,15 @@ type response struct {
 	title    any
 	status   int
 	redirect string
+	// redirectStatus is the redirect's status: 302 (RedirectResponse) when 0.
+	redirectStatus int
+	// headers are added to the response (an HTTP exception's headers).
+	headers map[string]string
+	// plain is a text/plain body (FinalExceptionSubscriber), when not empty.
+	plain string
+	// ctx is the context to render the page in when it is not the request's: the
+	// subrequest of an exception page.
+	ctx context.Context
 }
 
 type controller func(ctx context.Context, m *routing.Match) (*response, error)
@@ -126,8 +138,12 @@ func (s *Site) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body string
-	if resp.redirect == "" {
-		if body, err = s.HTML.Render(ctx, resp.main, resp.title); err != nil {
+	if resp.redirect == "" && resp.plain == "" {
+		renderCtx := ctx
+		if resp.ctx != nil {
+			renderCtx = resp.ctx
+		}
+		if body, err = s.HTML.Render(renderCtx, resp.main, resp.title); err != nil {
 			s.fail(w, err)
 			return
 		}
@@ -151,16 +167,31 @@ func (s *Site) serve(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Generator", "Gopal (Drupal 11 compatible)")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("X-Frame-Options", "SAMEORIGIN")
+	for k, v := range resp.headers {
+		w.Header().Set(k, v)
+	}
 	if resp.redirect != "" {
-		http.Redirect(w, r, resp.redirect, http.StatusSeeOther)
+		status := resp.redirectStatus
+		if status == 0 {
+			status = http.StatusFound
+		}
+		http.Redirect(w, r, resp.redirect, status)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Language", "en")
 	status := resp.status
 	if status == 0 {
 		status = http.StatusOK
 	}
+	if resp.plain != "" {
+		w.Header().Set("Content-Type", "text/plain; charset=UTF-8")
+		w.WriteHeader(status)
+		if r.Method != http.MethodHead {
+			_, _ = w.Write([]byte(resp.plain))
+		}
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Content-Language", "en")
 	w.WriteHeader(status)
 	if r.Method != http.MethodHead {
 		_, _ = w.Write([]byte(body))
@@ -179,54 +210,80 @@ func (s *Site) handle(ctx context.Context, req *sdk.Request) (context.Context, *
 	return ctx, resp, err
 }
 
+// route is HttpKernel::handle() for a page: the router (route match, enhancers, access
+// check, as AccessAwareRouter::matchRequest()), then the controller. An exception is
+// handled by the kernel.exception subscribers (exceptions.go).
 func (s *Site) route(ctxp *context.Context, req *sdk.Request) (*response, error) {
+	request := routing.RequestFromHTTP(req.HTTP)
+	resp, err := s.handleRaw(ctxp, req, request)
+	if err != nil {
+		return s.handleException(*ctxp, req, request, err)
+	}
+	return resp, nil
+}
+
+// handleRaw is HttpKernel::handleRaw(): routing, access and the controller; HTTP errors are
+// returned as errors (HttpExceptionInterface).
+func (s *Site) handleRaw(ctxp *context.Context, req *sdk.Request, request *routing.Request) (*response, error) {
 	ctx := *ctxp
 	r := req.HTTP
 	match, err := s.Router.Match(r.Method, r.URL.Path)
 	var notAllowed *routing.MethodNotAllowedError
 	switch {
 	case errors.As(err, &notAllowed):
-		return s.errorPage(ctx, http.StatusMethodNotAllowed, "Method not allowed", "The request method is not supported for this page.")
+		// MethodFilter: a route that allows GET allows HEAD. RouterListener turns the
+		// MethodNotAllowedException into a MethodNotAllowedHttpException with the Allow
+		// header.
+		allowed := notAllowed.Allowed
+		if slices.Contains(allowed, http.MethodGet) {
+			allowed = append(allowed, http.MethodHead)
+		}
+		allow := strings.Join(uniqueStrings(allowed), ", ")
+		return nil, &routing.HTTPException{Status: http.StatusMethodNotAllowed, Headers: map[string]string{"Allow": allow},
+			Message: fmt.Sprintf(`No route found for "%s %s": Method Not Allowed (Allow: %s)`, r.Method, r.URL.RequestURI(), allow)}
 	case err != nil:
-		return s.errorPage(ctx, http.StatusNotFound, "Page not found", "The requested page could not be found.")
+		// NotFoundHttpException (RouterListener).
+		return nil, &routing.HTTPException{Status: http.StatusNotFound, Message: fmt.Sprintf(`No route found for "%s %s"`, r.Method, r.URL.RequestURI())}
 	}
-	ctx = routing.WithMatch(ctx, match)
+	// The route enhancers (route_enhancer.param_conversion): the raw parameters are kept in
+	// _raw_variables and the parameters upcast. A parameter that cannot be converted throws
+	// before the request has a route.
+	defaults := match.Route.Defaults.Copy()
+	for name, v := range match.Parameters {
+		defaults.Set(name, v)
+	}
+	defaults.Set(routing.RouteNameAttribute, match.RouteName())
+	defaults.Set(routing.RouteObjectAttribute, match.Route)
+	if defaults, err = s.paramConversion.Enhance(ctx, defaults, request); err != nil {
+		return nil, err
+	}
+	for k, v := range defaults.All() {
+		request.Attributes.Set(k, v)
+	}
+	ctx = withRouteParameters(routing.WithMatch(ctx, match), defaults)
 	*ctxp = ctx
 	// AccessAwareRouter::checkAccess(): the access manager with the request (so the CSRF
 	// check runs too).
-	routeMatch := access.NewRouteMatch(match.RouteName(), match.Route, match.ParamsArray(), match.ParamsArray())
+	raw, _ := defaults.Value(routing.RawVariablesAttribute).(*phparray.Array)
+	routeMatch := access.NewRouteMatch(match.RouteName(), match.Route, defaults, raw)
 	result, err := s.Access.Check(ctx, routeMatch, req.User, r)
 	if err != nil {
 		return nil, err
 	}
+	request.Attributes.Set(routing.AccessResultAttribute, result)
 	if !result.IsAllowed() {
-		// CsrfExceptionSubscriber: a _csrf_token route with a confirm form falls back to it.
-		// adapt: only when the CSRF token is what denies access (the checks without the
-		// request allow it); Drupal redirects on any 403 of such a route, after
-		// AccessDeniedSubscriber, which is not ported, had its turn.
-		if confirm := phparray.ScalarString(match.Route.Option("_csrf_confirm_form_route")); confirm != "" && match.Route.GetRequirements().Has("_csrf_token") {
-			withoutRequest, err := s.Access.Check(ctx, routeMatch, req.User, nil)
-			if err != nil {
-				return nil, err
-			}
-			if withoutRequest.IsAllowed() {
-				u, err := s.URLs.GenerateFromRoute(ctx, confirm, nil, nil)
-				if err != nil {
-					return nil, err
-				}
-				return &response{redirect: u}, nil
-			}
+		reason := ""
+		if rr, ok := result.(interface{ Reason() string }); ok {
+			reason = rr.Reason()
 		}
-		if _, needsUser := match.Route.Requirement("_user_is_logged_in"); needsUser && !req.User.IsAuthenticated() && match.RouteName() == "user.page" {
-			// UserController::userPage for anonymous users: the login form.
-			u, err := s.URLs.GenerateFromRoute(ctx, "user.login", nil, nil)
-			if err != nil {
-				return nil, err
-			}
-			return &response{redirect: u}, nil
-		}
-		return s.errorPage(ctx, http.StatusForbidden, "Access denied", "You are not authorized to access this page.")
+		// AccessDeniedHttpException.
+		return nil, &routing.HTTPException{Status: http.StatusForbidden, Message: reason}
 	}
+	return s.callController(ctx, match)
+}
+
+// callController runs the route's controller and resolves the page title.
+func (s *Site) callController(ctx context.Context, match *routing.Match) (*response, error) {
 	key := match.Route.Default("_form")
 	if key == "" {
 		key = match.Route.Default("_controller")
@@ -243,7 +300,7 @@ func (s *Site) route(ctxp *context.Context, req *sdk.Request) (*response, error)
 			"Gopal does not implement this page yet.")
 	}
 	resp, err := c(ctx, match)
-	if err != nil || resp.redirect != "" {
+	if err != nil || resp.redirect != "" || resp.plain != "" {
 		return resp, err
 	}
 	if resp.title == nil {
@@ -256,7 +313,7 @@ func (s *Site) route(ctxp *context.Context, req *sdk.Request) (*response, error)
 	return resp, nil
 }
 
-// errorPage is the HTML page of a 4xx error (Http4xxController).
+// errorPage is a page of Gopal's own (501, for a route whose controller is not ported).
 func (s *Site) errorPage(ctx context.Context, status int, title, message string) (*response, error) {
 	if req := sdk.FromContext(ctx); req != nil && req.Error == nil {
 		// The exception request attribute, which blocks such as the help block check.
@@ -282,16 +339,19 @@ func (s *Site) buildControllers() map[string]controller {
 		`Drupal\user\Controller\UserController::userPage`: func(ctx context.Context, m *routing.Match) (*response, error) {
 			return s.redirectTo(ctx, "entity.user.canonical", phparray.Of("user", sdk.FromContext(ctx).User.ID()))
 		},
+		// EntityViewController::view() of the upcast {user}.
 		"user.full": func(ctx context.Context, m *routing.Match) (*response, error) {
-			account, err := s.Users.Load(ctx, phparray.ToInt(m.Parameters["user"]))
-			if err != nil {
-				return nil, err
-			}
-			if account == nil {
-				return s.errorPage(ctx, http.StatusNotFound, "Page not found", "The requested page could not be found.")
+			account, ok := routeParameter(ctx, "user").(*user.Account)
+			if !ok {
+				return nil, errors.New("site: user.full without a user entity")
 			}
 			return &response{main: user.View(account, time.Now().Unix())}, nil
 		},
+		// Http4xxController: the pages of the exception subrequests.
+		`Drupal\system\Controller\Http4xxController::on4xx`: http4xx("A client error happened"),
+		`Drupal\system\Controller\Http4xxController::on401`: http4xx("Log in to access this page."),
+		`Drupal\system\Controller\Http4xxController::on403`: http4xx("You are not authorized to access this page."),
+		`Drupal\system\Controller\Http4xxController::on404`: http4xx("The requested page could not be found."),
 		// SystemController::systemAdminMenuBlockPage() with no menu links below the page:
 		// the menu link tree is not ported, so the page lists nothing yet.
 		`Drupal\system\Controller\SystemController::systemAdminMenuBlockPage`: func(ctx context.Context, m *routing.Match) (*response, error) {
@@ -318,14 +378,15 @@ func (s *Site) redirectTo(ctx context.Context, route string, params *phparray.Ar
 func (s *Site) formController(f form.Form) controller {
 	return func(ctx context.Context, m *routing.Match) (*response, error) {
 		built, err := s.Forms.GetForm(ctx, f)
-		if status, ok := httpErrorStatus(err); ok {
+		if _, ok := eventsubscriber.HTTPStatus(err); ok {
 			// A NotFoundHttpException (or another HTTP exception) from the form: the
-			// exception subscriber's error page.
-			return s.httpErrorPage(ctx, status)
+			// kernel.exception subscribers handle it.
+			return nil, err
 		}
 		if resp, ok := form.AsEnforcedResponse(err); ok {
 			if resp.Redirect != "" {
-				return &response{redirect: resp.Redirect}, nil
+				// FormSubmitter::redirectForm(): 303 See Other.
+				return &response{redirect: resp.Redirect, redirectStatus: http.StatusSeeOther}, nil
 			}
 			if blocked, ok := resp.Response.(*user.FloodBlocked); ok {
 				return &response{status: http.StatusForbidden, title: blocked.Title, main: phparray.Of("#markup", blocked.Message)}, nil

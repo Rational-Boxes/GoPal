@@ -140,7 +140,7 @@ func (s *Site) buildAccess() error {
 			return nil, fmt.Errorf("%w: %w", access.ErrRouteNotFound, err)
 		}
 		return route, nil
-	}), nil, nil, nil, provider)
+	}), accessParamConverter{s.paramConverters}, nil, nil, provider)
 	s.routeAccess = routeAccess{manager: s.Access}
 	return nil
 }
@@ -208,18 +208,16 @@ func (c customAccessCallbacks) CallableFromDefinition(definition string) (access
 
 // entityAccess is EntityAccessCheck (access_check.entity) for the user entity, the only
 // entity type ported: _entity_access "user.<operation>" asks UserAccessControlHandler about
-// the route's user parameter. A parameter that is not a user entity is neutral.
-func (s *Site) entityAccess(ctx context.Context, args *access.Arguments) (access.Result, error) {
+// the route's upcast user parameter. A parameter that is not a user entity (not upcast) is
+// neutral.
+func (s *Site) entityAccess(_ context.Context, args *access.Arguments) (access.Result, error) {
 	requirement := phparray.ScalarString(args.Route.GetRequirements().Value("_entity_access"))
 	entityType, operation, _ := strings.Cut(requirement, ".")
-	if entityType != "user" || s.Users == nil {
+	if entityType != "user" || args.Parameters == nil {
 		return access.Neutral(), nil
 	}
-	target, err := s.Users.Load(ctx, phparray.ToInt(args.Get(entityType)))
-	if err != nil {
-		return nil, err
-	}
-	if target == nil {
+	target, ok := args.Parameters.Value(entityType).(*user.Account)
+	if !ok || target == nil {
 		return access.Neutral(), nil
 	}
 	return userAccess(target, operation, args.Account), nil

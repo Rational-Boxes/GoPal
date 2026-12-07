@@ -27,11 +27,13 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/breadcrumb"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/enhancer"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/flood"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/form"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/logger"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/menu"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/messenger"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/paramconverter"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/password"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/render/element"
@@ -102,6 +104,10 @@ type Site struct {
 	// routeAccess is Access as local tasks and breadcrumbs ask it (access.go).
 	csrfTokens  csrfTokens
 	routeAccess routeAccess
+	// paramConverters is paramconverter_manager, paramConversion
+	// route_enhancer.param_conversion (param_conversion.go).
+	paramConverters paramconverter.Manager
+	paramConversion *enhancer.ParamConversionEnhancer
 
 	// Modules are the enabled modules in module order; Registrations what the sdk modules
 	// among them registered, with the service container; Permissions the modules' static
@@ -203,7 +209,20 @@ func (s *Site) buildRouting() error {
 		Defaults:     phparray.Of("_entity_form", "user.default", "_title_callback", `Drupal\user\Controller\UserController::userTitle`),
 		Requirements: phparray.Of("user", `\d+`, "_entity_access", "user.update"),
 		Options:      phparray.Of("_admin_route", true)})
+	// Http4xxController's #[Route] attributes: the pages of the exception subrequests.
+	for _, e := range []struct{ code, title string }{{"4xx", "Client error"}, {"401", "Unauthorized"}, {"403", "Access denied"}, {"404", "Page not found"}} {
+		s.Router.Add(&routing.Route{Name: "system." + e.code, Path: "/system/" + e.code, Module: "system",
+			Defaults:     phparray.Of("_title", e.title, "_controller", `Drupal\system\Controller\Http4xxController::on`+e.code),
+			Requirements: phparray.Of("_access", "TRUE")})
+	}
+	// RouteMethodSubscriber: routes without methods are restricted to GET and POST.
+	for _, route := range s.Router.RoutesByNames(nil).All() {
+		if len(route.Methods) == 0 {
+			route.Methods = []string{http.MethodGet, http.MethodPost}
+		}
+	}
 	s.URLs = &routing.Generator{Router: s.Router, RouteProcessor: csrfRouteProcessor{&access.RouteProcessorCsrf{CsrfToken: quietCSRF{s.CSRF}}}}
+	s.buildParamConversion()
 	if err := s.buildAccess(); err != nil {
 		return err
 	}
@@ -414,7 +433,8 @@ func (s *Site) claroPageAttachmentsAlter(ctx context.Context, attachments *phpar
 func (s *Site) systemJSSettingsAlter(ctx context.Context, settings *phparray.Array, _ *asset.AttachedAssets) error {
 	req := sdk.FromContext(ctx)
 	currentPath, isAdmin := "", false
-	if m := routing.CurrentMatch(ctx); m != nil {
+	// The main request's route match: an exception page's subrequest has its own.
+	if m := mainMatch(ctx); m != nil {
 		currentPath, _ = s.URLs.InternalPath(ctx, m.RouteName(), m.ParamsArray())
 		isAdmin = m.Route.IsAdmin()
 	}

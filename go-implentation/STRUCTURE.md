@@ -34,7 +34,7 @@ How a request is served, in order:
 3. **`internal/site/handler.go`**: `ServeHTTP`, the request pipeline. It serves static files
    under `/core`, loads the session, authenticates the current user, matches the route,
    checks access (CSRF included), runs the controller (a form, a page, a redirect), renders the HTML page and saves
-   the session. `internal/site/assets.go` wires CSS/JS aggregation, `internal/site/middleware.go` the site-tier middleware list (doc 13), `access.go`,
+   the session. `internal/site/assets.go` wires CSS/JS aggregation, `internal/site/middleware.go` the site-tier middleware list (doc 13), `param_conversion.go` route parameter conversion (the {user} converter), `exceptions.go` the kernel.exception subscribers (403/404 pages and redirects), `access.go`,
    `current_user.go`, `logger.go` and `request_sanitizer.go` Drupal's access, authentication
    and current user, logger and request sanitizer services, and `internal/site/modules.go` the module set (the host's own modules plus the enabled sdk modules such as ban, compiled in or loaded as Go plugins; their `Register` calls, install and uninstall).
 4. **`core/routing/router.go`** matches the route; **`core/render/renderer.go`** turns
@@ -91,6 +91,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | `access` | `AccessResult`, the access manager and checks, the CSRF token generator, access check and route processor. `internal/site/access.go` wires them (with the user module's `PermissionAccessCheck` and `LoginStatusCheck`). |
 | `authentication`, `corehttp`, `security`, `tempstore`, `logger` | Authentication providers, cacheable HTTP errors and the HTTP client, the request sanitizer and trusted callbacks, shared and private temp stores, logger channels. |
 | `paramconverter`, `enhancer`, `routeprocessor`, `pathprocessor` | Route parameter conversion (entities, revisions), route enhancers, outbound route processors, inbound/outbound path processors (front page). |
+| `eventsubscriber` | The kernel.exception event (`ExceptionEvent`, dispatch by priority), `HttpExceptionSubscriberBase`, `CsrfExceptionSubscriber`, `ExceptionLoggingSubscriber` (client errors). `internal/site/exceptions.go` wires them with the user module's `AccessDeniedSubscriber` and the system.4xx subrequest pages. |
 | `password`, `flood` | Drupal's password hashes (`PhpPassword`), flood control. |
 
 **Rendering**
@@ -137,7 +138,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 
 | Package | Contents |
 |---|---|
-| **`user`** | Accounts and their storage (`storage.go`), the login and logout forms, the account page. |
+| **`user`** | Accounts and their storage (`storage.go`), the login and logout forms, the account page, `AccessDeniedSubscriber`. |
 | `system` | The system module: its hooks and the CSS/JS aggregate controllers (`asset_controller.go`). |
 | `block` | Block placement and rendering in theme regions. |
 | `help`, `path_alias` | Help blocks; path aliases. |

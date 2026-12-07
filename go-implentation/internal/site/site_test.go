@@ -137,16 +137,23 @@ func TestAdministratorLogin(t *testing.T) {
 	if status, body := get(t, c, srv.URL+"/admin"); status != http.StatusOK || !strings.Contains(body, "<title>Administration | GoPal reference</title>") {
 		t.Fatalf("/admin: status %d", status)
 	}
-	if status, _ := get(t, c, srv.URL+"/user/login"); status != http.StatusForbidden {
-		t.Fatalf("/user/login when logged in: status %d", status)
-	}
-	// /user/logout without its token goes to the confirmation form.
-	resp, err := c.Get(srv.URL + "/user/logout")
+	// AccessDeniedSubscriber: a logged-in user is redirected from the login form to the
+	// account page, as on the reference site.
+	resp, err := c.Get(srv.URL + "/user/login")
 	if err != nil {
 		t.Fatal(err)
 	}
 	resp.Body.Close()
-	if resp.StatusCode != http.StatusSeeOther || resp.Header.Get("Location") != "/user/logout/confirm" {
+	if resp.StatusCode != http.StatusFound || resp.Header.Get("Location") != srv.URL+"/user/1" {
+		t.Fatalf("/user/login when logged in: status %d, location %q", resp.StatusCode, resp.Header.Get("Location"))
+	}
+	// /user/logout without its token goes to the confirmation form.
+	resp, err = c.Get(srv.URL + "/user/logout")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusFound || resp.Header.Get("Location") != "/user/logout/confirm" {
 		t.Fatalf("/user/logout: status %d, location %q", resp.StatusCode, resp.Header.Get("Location"))
 	}
 	_, body = get(t, c, srv.URL+"/user/logout/confirm")

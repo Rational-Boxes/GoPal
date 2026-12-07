@@ -173,6 +173,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestUpdateTest: p
 github.com/Rational-Boxes/GoPal/go-implentation/core/db/kernel.TestUpsertTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/enhancer.TestEntityRevisionRouteEnhancerTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/enhancer.TestParamConversionEnhancerTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/eventsubscriber.TestCsrfExceptionSubscriberTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestDatabaseDriverListTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestDefaultConfigTest: ported_failing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestDependencyTest: passing
