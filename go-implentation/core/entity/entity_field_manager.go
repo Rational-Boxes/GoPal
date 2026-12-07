@@ -11,6 +11,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/field"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/hook"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/kv"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/language"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata"
@@ -500,6 +501,9 @@ func (m *EntityFieldManager) buildBundleFieldDefinitions(ctx context.Context, en
 		}
 		for _, o := range overrides {
 			fd, ok := any(o).(field.FieldDefinitionInterface)
+			if p, isProvider := any(o).(FieldDefinitionProvider); !ok && isProvider {
+				fd, ok = p.FieldDefinition(), true
+			}
 			if !ok {
 				continue
 			}
@@ -580,6 +584,11 @@ func (m *EntityFieldManager) FieldStorageDefinitions(ctx context.Context, entity
 			out.Set(name, d)
 		}
 	}
+	// As in PHP, the base fields are the entity type's definitions while the others are
+	// built: a hook_entity_field_storage_info() implementation that instantiates the
+	// entity type's storage (the field module's checks its class) reads them instead of
+	// recursing.
+	m.fieldStorageDefinitions[entityTypeID] = out.Copy()
 	cid := "entity_field_storage_definitions:" + entityTypeID + ":" + m.langcode()
 	item, err := m.cacheGet(ctx, cid)
 	if err != nil {
@@ -649,6 +658,20 @@ func (m *EntityFieldManager) FieldMap(ctx context.Context) (*phparray.Array, err
 		m.fieldMap = cachedArray(item)
 		return m.fieldMap, nil
 	}
+	// The per-bundle fields come from the entity.definitions.bundle_field_map key/value
+	// collection, which FieldDefinitionListener maintains, when there is a key/value
+	// factory; without one they are collected from the bundles' field definitions.
+	var bundleMaps map[string]any
+	if f, ok := m.deps.KeyValueFactory.(kv.Factory); ok && f != nil {
+		all, err := f.Get(BundleFieldMapCollection).GetAll(ctx)
+		if err != nil {
+			return nil, err
+		}
+		bundleMaps = all
+		if bundleMaps == nil {
+			bundleMaps = map[string]any{}
+		}
+	}
 	for _, et := range m.deps.EntityTypeManager.Definitions() {
 		if !et.EntityClassImplements(ClassFieldableEntityInterface) {
 			continue
@@ -682,6 +705,10 @@ func (m *EntityFieldManager) FieldMap(ctx context.Context) (*phparray.Array, err
 			}
 			byType.Set(name, phparray.Of("type", fieldType(d), "bundles", combined))
 		}
+		if bundleMaps != nil {
+			// FieldDefinitionListener keeps the bundle fields in the key/value collection.
+			continue
+		}
 		for _, b := range bundles {
 			fields, err := m.FieldDefinitions(ctx, id, b)
 			if err != nil {
@@ -703,11 +730,54 @@ func (m *EntityFieldManager) FieldMap(ctx context.Context) (*phparray.Array, err
 			}
 		}
 	}
+	typeIDs := make([]string, 0, len(bundleMaps))
+	for id := range bundleMaps {
+		typeIDs = append(typeIDs, id)
+	}
+	sort.Strings(typeIDs)
+	for _, id := range typeIDs {
+		bundleFieldMap, _ := bundleMaps[id].(*phparray.Array)
+		if bundleFieldMap == nil {
+			continue
+		}
+		byType, _ := m.fieldMap.Value(id).(*phparray.Array)
+		if byType == nil {
+			byType = phparray.New()
+			m.fieldMap.Set(id, byType)
+		}
+		for name, v := range bundleFieldMap.All() {
+			entry, _ := v.(*phparray.Array)
+			if entry == nil {
+				continue
+			}
+			existing, _ := byType.Value(name).(*phparray.Array)
+			if existing == nil {
+				byType.Set(name, entry.Copy())
+				continue
+			}
+			bs, _ := existing.Value("bundles").(*phparray.Array)
+			if bs == nil {
+				bs = phparray.New()
+				existing.Set("bundles", bs)
+			}
+			if more, ok := entry.Value("bundles").(*phparray.Array); ok {
+				for k, b := range more.All() {
+					if !bs.Has(k) {
+						bs.Set(k, b)
+					}
+				}
+			}
+		}
+	}
 	if err := m.cacheSet(ctx, cid, m.fieldMap, fieldInfoTags); err != nil {
 		return nil, err
 	}
 	return m.fieldMap, nil
 }
+
+// BundleFieldMapCollection is the key/value collection of the per-bundle field map
+// (entity.definitions.bundle_field_map): entity type ID => field name => type and bundles.
+const BundleFieldMapCollection = "entity.definitions.bundle_field_map"
 
 func fieldType(d any) any {
 	if t, ok := d.(interface{ Type() string }); ok {
@@ -883,6 +953,14 @@ func (m *EntityFieldManager) loadExtraFields(ctx context.Context) (*phparray.Arr
 func (m *EntityFieldManager) PreWarm(ctx context.Context) error {
 	_, err := m.FieldMap(ctx)
 	return err
+}
+
+// FieldDefinitionProvider is a config entity that is a field definition in PHP
+// (FieldConfig, BaseFieldOverride). Go cannot give one value both EntityInterface's and
+// DataDefinitionInterface's toArray(), so such an entity hands out its field definition
+// view, which shares its state.
+type FieldDefinitionProvider interface {
+	FieldDefinition() field.FieldDefinitionInterface
 }
 
 // FieldConfigMarker is what `instanceof FieldConfigInterface` checks in getFieldLabels().

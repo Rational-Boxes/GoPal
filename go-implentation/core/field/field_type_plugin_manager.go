@@ -1,6 +1,7 @@
 package field
 
 import (
+	"context"
 	"sort"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
@@ -384,6 +385,19 @@ func (m *FieldTypePluginManager) UIDefinitions() *phparray.Array {
 		}
 	}
 	return definitions
+}
+
+// EntityTypeUIDefinitions is getEntityTypeUiDefinitions(): the UI definitions, altered by
+// hook_field_info_entity_type_ui_definitions_alter() for the entity type.
+func (m *FieldTypePluginManager) EntityTypeUIDefinitions(ctx context.Context, entityTypeID string) (*phparray.Array, error) {
+	// A copy: PHP's alter receives its own array, not the cached definitions.
+	definitions := m.UIDefinitions().Copy()
+	if m.ModuleHandler != nil {
+		if err := m.ModuleHandler.Alter(ctx, "field_info_entity_type_ui_definitions", definitions, entityTypeID, nil); err != nil {
+			return nil, err
+		}
+	}
+	return definitions, nil
 }
 
 // PreconfiguredOptions is getPreconfiguredOptions(), altered by

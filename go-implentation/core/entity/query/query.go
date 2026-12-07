@@ -8,6 +8,7 @@ package query
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
@@ -746,14 +747,60 @@ func (q *Query) String() string {
 	if err := c.prepare(ctx); err != nil {
 		return ""
 	}
+	// An aggregate query is shown with its aggregation, as Drupal's __toString() shows it
+	// after execute() (QueryAggregate::prepare() drops the ID fields and the clone keeps
+	// the aggregate expressions of the last execution); here without needing execute().
+	if c.isAggregate {
+		c.sqlFields, c.sqlFieldKeys = nil, map[string]int{}
+		if err := c.addAggregate(); err != nil {
+			return ""
+		}
+	}
 	if err := c.condition.compile(selectContainer{c.sqlQuery}, c.sqlQuery); err != nil {
 		return ""
+	}
+	if c.isAggregate {
+		if err := c.conditionAggregate.compile(c.sqlQuery); err != nil {
+			return ""
+		}
+		if err := c.addGroupBy(); err != nil {
+			return ""
+		}
 	}
 	if err := c.addSort(); err != nil {
 		return ""
 	}
+	if c.isAggregate && !c.count {
+		for _, a := range c.sortAggregate {
+			c.sqlQuery.OrderBy(a.alias, c.sortAggregateDir[a.alias])
+		}
+	}
 	if err := c.finish(ctx); err != nil {
 		return ""
 	}
-	return c.sqlQuery.String()
+	sql := c.sqlQuery.String()
+	if q.conn == nil {
+		return sql
+	}
+	// Quote arguments so query is able to be run; replace table name brackets.
+	args := c.sqlQuery.Arguments()
+	keys := make([]string, 0, args.Len())
+	quoted := map[string]string{}
+	for k, v := range args.All() {
+		ks := phparray.ScalarString(k)
+		keys = append(keys, ks)
+		if v == nil {
+			quoted[ks] = "NULL"
+		} else {
+			quoted[ks] = q.conn.Quote(phparray.ScalarString(v))
+		}
+	}
+	sql = q.conn.QuoteIdentifiers(q.conn.PrefixTables(sql))
+	// strtr(): the longest placeholders first.
+	sort.Slice(keys, func(i, j int) bool { return len(keys[i]) > len(keys[j]) })
+	pairs := make([]string, 0, 2*len(keys))
+	for _, k := range keys {
+		pairs = append(pairs, k, quoted[k])
+	}
+	return strings.NewReplacer(pairs...).Replace(sql)
 }

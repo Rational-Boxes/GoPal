@@ -99,6 +99,55 @@ func NewConfigEntityStorage(entityType coreentity.EntityTypeInterface, configFac
 	return s
 }
 
+// InitConfigStorage is the constructor for a subclass that embeds ConfigEntityStorage:
+// this is the outermost storage, whose MapFromStorageRecords and MapToStorageRecord (when
+// it has them) replace ConfigEntityStorage's.
+func (s *ConfigEntityStorage) InitConfigStorage(this coreentity.StorageImplementation, entityType coreentity.EntityTypeInterface, configFactory ConfigFactoryInterface, uuidService interface{ Generate() string }, languageManager language.ManagerInterface, memoryCache coreentity.MemoryCacheInterface, services *coreentity.Services) {
+	s.configFactory, s.languageManager = configFactory, languageManager
+	s.Init(this, entityType, memoryCache, services)
+	s.SetUUIDService(uuidService)
+}
+
+// ConfigStorageServices are the services ConfigEntityStorage::createInstance() takes from
+// the container: the config factory and the entity memory cache.
+func ConfigStorageServices(s *coreentity.Services) (ConfigFactoryInterface, coreentity.MemoryCacheInterface, error) {
+	cf, _ := s.Service("config.factory").(ConfigFactoryInterface)
+	if f, ok := s.Service("config.factory").(*config.Factory); ok {
+		cf = FactoryAdapter{f}
+	}
+	mc, _ := s.Service("entity.memory_cache").(coreentity.MemoryCacheInterface)
+	if cf == nil || mc == nil {
+		return nil, nil, coreentity.Errorf(coreentity.ErrLogic, "the config.factory and entity.memory_cache services are needed for config entity storage")
+	}
+	return cf, mc, nil
+}
+
+// StorageRecordMapper is mapFromStorageRecords() and mapToStorageRecord() of a config
+// entity storage subclass (FieldConfigStorageBase converts field settings).
+type StorageRecordMapper interface {
+	MapFromStorageRecords(records []*phparray.Array) ([]coreentity.EntityInterface, error)
+	MapToStorageRecord(e coreentity.EntityInterface) (*phparray.Array, error)
+}
+
+func (s *ConfigEntityStorage) mapFromStorageRecords(records []*phparray.Array) ([]coreentity.EntityInterface, error) {
+	if m, ok := s.This().(StorageRecordMapper); ok {
+		return m.MapFromStorageRecords(records)
+	}
+	return s.MapFromStorageRecords(records)
+}
+
+func (s *ConfigEntityStorage) mapToStorageRecord(e coreentity.EntityInterface) (*phparray.Array, error) {
+	if m, ok := s.This().(StorageRecordMapper); ok {
+		return m.MapToStorageRecord(e)
+	}
+	return s.MapToStorageRecord(e)
+}
+
+// MapToStorageRecord is mapToStorageRecord(): the entity's toArray().
+func (s *ConfigEntityStorage) MapToStorageRecord(e coreentity.EntityInterface) (*phparray.Array, error) {
+	return e.ToArray()
+}
+
 // configEntityStorageHandler is ConfigEntityStorage::createInstance().
 func configEntityStorageHandler(s *coreentity.Services, et coreentity.EntityTypeInterface) (any, error) {
 	cf, _ := s.Service("config.factory").(ConfigFactoryInterface)
@@ -170,7 +219,7 @@ func (s *ConfigEntityStorage) DoLoadMultiple(ctx context.Context, ids []any) ([]
 		records = append(records, r)
 		byID[id] = c
 	}
-	entities, err := s.MapFromStorageRecords(records)
+	entities, err := s.mapFromStorageRecords(records)
 	if err != nil {
 		return nil, err
 	}
@@ -243,7 +292,7 @@ func (s *ConfigEntityStorage) DoSave(ctx context.Context, id any, e coreentity.E
 	if err != nil {
 		return 0, err
 	}
-	record, err := e.ToArray()
+	record, err := s.mapToStorageRecord(e)
 	if err != nil {
 		return 0, err
 	}
@@ -257,7 +306,7 @@ func (s *ConfigEntityStorage) DoSave(ctx context.Context, id any, e coreentity.E
 	if saved == nil {
 		saved = phparray.New()
 	}
-	data, err := s.MapFromStorageRecords([]*phparray.Array{saved})
+	data, err := s.mapFromStorageRecords([]*phparray.Array{saved})
 	if err != nil {
 		return 0, err
 	}
@@ -338,7 +387,7 @@ func (s *ConfigEntityStorage) doCreateFromStorageRecord(ctx context.Context, val
 			values.Set(k, u.Generate())
 		}
 	}
-	data, err := s.MapFromStorageRecords([]*phparray.Array{values})
+	data, err := s.mapFromStorageRecords([]*phparray.Array{values})
 	if err != nil {
 		return nil, err
 	}
@@ -361,7 +410,7 @@ func (s *ConfigEntityStorage) doCreateFromStorageRecord(ctx context.Context, val
 // UpdateFromStorageRecord is updateFromStorageRecord().
 func (s *ConfigEntityStorage) UpdateFromStorageRecord(_ context.Context, e ConfigEntityInterface, values *phparray.Array) (ConfigEntityInterface, error) {
 	e.SetOriginal(coreentity.Clone(e))
-	data, err := s.MapFromStorageRecords([]*phparray.Array{values})
+	data, err := s.mapFromStorageRecords([]*phparray.Array{values})
 	if err != nil {
 		return nil, err
 	}

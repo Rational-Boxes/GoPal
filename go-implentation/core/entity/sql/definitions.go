@@ -3,6 +3,7 @@ package sql
 import (
 	"context"
 	"strconv"
+	"sync"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/entity"
@@ -113,20 +114,54 @@ func DecodeFieldStorageDefinition(m field.FieldTypePluginManagerInterface, a *ph
 	return &storedDefinition{BaseFieldDefinition: d, baseField: base, uniqueID: uid}, nil
 }
 
-// DeletedFieldsRepository is entity.field.deleted_fields_repository
-// (DeletedFieldsRepository): the field storage definitions deleted with data, by unique
-// storage identifier, kept in state (field.storage.deleted).
+// DeletedFieldsRepository is entity_field.deleted_fields_repository
+// (DeletedFieldsRepository): the field and field storage definitions deleted with data,
+// kept in state (field.field.deleted, by unique identifier, and field.storage.deleted, by
+// unique storage identifier) until field_purge_batch() has purged their data.
+//
+// PHP serializes the definition objects; Gopal keeps JSON (decision 3). A definition that
+// implements DeletedDefinitionRecorder (FieldStorageConfig, FieldConfig) is stored as its
+// record and restored by the decoder registered under its codec name; others are stored as
+// a base field storage definition (EncodeFieldStorageDefinition). Definitions added in this
+// process are returned as the objects added.
 type DeletedFieldsRepository struct {
 	Store            kv.Store
 	FieldTypeManager field.FieldTypePluginManagerInterface
-	// objects keeps the definitions of this process (the encoded copy is what persists).
-	objects map[string]field.FieldStorageDefinitionInterface
+	// Services are given to the decoders of recorded definitions.
+	Services *entity.Services
+
+	objects       map[string]field.FieldStorageDefinitionInterface
+	fieldsObjects map[string]field.FieldDefinitionInterface
 }
 
-const deletedStorageKey = "field.storage.deleted"
+// DeletedDefinitionRecorder is a definition with its own deleted record.
+type DeletedDefinitionRecorder interface {
+	// DeletedRecord is the codec name and the record its decoder restores.
+	DeletedRecord() (codec string, record *phparray.Array)
+}
 
-func (r *DeletedFieldsRepository) load(ctx context.Context) (*phparray.Array, error) {
-	v, err := r.Store.Get(ctx, deletedStorageKey)
+// DeletedDefinitionDecoder restores a recorded definition.
+type DeletedDefinitionDecoder func(r *DeletedFieldsRepository, record *phparray.Array) (any, error)
+
+var (
+	codecMu sync.RWMutex
+	codecs  = map[string]DeletedDefinitionDecoder{}
+)
+
+// RegisterDeletedDefinitionCodec registers the decoder of a codec name.
+func RegisterDeletedDefinitionCodec(name string, decode DeletedDefinitionDecoder) {
+	codecMu.Lock()
+	defer codecMu.Unlock()
+	codecs[name] = decode
+}
+
+const (
+	deletedStorageKey = "field.storage.deleted"
+	deletedFieldKey   = "field.field.deleted"
+)
+
+func (r *DeletedFieldsRepository) load(ctx context.Context, key string) (*phparray.Array, error) {
+	v, err := r.Store.Get(ctx, key)
 	if err != nil {
 		return nil, err
 	}
@@ -136,9 +171,38 @@ func (r *DeletedFieldsRepository) load(ctx context.Context) (*phparray.Array, er
 	return phparray.New(), nil
 }
 
+func (r *DeletedFieldsRepository) encode(d any) *phparray.Array {
+	if rec, ok := d.(DeletedDefinitionRecorder); ok {
+		if name, record := rec.DeletedRecord(); name != "" {
+			return phparray.Of("codec", name, "record", scalarCopy(record))
+		}
+	}
+	if sd, ok := d.(field.FieldStorageDefinitionInterface); ok {
+		return EncodeFieldStorageDefinition(sd)
+	}
+	return phparray.New()
+}
+
+func (r *DeletedFieldsRepository) decode(a *phparray.Array) (any, error) {
+	if name := phparray.ScalarString(a.Value("codec")); name != "" {
+		codecMu.RLock()
+		decode := codecs[name]
+		codecMu.RUnlock()
+		if decode == nil {
+			return nil, storageError("no decoder for deleted field definitions of kind %s", name)
+		}
+		record, _ := a.Value("record").(*phparray.Array)
+		if record == nil {
+			record = phparray.New()
+		}
+		return decode(r, record.Copy())
+	}
+	return DecodeFieldStorageDefinition(r.FieldTypeManager, a)
+}
+
 // FieldStorageDefinitions is getFieldStorageDefinitions(): unique storage id => definition.
 func (r *DeletedFieldsRepository) FieldStorageDefinitions(ctx context.Context) (*phparray.Array, error) {
-	stored, err := r.load(ctx)
+	stored, err := r.load(ctx, deletedStorageKey)
 	if err != nil {
 		return nil, err
 	}
@@ -153,19 +217,84 @@ func (r *DeletedFieldsRepository) FieldStorageDefinitions(ctx context.Context) (
 		if a == nil {
 			continue
 		}
-		d, err := DecodeFieldStorageDefinition(r.FieldTypeManager, a)
+		d, err := r.decode(a)
 		if err != nil {
 			return nil, err
+		}
+		if sd, ok := d.(field.FieldStorageDefinitionInterface); ok {
+			if r.objects == nil {
+				r.objects = map[string]field.FieldStorageDefinitionInterface{}
+			}
+			r.objects[id] = sd
+			out.Set(id, sd)
+		}
+	}
+	return out, nil
+}
+
+// FieldDefinitions is getFieldDefinitions($field_storage_unique_id): unique id => deleted
+// field definition, only those of the given field storage when it is not "".
+func (r *DeletedFieldsRepository) FieldDefinitions(ctx context.Context, fieldStorageUniqueID string) (*phparray.Array, error) {
+	stored, err := r.load(ctx, deletedFieldKey)
+	if err != nil {
+		return nil, err
+	}
+	out := phparray.New()
+	for k, v := range stored.All() {
+		id := phparray.ScalarString(k)
+		d, ok := r.fieldsObjects[id]
+		if !ok {
+			a, _ := v.(*phparray.Array)
+			if a == nil {
+				continue
+			}
+			decoded, err := r.decode(a)
+			if err != nil {
+				return nil, err
+			}
+			if d, ok = decoded.(field.FieldDefinitionInterface); !ok {
+				if p, isProvider := decoded.(entity.FieldDefinitionProvider); isProvider {
+					d, ok = p.FieldDefinition(), true
+				}
+			}
+			if !ok {
+				continue
+			}
+			if r.fieldsObjects == nil {
+				r.fieldsObjects = map[string]field.FieldDefinitionInterface{}
+			}
+			r.fieldsObjects[id] = d
+		}
+		if fieldStorageUniqueID != "" {
+			sd := d.FieldStorageDefinition()
+			if sd == nil || sd.UniqueStorageIdentifier() != fieldStorageUniqueID {
+				continue
+			}
 		}
 		out.Set(id, d)
 	}
 	return out, nil
 }
 
-// AddFieldDefinition is addFieldDefinition() for a storage definition: it is kept deleted.
+// AddFieldDefinition is addFieldDefinition(): the definition must already be marked deleted.
+func (r *DeletedFieldsRepository) AddFieldDefinition(ctx context.Context, d field.FieldDefinitionInterface) error {
+	stored, err := r.load(ctx, deletedFieldKey)
+	if err != nil {
+		return err
+	}
+	if r.fieldsObjects == nil {
+		r.fieldsObjects = map[string]field.FieldDefinitionInterface{}
+	}
+	r.fieldsObjects[d.UniqueIdentifier()] = d
+	stored.Set(d.UniqueIdentifier(), r.encode(d))
+	return r.Store.Set(ctx, deletedFieldKey, stored)
+}
+
+// AddFieldStorageDefinition is addFieldStorageDefinition(): a definition not marked deleted
+// is kept as a deleted copy.
 func (r *DeletedFieldsRepository) AddFieldStorageDefinition(ctx context.Context, d field.FieldStorageDefinitionInterface) error {
 	d = AsDeleted(d)
-	stored, err := r.load(ctx)
+	stored, err := r.load(ctx, deletedStorageKey)
 	if err != nil {
 		return err
 	}
@@ -173,19 +302,50 @@ func (r *DeletedFieldsRepository) AddFieldStorageDefinition(ctx context.Context,
 		r.objects = map[string]field.FieldStorageDefinitionInterface{}
 	}
 	r.objects[d.UniqueStorageIdentifier()] = d
-	stored.Set(d.UniqueStorageIdentifier(), EncodeFieldStorageDefinition(d))
+	stored.Set(d.UniqueStorageIdentifier(), r.encode(d))
 	return r.Store.Set(ctx, deletedStorageKey, stored)
 }
 
-// RemoveFieldStorageDefinition is removeFieldStorageDefinition().
+// RemoveFieldDefinition is removeFieldDefinition().
+func (r *DeletedFieldsRepository) RemoveFieldDefinition(ctx context.Context, d field.FieldDefinitionInterface) error {
+	stored, err := r.load(ctx, deletedFieldKey)
+	if err != nil {
+		return err
+	}
+	delete(r.fieldsObjects, d.UniqueIdentifier())
+	stored.Delete(d.UniqueIdentifier())
+	return r.Store.Set(ctx, deletedFieldKey, stored)
+}
+
+// RemoveFieldStorageDefinition is removeFieldStorageDefinition(): the deleted fields of the
+// storage go too.
 func (r *DeletedFieldsRepository) RemoveFieldStorageDefinition(ctx context.Context, d field.FieldStorageDefinitionInterface) error {
-	stored, err := r.load(ctx)
+	stored, err := r.load(ctx, deletedStorageKey)
 	if err != nil {
 		return err
 	}
 	delete(r.objects, d.UniqueStorageIdentifier())
 	stored.Delete(d.UniqueStorageIdentifier())
-	return r.Store.Set(ctx, deletedStorageKey, stored)
+	if err := r.Store.Set(ctx, deletedStorageKey, stored); err != nil {
+		return err
+	}
+	fields, err := r.FieldDefinitions(ctx, d.UniqueStorageIdentifier())
+	if err != nil {
+		return err
+	}
+	if fields.Len() == 0 {
+		return nil
+	}
+	all, err := r.load(ctx, deletedFieldKey)
+	if err != nil {
+		return err
+	}
+	for _, k := range fields.Keys() {
+		id := phparray.ScalarString(k)
+		delete(r.fieldsObjects, id)
+		all.Delete(id)
+	}
+	return r.Store.Set(ctx, deletedFieldKey, all)
 }
 
 // LastInstalledSchemaRepository is entity.last_installed_schema.repository

@@ -20,7 +20,7 @@ func init() {
 		Handler: configEntityStorageHandler})
 	coreentity.RegisterClass(coreentity.Class{Name: ClassConfigEntityBase, Parent: coreentity.ClassEntityBase, Abstract: true,
 		Interfaces: []string{coreentity.ClassConfigEntityInterface, coreentity.ClassThirdPartySettingsInterface},
-		Static:     &coreentity.StaticMethods{PreDelete: configEntityPreDelete, PostDelete: configEntityPostDelete}})
+		Static:     &coreentity.StaticMethods{PreDeleteCtx: ConfigEntityPreDelete, PostDeleteCtx: ConfigEntityPostDelete}})
 }
 
 // ConfigEntityTypeInterface is Drupal\Core\Config\Entity\ConfigEntityTypeInterface.

@@ -51,6 +51,24 @@ type DefinitionUpdateManager struct {
 	Deleted      *DeletedFieldsRepository
 	ClearCaches  func(ctx context.Context) error
 	ResetStorage func(entityTypeID string)
+	// Dispatch, when set, dispatches the field storage definition events
+	// (FieldStorageDefinitionEvents: EventFieldStorageDefinitionCreate …) to subscribers;
+	// an error is an exception a subscriber throws.
+	Dispatch func(ctx context.Context, eventName string, d field.FieldStorageDefinitionInterface) error
+}
+
+// Field storage definition event names (FieldStorageDefinitionEvents).
+const (
+	EventFieldStorageDefinitionCreate = "field_storage.definition.create"
+	EventFieldStorageDefinitionUpdate = "field_storage.definition.update"
+	EventFieldStorageDefinitionDelete = "field_storage.definition.delete"
+)
+
+func (m *DefinitionUpdateManager) dispatch(ctx context.Context, eventName string, d field.FieldStorageDefinitionInterface) error {
+	if m.Dispatch == nil {
+		return nil
+	}
+	return m.Dispatch(ctx, eventName, d)
 }
 
 // Change kinds of the change list (EntityDefinitionUpdateManagerInterface constants).
@@ -164,20 +182,7 @@ func (m *DefinitionUpdateManager) InstallFieldStorageDefinition(ctx context.Cont
 	if err := m.clear(ctx); err != nil {
 		return err
 	}
-	et, err := m.EntityTypes.Definition(entityTypeID, true)
-	if err != nil {
-		return err
-	}
-	st, err := m.storage(et)
-	if err != nil {
-		return err
-	}
-	if l, ok := st.(FieldStorageDefinitionListener); ok {
-		if err := l.OnFieldStorageDefinitionCreate(ctx, d); err != nil {
-			return err
-		}
-	}
-	return m.Installed.SetLastInstalledFieldStorageDefinition(ctx, d)
+	return m.OnFieldStorageDefinitionCreate(ctx, d)
 }
 
 // UpdateFieldStorageDefinition is updateFieldStorageDefinition().
@@ -193,20 +198,7 @@ func (m *DefinitionUpdateManager) UpdateFieldStorageDefinition(ctx context.Conte
 	if err := m.clear(ctx); err != nil {
 		return err
 	}
-	et, err := m.EntityTypes.Definition(d.TargetEntityTypeID(), true)
-	if err != nil {
-		return err
-	}
-	st, err := m.storage(et)
-	if err != nil {
-		return err
-	}
-	if l, ok := st.(FieldStorageDefinitionListener); ok {
-		if err := l.OnFieldStorageDefinitionUpdate(ctx, d, original); err != nil {
-			return err
-		}
-	}
-	return m.Installed.SetLastInstalledFieldStorageDefinition(ctx, d)
+	return m.OnFieldStorageDefinitionUpdate(ctx, d, original)
 }
 
 // UninstallFieldStorageDefinition is uninstallFieldStorageDefinition(): a field with data
@@ -215,20 +207,104 @@ func (m *DefinitionUpdateManager) UninstallFieldStorageDefinition(ctx context.Co
 	if err := m.clear(ctx); err != nil {
 		return err
 	}
+	return m.OnFieldStorageDefinitionDelete(ctx, d)
+}
+
+func (m *DefinitionUpdateManager) fieldStorage(d field.FieldStorageDefinitionInterface) (any, error) {
 	et, err := m.EntityTypes.Definition(d.TargetEntityTypeID(), true)
+	if err != nil {
+		return nil, err
+	}
+	return m.storage(et)
+}
+
+// OnFieldStorageDefinitionCreate is FieldStorageDefinitionListener::
+// onFieldStorageDefinitionCreate() (field_storage_definition.listener): the storage creates
+// the field's tables or columns, the definition is recorded as installed and the field
+// definitions are cleared.
+func (m *DefinitionUpdateManager) OnFieldStorageDefinitionCreate(ctx context.Context, d field.FieldStorageDefinitionInterface) error {
+	st, err := m.fieldStorage(d)
 	if err != nil {
 		return err
 	}
-	st, err := m.storage(et)
+	if l, ok := st.(FieldStorageDefinitionListener); ok {
+		if err := l.OnFieldStorageDefinitionCreate(ctx, d); err != nil {
+			return err
+		}
+	}
+	if err := m.dispatch(ctx, EventFieldStorageDefinitionCreate, d); err != nil {
+		return err
+	}
+	if err := m.Installed.SetLastInstalledFieldStorageDefinition(ctx, d); err != nil {
+		return err
+	}
+	return m.clear(ctx)
+}
+
+// OnFieldStorageDefinitionUpdate is FieldStorageDefinitionListener::
+// onFieldStorageDefinitionUpdate(). A storage can refuse the change with an error.
+func (m *DefinitionUpdateManager) OnFieldStorageDefinitionUpdate(ctx context.Context, d, original field.FieldStorageDefinitionInterface) error {
+	st, err := m.fieldStorage(d)
 	if err != nil {
 		return err
+	}
+	if l, ok := st.(FieldStorageDefinitionListener); ok {
+		if err := l.OnFieldStorageDefinitionUpdate(ctx, d, original); err != nil {
+			return err
+		}
+	}
+	if err := m.dispatch(ctx, EventFieldStorageDefinitionUpdate, d); err != nil {
+		return err
+	}
+	if err := m.Installed.SetLastInstalledFieldStorageDefinition(ctx, d); err != nil {
+		return err
+	}
+	return m.clear(ctx)
+}
+
+// fieldDataCounter is FieldableEntityStorageInterface::countFieldData().
+type fieldDataCounter interface {
+	CountFieldData(ctx context.Context, d field.FieldStorageDefinitionInterface, asBool bool) (int64, error)
+}
+
+// OnFieldStorageDefinitionDelete is FieldStorageDefinitionListener::
+// onFieldStorageDefinitionDelete(): a base field with data is kept in the deleted fields
+// repository (as its field and its storage definition) until it is purged; configurable
+// fields are put there by FieldStorageConfig::preDelete().
+func (m *DefinitionUpdateManager) OnFieldStorageDefinitionDelete(ctx context.Context, d field.FieldStorageDefinitionInterface) error {
+	st, err := m.fieldStorage(d)
+	if err != nil {
+		return err
+	}
+	if b, ok := d.(*field.BaseFieldDefinition); ok && m.Deleted != nil {
+		if c, ok := st.(fieldDataCounter); ok {
+			n, err := c.CountFieldData(ctx, d, true)
+			if err != nil {
+				return err
+			}
+			if n > 0 {
+				deleted := b.Clone().SetDeleted(true)
+				if err := m.Deleted.AddFieldDefinition(ctx, deleted); err != nil {
+					return err
+				}
+				if err := m.Deleted.AddFieldStorageDefinition(ctx, deleted); err != nil {
+					return err
+				}
+			}
+		}
 	}
 	if l, ok := st.(FieldStorageDefinitionListener); ok {
 		if err := l.OnFieldStorageDefinitionDelete(ctx, d); err != nil {
 			return err
 		}
 	}
-	return m.Installed.DeleteLastInstalledFieldStorageDefinition(ctx, d)
+	if err := m.dispatch(ctx, EventFieldStorageDefinitionDelete, d); err != nil {
+		return err
+	}
+	if err := m.Installed.DeleteLastInstalledFieldStorageDefinition(ctx, d); err != nil {
+		return err
+	}
+	return m.clear(ctx)
 }
 
 // EntityType is getEntityType(): the installed definition.

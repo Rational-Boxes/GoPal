@@ -115,7 +115,27 @@ func init() {
 		"deriver", ClassFieldItemDeriver,
 	))
 	typeddata.RegisterClass(typeddata.Class{Name: ClassFieldItemDataDefinition, Parent: typeddata.ClassDataDefinition,
-		Interfaces: []string{fieldItemDataDefinitionInterface}})
+		Interfaces:         []string{fieldItemDataDefinitionInterface},
+		CreateFromDataType: createFieldItemDataDefinitionFromDataType})
 	typeddata.RegisterClass(typeddata.Class{Name: ClassBaseFieldDefinition, Parent: typeddata.ClassListDataDefinition,
 		Interfaces: []string{InterfaceFieldDefinition}})
+}
+
+// ServiceFieldTypeManager is the field type plugin manager's service ID.
+const ServiceFieldTypeManager = "plugin.manager.field.field_type"
+
+// createFieldItemDataDefinitionFromDataType is FieldItemDataDefinition::createFromDataType():
+// the item definition of a new base field of the type. adapt: the field type manager
+// \Drupal::service() gives PHP comes from the typed data manager's container.
+func createFieldItemDataDefinitionFromDataType(dataType string, m typeddata.TypedDataManagerInterface) (typeddata.DataDefinitionInterface, error) {
+	// The data type of a field item is in the form of "field_item:$field_type".
+	prefix, fieldType, _ := strings.Cut(dataType, ":")
+	if prefix != fieldItemDataTypePrefix {
+		return nil, typeddata.Errorf(typeddata.ErrInvalidArgument, `Data type must be in the form of "field_item:FIELD_TYPE".`)
+	}
+	var fieldTypes FieldTypePluginManagerInterface
+	if s, ok := m.(interface{ Service(id string) any }); ok {
+		fieldTypes, _ = s.Service(ServiceFieldTypeManager).(FieldTypePluginManagerInterface)
+	}
+	return CreateBaseFieldDefinition(fieldTypes, fieldType).ItemDefinition(), nil
 }

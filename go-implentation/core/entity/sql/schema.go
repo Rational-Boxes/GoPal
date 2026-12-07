@@ -192,9 +192,9 @@ func (b *SchemaBuilder) initializeRevisionDataTable() *phparray.Array {
 	return schema
 }
 
-// EntitySchema is getEntitySchema(): table => Schema API array of the shared tables, in
-// the order base, revision, data, revision data.
-func (b *SchemaBuilder) EntitySchema() (*phparray.Array, error) {
+// entitySchema is SqlContentEntityStorageSchema::getEntitySchema() (EntitySchema adds the
+// entity type's storage schema hook).
+func (b *SchemaBuilder) entitySchema() (*phparray.Array, error) {
 	m := b.Mapping
 	et := b.EntityType
 	schema := phparray.New()
@@ -283,8 +283,8 @@ func arrayOf(a *phparray.Array, key string) *phparray.Array {
 	return v
 }
 
-// SharedTableFieldSchema is getSharedTableFieldSchema().
-func (b *SchemaBuilder) SharedTableFieldSchema(d field.FieldStorageDefinitionInterface, table string, columnMapping *phparray.Array) (*phparray.Array, error) {
+// sharedTableFieldSchema is SqlContentEntityStorageSchema::getSharedTableFieldSchema().
+func (b *SchemaBuilder) sharedTableFieldSchema(d field.FieldStorageDefinitionInterface, table string, columnMapping *phparray.Array) (*phparray.Array, error) {
 	m := b.mappingFor(d)
 	fieldSchema, err := d.Schema()
 	if err != nil {
@@ -408,9 +408,8 @@ func (b *SchemaBuilder) fieldSchemaData(fieldName string, data, columnMapping *p
 	return out
 }
 
-// DedicatedTableSchema is getDedicatedTableSchema(): the data table and, for revisionable
-// entity types, the revision table of a field.
-func (b *SchemaBuilder) DedicatedTableSchema(d field.FieldStorageDefinitionInterface) (*phparray.Array, error) {
+// dedicatedTableSchema is SqlContentEntityStorageSchema::getDedicatedTableSchema().
+func (b *SchemaBuilder) dedicatedTableSchema(d field.FieldStorageDefinitionInterface) (*phparray.Array, error) {
 	et := b.EntityType
 	target := d.TargetEntityTypeID()
 	idSchema := phparray.Of("type", "varchar_ascii", "length", int64(128), "not null", true, "description", "The entity id this data is attached to")
@@ -483,6 +482,11 @@ func (b *SchemaBuilder) DedicatedTableSchema(d field.FieldStorageDefinitionInter
 				} else {
 					list.Append(colName(c))
 				}
+			}
+			if list.Len() == 0 {
+				// $data_schema[$key][$real_name][] = ... only creates the entry for a
+				// column: an index with no columns is left out.
+				continue
 			}
 			target, _ := dataSchema.Value(key).(*phparray.Array)
 			if target == nil {

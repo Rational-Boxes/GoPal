@@ -274,7 +274,10 @@ func NewEntity(class string, values *phparray.Array, entityTypeID string, s *Ser
 	if ctor == nil {
 		return nil, Errorf(ErrLogic, "Class %s has no Go constructor", c.Name)
 	}
-	e := ctor(values, entityTypeID, s)
+	e, err := ctor(values, entityTypeID, s)
+	if err != nil {
+		return nil, err
+	}
 	e.EntityBase().class = c.Name
 	return e, nil
 }
@@ -469,7 +472,7 @@ func (s *StorageBase) Delete(ctx context.Context, entities []EntityInterface) er
 	for _, class := range order {
 		items := by[class]
 		st := Static(class)
-		if err := st.PreDelete(s.this, items); err != nil {
+		if err := st.CallPreDelete(ctx, s.this, items); err != nil {
 			return err
 		}
 		for _, e := range items {
@@ -485,7 +488,7 @@ func (s *StorageBase) Delete(ctx context.Context, entities []EntityInterface) er
 			ids[i] = e.ID()
 		}
 		s.this.ResetCache(ids)
-		if err := st.PostDelete(s.this, items); err != nil {
+		if err := st.CallPostDelete(ctx, s.this, items); err != nil {
 			return err
 		}
 		for _, e := range items {

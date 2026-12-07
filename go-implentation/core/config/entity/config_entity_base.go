@@ -535,8 +535,9 @@ func (c *ConfigEntityBase) InvalidateTagsOnSave(ctx context.Context, _ bool) err
 	return coreentity.InvalidateTags(ctx, c.Services(), c.cthis.ListCacheTagsToInvalidate())
 }
 
-// configEntityPostDelete is ConfigEntityBase::postDelete() with its invalidateTagsOnDelete().
-func configEntityPostDelete(storage coreentity.StorageInterface, entities []coreentity.EntityInterface) error {
+// ConfigEntityPostDelete is ConfigEntityBase::postDelete() with its
+// invalidateTagsOnDelete(), for subclasses' parent:: calls.
+func ConfigEntityPostDelete(ctx context.Context, storage coreentity.StorageInterface, entities []coreentity.EntityInterface) error {
 	tags := storage.EntityType().ListCacheTags()
 	var s *coreentity.Services
 	if ss, ok := storage.(interface{ Services() *coreentity.Services }); ok {
@@ -548,13 +549,13 @@ func configEntityPostDelete(storage coreentity.StorageInterface, entities []core
 		}
 		tags = cache.MergeTags(tags, e.ListCacheTagsToInvalidate())
 	}
-	return coreentity.InvalidateTags(context.Background(), s, tags)
+	return coreentity.InvalidateTags(ctx, s, tags)
 }
 
-// configEntityPreDelete is ConfigEntityBase::preDelete(): dependent config entities are
-// updated or deleted.
-func configEntityPreDelete(storage coreentity.StorageInterface, entities []coreentity.EntityInterface) error {
-	ctx := context.Background()
+// ConfigEntityPreDelete is ConfigEntityBase::preDelete(): dependent config entities are
+// updated or deleted, with the delete() call's context (what it saves and deletes joins
+// the caller's transaction). Subclasses call it as parent::preDelete().
+func ConfigEntityPreDelete(ctx context.Context, storage coreentity.StorageInterface, entities []coreentity.EntityInterface) error {
 	for _, e := range entities {
 		ce, ok := e.(ConfigEntityInterface)
 		if !ok {

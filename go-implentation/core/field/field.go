@@ -147,6 +147,22 @@ type Class struct {
 	// PreconfiguredOptions is PreconfiguredFieldUiOptionsInterface::getPreconfiguredOptions();
 	// nil for classes that do not implement the interface.
 	PreconfiguredOptions func() *phparray.Array
+	// StorageSettingsToConfigData and StorageSettingsFromConfigData are
+	// FieldItemInterface::storageSettingsToConfigData() and storageSettingsFromConfigData();
+	// FieldSettingsToConfigData and FieldSettingsFromConfigData are the field settings'
+	// forms. FieldItemBase returns the settings unchanged.
+	StorageSettingsToConfigData   func(settings *phparray.Array) *phparray.Array
+	StorageSettingsFromConfigData func(settings *phparray.Array) *phparray.Array
+	FieldSettingsToConfigData     func(settings *phparray.Array) *phparray.Array
+	FieldSettingsFromConfigData   func(settings *phparray.Array) *phparray.Array
+	// CalculateDependencies is FieldItemInterface::calculateDependencies($field_definition);
+	// CalculateStorageDependencies is calculateStorageDependencies($field_storage_definition).
+	// Both return dependency type => names; FieldItemBase returns none.
+	CalculateDependencies        func(definition FieldDefinitionInterface) *phparray.Array
+	CalculateStorageDependencies func(storage FieldStorageDefinitionInterface) *phparray.Array
+	// OnDependencyRemoval is FieldItemInterface::onDependencyRemoval($field_definition,
+	// $dependencies): whether the definition changed. FieldItemBase changes nothing.
+	OnDependencyRemoval func(definition FieldDefinitionInterface, dependencies *phparray.Array) bool
 }
 
 var (
@@ -209,20 +225,48 @@ func LookupClass(name string) *Class {
 		if out.PreconfiguredOptions == nil {
 			out.PreconfiguredOptions = p.PreconfiguredOptions
 		}
+		if out.StorageSettingsToConfigData == nil {
+			out.StorageSettingsToConfigData = p.StorageSettingsToConfigData
+		}
+		if out.StorageSettingsFromConfigData == nil {
+			out.StorageSettingsFromConfigData = p.StorageSettingsFromConfigData
+		}
+		if out.FieldSettingsToConfigData == nil {
+			out.FieldSettingsToConfigData = p.FieldSettingsToConfigData
+		}
+		if out.FieldSettingsFromConfigData == nil {
+			out.FieldSettingsFromConfigData = p.FieldSettingsFromConfigData
+		}
+		if out.CalculateDependencies == nil {
+			out.CalculateDependencies = p.CalculateDependencies
+		}
+		if out.CalculateStorageDependencies == nil {
+			out.CalculateStorageDependencies = p.CalculateStorageDependencies
+		}
+		if out.OnDependencyRemoval == nil {
+			out.OnDependencyRemoval = p.OnDependencyRemoval
+		}
 	}
 	return &out
 }
 
 func init() {
 	RegisterClass(Class{Name: ClassFieldItemBase,
-		MainPropertyName:       func() string { return "value" },
-		PropertyDefinitions:    func(FieldStorageDefinitionInterface) *phparray.Array { return phparray.New() },
-		Schema:                 func(FieldStorageDefinitionInterface) *phparray.Array { return phparray.New() },
-		DefaultStorageSettings: func() *phparray.Array { return phparray.New() },
-		DefaultFieldSettings:   func() *phparray.Array { return phparray.New() },
-		StorageSettingsSummary: func(FieldStorageDefinitionInterface) []any { return []any{} },
-		FieldSettingsSummary:   func(FieldDefinitionInterface) []any { return []any{} },
-		GenerateSampleValue:    func(FieldDefinitionInterface) (*phparray.Array, error) { return nil, nil },
+		MainPropertyName:              func() string { return "value" },
+		PropertyDefinitions:           func(FieldStorageDefinitionInterface) *phparray.Array { return phparray.New() },
+		Schema:                        func(FieldStorageDefinitionInterface) *phparray.Array { return phparray.New() },
+		DefaultStorageSettings:        func() *phparray.Array { return phparray.New() },
+		DefaultFieldSettings:          func() *phparray.Array { return phparray.New() },
+		StorageSettingsSummary:        func(FieldStorageDefinitionInterface) []any { return []any{} },
+		FieldSettingsSummary:          func(FieldDefinitionInterface) []any { return []any{} },
+		GenerateSampleValue:           func(FieldDefinitionInterface) (*phparray.Array, error) { return nil, nil },
+		StorageSettingsToConfigData:   func(s *phparray.Array) *phparray.Array { return s },
+		StorageSettingsFromConfigData: func(s *phparray.Array) *phparray.Array { return s },
+		FieldSettingsToConfigData:     func(s *phparray.Array) *phparray.Array { return s },
+		FieldSettingsFromConfigData:   func(s *phparray.Array) *phparray.Array { return s },
+		CalculateDependencies:         func(FieldDefinitionInterface) *phparray.Array { return phparray.New() },
+		CalculateStorageDependencies:  func(FieldStorageDefinitionInterface) *phparray.Array { return phparray.New() },
+		OnDependencyRemoval:           func(FieldDefinitionInterface, *phparray.Array) bool { return false },
 	})
 	// BooleanItem itself is registered by core/field/fieldtype; this stand-in keeps the
 	// inherited static methods available to code that does not import it.
@@ -369,3 +413,15 @@ type BaseFieldDefinitionInterface interface {
 }
 
 var _ BaseFieldDefinitionInterface = (*BaseFieldDefinition)(nil)
+
+// CallDefaultValueCallback calls the registered default value callback name (PHP's
+// call_user_func($callback, $entity, $definition)), for field definitions outside this
+// package (FieldConfigBase).
+func CallDefaultValueCallback(name any, entity FieldableEntity, def FieldDefinitionInterface) (any, error) {
+	return callCallback(name, entity, def)
+}
+
+// ProcessDefaultValue is $list_class::processDefaultValue($value, $entity, $definition).
+func ProcessDefaultValue(listClass string, value *phparray.Array, entity FieldableEntity, def FieldDefinitionInterface) (*phparray.Array, error) {
+	return processDefaultValue(listClass, value, entity, def)
+}

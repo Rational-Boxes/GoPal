@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"context"
 	"strings"
 	"sync"
 
@@ -20,6 +21,9 @@ type Class struct {
 	Abstract bool
 	// New creates an entity of an entity class: `new $class($values, $entity_type_id)`.
 	New func(values *phparray.Array, entityTypeID string, s *Services) EntityInterface
+	// NewErr is New for a constructor that throws (FieldStorageConfig::__construct()
+	// rejects values without a field name …); it wins over New when both are set.
+	NewErr func(values *phparray.Array, entityTypeID string, s *Services) (EntityInterface, error)
 	// NewContent creates a content entity: `new $class($values, $entity_type_id, $bundle,
 	// $translations)`. Content entity classes set it; New is used when it is nil.
 	NewContent func(values *phparray.Array, entityTypeID, bundle string, translations []string, s *Services) EntityInterface
@@ -40,6 +44,27 @@ type StaticMethods struct {
 	PreDelete  func(storage StorageInterface, entities []EntityInterface) error
 	PostDelete func(storage StorageInterface, entities []EntityInterface) error
 	PostLoad   func(storage StorageInterface, entities []EntityInterface) error
+	// PreDeleteCtx and PostDeleteCtx are preDelete() and postDelete() given the context of
+	// the delete() call, so that what they save or delete joins its transaction. A class
+	// sets one form of each method; the context form wins when both are set.
+	PreDeleteCtx  func(ctx context.Context, storage StorageInterface, entities []EntityInterface) error
+	PostDeleteCtx func(ctx context.Context, storage StorageInterface, entities []EntityInterface) error
+}
+
+// CallPreDelete calls preDelete() with the delete() call's context.
+func (m StaticMethods) CallPreDelete(ctx context.Context, storage StorageInterface, entities []EntityInterface) error {
+	if m.PreDeleteCtx != nil {
+		return m.PreDeleteCtx(ctx, storage, entities)
+	}
+	return m.PreDelete(storage, entities)
+}
+
+// CallPostDelete calls postDelete() with the delete() call's context.
+func (m StaticMethods) CallPostDelete(ctx context.Context, storage StorageInterface, entities []EntityInterface) error {
+	if m.PostDeleteCtx != nil {
+		return m.PostDeleteCtx(ctx, storage, entities)
+	}
+	return m.PostDelete(storage, entities)
 }
 
 var (
@@ -122,11 +147,11 @@ func staticMethods(class string) StaticMethods {
 			if m.PreCreate == nil {
 				m.PreCreate = s.PreCreate
 			}
-			if m.PreDelete == nil {
-				m.PreDelete = s.PreDelete
+			if m.PreDelete == nil && m.PreDeleteCtx == nil {
+				m.PreDelete, m.PreDeleteCtx = s.PreDelete, s.PreDeleteCtx
 			}
-			if m.PostDelete == nil {
-				m.PostDelete = s.PostDelete
+			if m.PostDelete == nil && m.PostDeleteCtx == nil {
+				m.PostDelete, m.PostDeleteCtx = s.PostDelete, s.PostDeleteCtx
 			}
 			if m.PostLoad == nil {
 				m.PostLoad = s.PostLoad
@@ -145,10 +170,18 @@ func Static(class string) StaticMethods {
 		m.PreCreate = func(StorageInterface, *phparray.Array) error { return nil }
 	}
 	if m.PreDelete == nil {
-		m.PreDelete = func(StorageInterface, []EntityInterface) error { return nil }
+		if pre := m.PreDeleteCtx; pre != nil {
+			m.PreDelete = func(s StorageInterface, e []EntityInterface) error { return pre(context.Background(), s, e) }
+		} else {
+			m.PreDelete = func(StorageInterface, []EntityInterface) error { return nil }
+		}
 	}
 	if m.PostDelete == nil {
-		m.PostDelete = BasePostDelete
+		if post := m.PostDeleteCtx; post != nil {
+			m.PostDelete = func(s StorageInterface, e []EntityInterface) error { return post(context.Background(), s, e) }
+		} else {
+			m.PostDelete = BasePostDelete
+		}
 	}
 	if m.PostLoad == nil {
 		m.PostLoad = func(StorageInterface, []EntityInterface) error { return nil }
@@ -157,14 +190,18 @@ func Static(class string) StaticMethods {
 }
 
 // constructor resolves the Go constructor of a class, inheriting from parents.
-func constructor(class string) func(*phparray.Array, string, *Services) EntityInterface {
+func constructor(class string) func(*phparray.Array, string, *Services) (EntityInterface, error) {
 	for n := normalizeClass(class); n != ""; {
 		c := LookupClass(n)
 		if c == nil {
 			return nil
 		}
+		if c.NewErr != nil {
+			return c.NewErr
+		}
 		if c.New != nil {
-			return c.New
+			ctor := c.New
+			return func(v *phparray.Array, id string, s *Services) (EntityInterface, error) { return ctor(v, id, s), nil }
 		}
 		n = c.Parent
 	}

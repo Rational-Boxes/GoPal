@@ -18,6 +18,11 @@ const (
 	ClassEntityTestRev    = `Drupal\entity_test\Entity\EntityTestRev`
 	ClassEntityTestMul    = `Drupal\entity_test\Entity\EntityTestMul`
 	ClassEntityTestMulRev = `Drupal\entity_test\Entity\EntityTestMulRev`
+	// ClassEntityTestStringID is EntityTestStringId: an entity_test with a string ID.
+	ClassEntityTestStringID = `Drupal\entity_test\Entity\EntityTestStringId`
+	// ClassEntityTestUniqueConstraint is EntityTestUniqueConstraint: an entity_test with
+	// multiple-value fields that have the UniqueField constraint.
+	ClassEntityTestUniqueConstraint = `Drupal\entity_test\Entity\EntityTestUniqueConstraint`
 	// ClassUser is the stand-in for Drupal\user\Entity\User: entity_test's user_id field
 	// references the user entity type.
 	ClassUser = `Drupal\user\Entity\User`
@@ -109,6 +114,41 @@ func mulRevBaseFields(et entity.EntityTypeInterface) (*phparray.Array, error) {
 	return fields, nil
 }
 
+// stringIDBaseFields is EntityTestStringId::baseFieldDefinitions().
+func stringIDBaseFields(et entity.EntityTypeInterface) (*phparray.Array, error) {
+	fields, err := baseFields(et)
+	if err != nil {
+		return nil, err
+	}
+	fields.Set("id", field.CreateBaseFieldDefinition(entity.FieldTypeManagerOf(et), "string").
+		SetLabel(t("ID")).
+		SetDescription(t("The ID of the test entity.")).
+		SetReadOnly(true).
+		// In order to work around the InnoDB 191 character limit on utf8mb4 primary
+		// keys, we set the character set for the field to ASCII.
+		SetSetting("is_ascii", true))
+	return fields, nil
+}
+
+// uniqueConstraintBaseFields is EntityTestUniqueConstraint::baseFieldDefinitions().
+func uniqueConstraintBaseFields(et entity.EntityTypeInterface) (*phparray.Array, error) {
+	fields, err := baseFields(et)
+	if err != nil {
+		return nil, err
+	}
+	m := entity.FieldTypeManagerOf(et)
+	fields.Set("field_test_text", field.CreateBaseFieldDefinition(m, "string").
+		SetLabel(t("unique_field_test")).
+		SetCardinality(3).
+		AddConstraint("UniqueField", nil))
+	fields.Set("field_test_reference", field.CreateBaseFieldDefinition(m, "entity_reference").
+		SetLabel(t("unique_reference_test")).
+		SetCardinality(2).
+		AddConstraint("UniqueField", nil).
+		SetSetting("target_type", "user"))
+	return fields, nil
+}
+
 func userBaseFields(et entity.EntityTypeInterface) (*phparray.Array, error) {
 	fields, err := entity.ContentEntityBaseFieldDefinitions(et)
 	if err != nil {
@@ -140,6 +180,10 @@ func init() {
 	entity.RegisterClass(entity.Class{Name: ClassEntityTestMul, Parent: ClassEntityTest})
 	entity.RegisterClass(entity.Class{Name: ClassEntityTestMulRev, Parent: ClassEntityTestRev})
 	entity.RegisterClass(entity.Class{Name: ClassUser, Parent: entity.ClassContentEntityBase, NewContent: newEntityTest})
+	entity.RegisterClass(entity.Class{Name: ClassEntityTestStringID, Parent: ClassEntityTest})
+	entity.RegisterClass(entity.Class{Name: ClassEntityTestUniqueConstraint, Parent: ClassEntityTest})
+	entity.RegisterFieldableClass(ClassEntityTestUniqueConstraint, entity.FieldableClassStatics{BaseFieldDefinitions: uniqueConstraintBaseFields, BundleFieldDefinitions: noBundleFields})
+	entity.RegisterFieldableClass(ClassEntityTestStringID, entity.FieldableClassStatics{BaseFieldDefinitions: stringIDBaseFields, BundleFieldDefinitions: noBundleFields})
 	entity.RegisterFieldableClass(ClassEntityTest, entity.FieldableClassStatics{BaseFieldDefinitions: baseFields, BundleFieldDefinitions: noBundleFields})
 	entity.RegisterFieldableClass(ClassEntityTestRev, entity.FieldableClassStatics{BaseFieldDefinitions: revBaseFields, BundleFieldDefinitions: noBundleFields})
 	entity.RegisterFieldableClass(ClassEntityTestMul, entity.FieldableClassStatics{BaseFieldDefinitions: baseFields, BundleFieldDefinitions: noBundleFields})
@@ -182,6 +226,17 @@ func EntityTypeDefinitions() []*entity.ContentEntityType {
 			"entity_keys", testKeys(true), "base_table", "entity_test_mulrev", "data_table", "entity_test_mulrev_property_data",
 			"revision_table", "entity_test_mulrev_revision", "revision_data_table", "entity_test_mulrev_property_revision",
 			"translatable", true, "admin_permission", "administer entity_test content",
+		)),
+		entity.MustContentEntityType(phparray.Of(
+			"id", "entity_test_string_id", "label", "Test entity with string_id", "class", ClassEntityTestStringID, "provider", "entity_test",
+			"entity_keys", phparray.Of("id", "id", "uuid", "uuid", "bundle", "type", "label", "name"),
+			"base_table", "entity_test_string", "admin_permission", "administer entity_test content",
+		)),
+		entity.MustContentEntityType(phparray.Of(
+			"id", "entity_test_unique_constraint", "label", "unique field entity", "class", ClassEntityTestUniqueConstraint, "provider", "entity_test",
+			"entity_keys", phparray.Of("id", "id", "uuid", "uuid"),
+			"base_table", "entity_test_unique_constraint", "data_table", "entity_test_unique_constraint_data",
+			"admin_permission", "administer entity_test content",
 		)),
 		entity.MustContentEntityType(phparray.Of(
 			"id", "user", "label", "User", "class", ClassUser, "provider", "user",

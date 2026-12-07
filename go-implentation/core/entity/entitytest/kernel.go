@@ -11,11 +11,15 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/plugin/discovery"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/uuid"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
+	cfgentity "github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity"
+	cfgquery "github.com/Rational-Boxes/GoPal/go-implentation/core/config/entity/query"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/entity"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/entity/query"
 	entitysql "github.com/Rational-Boxes/GoPal/go-implentation/core/entity/sql"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/field"
+	fieldentity "github.com/Rational-Boxes/GoPal/go-implentation/core/field/entity"
 	_ "github.com/Rational-Boxes/GoPal/go-implentation/core/field/fieldtype"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/hook"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/kv"
@@ -23,6 +27,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/validation"
 	_ "github.com/Rational-Boxes/GoPal/go-implentation/core/validation/constraint"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/pgtest"
 )
 
@@ -51,14 +56,36 @@ func (m *ModuleHandler) enter(ctx context.Context) func() {
 type moduleListener struct {
 	module string
 	fn     hook.Listener
+	impl   *sdk.HookImplementation
+}
+
+// listener is the implementation as an untyped listener bound to ctx.
+func (l moduleListener) listener(ctx context.Context) hook.Listener {
+	if l.impl != nil {
+		return sdk.Listener(ctx, *l.impl)
+	}
+	return l.fn
+}
+
+// Implement registers a typed implementation (a module's sdk.Implement): it is called
+// through its hook's bridge with the context of each invocation.
+func (m *ModuleHandler) Implement(impls ...sdk.HookImplementation) {
+	for _, impl := range impls {
+		impl := impl
+		m.add(impl.Module, impl.Hook, moduleListener{module: impl.Module, impl: &impl})
+	}
 }
 
 // On registers a hook implementation of a module.
 func (m *ModuleHandler) On(module, hookName string, fn hook.Listener) {
+	m.add(module, hookName, moduleListener{module: module, fn: fn})
+}
+
+func (m *ModuleHandler) add(module, hookName string, l moduleListener) {
 	if m.listeners == nil {
 		m.listeners = map[string][]moduleListener{}
 	}
-	m.listeners[hookName] = append(m.listeners[hookName], moduleListener{module, fn})
+	m.listeners[hookName] = append(m.listeners[hookName], l)
 	for _, mod := range m.Modules {
 		if mod == module {
 			return
@@ -82,7 +109,7 @@ func (m *ModuleHandler) InvokeAll(ctx context.Context, hookName string, args ...
 	defer m.enter(ctx)()
 	out := phparray.New()
 	for _, l := range m.listeners[hookName] {
-		r, err := l.fn(args...)
+		r, err := l.listener(ctx)(args...)
 		if err != nil {
 			return nil, err
 		}
@@ -107,7 +134,7 @@ func (m *ModuleHandler) InvokeAll(ctx context.Context, hookName string, args ...
 func (m *ModuleHandler) InvokeAllWith(ctx context.Context, hookName string, callback func(l hook.Listener, module string) error) error {
 	defer m.enter(ctx)()
 	for _, l := range m.listeners[hookName] {
-		if err := callback(l.fn, l.module); err != nil {
+		if err := callback(l.listener(ctx), l.module); err != nil {
 			return err
 		}
 	}
@@ -118,7 +145,7 @@ func (m *ModuleHandler) InvokeAllWith(ctx context.Context, hookName string, call
 func (m *ModuleHandler) Alter(ctx context.Context, kind string, data, context1, context2 any) error {
 	defer m.enter(ctx)()
 	for _, l := range m.listeners[kind+"_alter"] {
-		if _, err := l.fn(data, context1, context2); err != nil {
+		if _, err := l.listener(ctx)(data, context1, context2); err != nil {
 			return err
 		}
 	}
@@ -220,6 +247,13 @@ type Kernel struct {
 	MemoryCache *cache.MemoryCache
 	CacheEntity cache.Backend
 	Repository  *entity.EntityRepository
+	// Config is the active configuration (a memory storage) and ConfigFactory its factory.
+	Config        *config.MemoryStorage
+	ConfigFactory *config.Factory
+	// FieldDefinitionListener is field_definition.listener.
+	FieldDefinitionListener *entity.FieldDefinitionListener
+	// BundleListener is entity_bundle.listener.
+	BundleListener *entity.EntityBundleListener
 	// State is the state service as far as entity_test's hooks use it.
 	State     map[string]any
 	discovery *staticDiscovery
@@ -235,12 +269,20 @@ func NewKernel(t testing.TB, extra ...entity.EntityTypeInterface) *Kernel {
 	t.Helper()
 	conn := pgtest.Open(t)
 	k := &Kernel{T: t, Ctx: context.Background(), Conn: conn, now: time.Now().Unix()}
-	namespaces := []string{typeddata.CoreNamespace, field.CoreNamespace, entity.TypedDataNamespace, `Drupal\Core\Validation`}
+	// The entity_test module's namespace holds its constraint plugins.
+	namespaces := []string{typeddata.CoreNamespace, field.CoreNamespace, entity.TypedDataNamespace, `Drupal\Core\Validation`, Namespace}
 	k.TypedData = typeddata.NewTypedDataManager(namespaces, nil)
 	k.TypedData.SetValidationConstraintManager(validation.NewConstraintManager(namespaces, nil))
 	k.FieldTypes = field.NewFieldTypePluginManager([]string{field.CoreNamespace}, nil, k.TypedData, nil)
 	field.AttachFieldItemDeriver(k.TypedData, k.FieldTypes)
 	k.Modules = &ModuleHandler{Modules: []string{"system", "user", "entity_test", "field"}}
+	// Tagged SELECT queries run hook_query_alter() and hook_query_TAG_alter()
+	// (\Drupal::moduleHandler()->alter($hooks, $query)).
+	conn.QueryAlterer = func(hooks []string, q *db.Select) {
+		for _, h := range hooks {
+			_ = k.Modules.Alter(k.Modules.Ctx(), h, q, nil, nil)
+		}
+	}
 	k.Languages = NewLanguageManager()
 	k.TypedData.Languages = k.Languages
 
@@ -257,6 +299,12 @@ func NewKernel(t testing.TB, extra ...entity.EntityTypeInterface) *Kernel {
 	for _, et := range EntityTypeDefinitions() {
 		k.discovery.defs.Set(et.ID(), et)
 	}
+	// base_field_override is a core entity type (EntityFieldManager loads the overrides).
+	bfo, err := fieldentity.BaseFieldOverrideEntityType()
+	if err != nil {
+		t.Fatal(err)
+	}
+	k.discovery.defs.Set(bfo.ID(), bfo)
 	for _, et := range extra {
 		k.discovery.defs.Set(et.ID(), et)
 	}
@@ -287,6 +335,7 @@ func NewKernel(t testing.TB, extra ...entity.EntityTypeInterface) *Kernel {
 		FieldTypeManager:       k.FieldTypes,
 		Services:               k.Services,
 		CacheTagsInvalidator:   k.Invalidator,
+		KeyValueFactory:        k.KeyValue,
 		DisableCachesByDefault: true,
 	})
 	factory := &query.Factory{Connection: conn, Env: &query.Env{EntityTypeManager: k.EntityTypes, FieldManager: k.Fields, ModuleHandler: k.Modules}}
@@ -302,8 +351,28 @@ func NewKernel(t testing.TB, extra ...entity.EntityTypeInterface) *Kernel {
 		"typed_data_manager":                k.TypedData,
 		"entity_type.manager":               k.EntityTypes,
 	}
-	k.Services.Extra[entitysql.ServiceDeletedFieldsRepo] = &entitysql.DeletedFieldsRepository{Store: k.KeyValue.Get("state"), FieldTypeManager: k.FieldTypes}
-	k.TypedData.Container = validation.ServiceMap{"entity_type.manager": k.EntityTypes, "entity_field.manager": k.Fields, "typed_data_manager": k.TypedData}
+	k.Services.Extra[entitysql.ServiceDeletedFieldsRepo] = &entitysql.DeletedFieldsRepository{Store: k.KeyValue.Get("state"), FieldTypeManager: k.FieldTypes, Services: k.Services}
+	// Configuration: a memory active storage, the config factory, config.manager and the
+	// config entity query (what config entity storages need).
+	k.Config = config.NewMemoryStorage("")
+	configEvents := &configEventDispatcher{}
+	k.ConfigFactory = config.NewFactory(config.Deps{Storage: k.Config, Invalidator: k.Invalidator, Events: configEvents})
+	configEvents.factory = k.ConfigFactory
+	configManager := cfgentity.NewEntityConfigManager(&config.ConfigManager{
+		EntityTypes: &cfgentity.EntityTypes{Manager: k.EntityTypes},
+		Factory:     k.ConfigFactory,
+		Active:      k.Config,
+	}, k.EntityTypes)
+	k.Services.Extra["config.factory"] = k.ConfigFactory
+	k.Services.Extra["config.manager"] = configManager
+	configEvents.query = cfgquery.NewQueryFactory(cfgentity.FactoryAdapter{Factory: k.ConfigFactory}, k.KeyValue, configManager)
+	k.Services.Extra["entity.query.config"] = configEvents.query
+	k.Services.Extra["entity_field.manager"] = k.Fields
+	k.FieldDefinitionListener = &entity.FieldDefinitionListener{EntityTypeManager: k.EntityTypes, FieldManager: k.Fields, KeyValue: k.KeyValue}
+	k.Services.Extra["field_definition.listener"] = k.FieldDefinitionListener
+	k.BundleListener = &entity.EntityBundleListener{EntityTypeManager: k.EntityTypes, BundleInfo: k.BundleInfo, FieldManager: k.Fields, ModuleHandler: k.Modules}
+	k.Services.Extra["entity_bundle.listener"] = k.BundleListener
+	k.TypedData.Container = validation.ServiceMap{"entity_type.manager": k.EntityTypes, "entity_field.manager": k.Fields, "typed_data_manager": k.TypedData, field.ServiceFieldTypeManager: k.FieldTypes}
 	k.FieldTypes.Container = validation.ServiceMap{"entity_type.manager": k.EntityTypes, "typed_data_manager": k.TypedData, "entity_field.manager": k.Fields}
 	k.Services.EntityTypeManager = k.EntityTypes
 	k.registerEntityTestHooks()
@@ -319,7 +388,40 @@ func NewKernel(t testing.TB, extra ...entity.EntityTypeInterface) *Kernel {
 			return nil
 		},
 	}
+	k.Services.Extra["field_storage_definition.listener"] = k.Updates
+	k.Updates.Dispatch = k.fieldStorageCreateCheck
 	return k
+}
+
+// fieldStorageCreateCheck is FieldStorageCreateCheckSubscriber (testing.field_storage_create_check,
+// registered by KernelTestBase for core tests, which throw): a field storage definition
+// cannot be created on an entity type whose base table does not exist.
+func (k *Kernel) fieldStorageCreateCheck(ctx context.Context, eventName string, d field.FieldStorageDefinitionInterface) error {
+	if eventName != entitysql.EventFieldStorageDefinitionCreate {
+		return nil
+	}
+	typeID := d.TargetEntityTypeID()
+	if typeID == "" {
+		return nil
+	}
+	s, err := k.EntityTypes.Storage(typeID)
+	if err != nil {
+		return err
+	}
+	st, ok := s.(*entitysql.Storage)
+	if !ok {
+		return nil
+	}
+	base := st.TableMapping().BaseTable()
+	exists, err := k.Conn.Schema().TableExists(ctx, base, true)
+	if err != nil || exists {
+		return err
+	}
+	id := ""
+	if i, ok := d.(interface{ ID() any }); ok {
+		id = phparray.ScalarString(i.ID())
+	}
+	return entity.Errorf(entity.ErrLogic, `Creating the "%s" field storage definition without the entity schema "%s" being installed is not allowed.`, id, typeID)
 }
 
 // ResetCaches clears the field definitions and the cached storage handlers (a container
@@ -427,9 +529,56 @@ func (k *Kernel) TableNames() []string {
 	return out
 }
 
+// CreateBundle is EntityTestHelper::createBundle($bundle, $text, $entity_type): the bundle
+// is kept in state ("{entity_type}.bundles") and entity_bundle.listener is told.
+func (k *Kernel) CreateBundle(bundle, text, entityTypeID string) {
+	k.T.Helper()
+	if entityTypeID == "" {
+		entityTypeID = "entity_test"
+	}
+	bundles, _ := k.State[entityTypeID+".bundles"].(*phparray.Array)
+	if bundles == nil {
+		bundles = phparray.Of(entityTypeID, phparray.Of("label", "Entity Test Bundle"))
+	}
+	if text == "" {
+		text = bundle
+	}
+	if !bundles.Has(bundle) {
+		bundles.Set(bundle, phparray.Of("label", text))
+	}
+	k.State[entityTypeID+".bundles"] = bundles
+	if err := k.BundleListener.OnBundleCreate(k.Ctx, bundle, entityTypeID); err != nil {
+		k.T.Fatal(err)
+	}
+}
+
+// DeleteBundle is EntityTestHelper::deleteBundle($bundle, $entity_type).
+func (k *Kernel) DeleteBundle(bundle, entityTypeID string) {
+	k.T.Helper()
+	if entityTypeID == "" {
+		entityTypeID = "entity_test"
+	}
+	if bundles, ok := k.State[entityTypeID+".bundles"].(*phparray.Array); ok {
+		bundles.Delete(bundle)
+	}
+	if err := k.BundleListener.OnBundleDelete(k.Ctx, bundle, entityTypeID); err != nil {
+		k.T.Fatal(err)
+	}
+}
+
 // registerEntityTestHooks registers the entity_test hook implementations (EntityTestHooks)
 // that the ported tests rely on.
 func (k *Kernel) registerEntityTestHooks() {
+	// entityBundleInfo(): hook_entity_bundle_info(), the bundles created in state.
+	k.Modules.On("entity_test", "entity_bundle_info", func(args ...any) (any, error) {
+		out := phparray.New()
+		for _, et := range EntityTypeDefinitions() {
+			if b, ok := k.State[et.ID()+".bundles"].(*phparray.Array); ok {
+				out.Set(et.ID(), b.Copy())
+			}
+		}
+		return out, nil
+	})
 	// entityTestInsert(): hook_ENTITY_TYPE_insert() for entity_test.
 	k.Modules.On("entity_test", "entity_test_insert", func(args ...any) (any, error) {
 		if e, ok := args[0].(entity.ContentEntityInterface); ok && phparray.LooseEqual(e.ContentEntity().FieldValue("name", "value"), "fail_insert") {
@@ -517,4 +666,33 @@ func (k *Kernel) ApplyEntityUpdates(entityTypeID string) {
 			}
 		}
 	}
+}
+
+// configEventDispatcher dispatches the config.save and config.delete events to their
+// container subscribers: the config factory (ConfigFactory::onConfigSave/onConfigDelete,
+// which refresh its static cache) and the config entity query factory (lookup keys).
+type configEventDispatcher struct {
+	factory *config.Factory
+	query   *cfgquery.QueryFactory
+}
+
+// Dispatch is dispatch($event, $name).
+func (d *configEventDispatcher) Dispatch(ctx context.Context, name string, event any) error {
+	ev, ok := event.(*config.CrudEvent)
+	if !ok {
+		return nil
+	}
+	switch name {
+	case config.EventSave:
+		d.factory.OnConfigSave(ctx, ev)
+		if d.query != nil {
+			return d.query.OnConfigSave(ctx, ev)
+		}
+	case config.EventDelete:
+		d.factory.OnConfigDelete(ctx, ev)
+		if d.query != nil {
+			return d.query.OnConfigDelete(ctx, ev)
+		}
+	}
+	return nil
 }

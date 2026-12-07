@@ -28,6 +28,12 @@ import (
 //	  $this->bootKernel();
 //	}
 func KernelTestBase_setUp(t *testing.T) {
+	// adapt: classes whose modules need entity types boot an entity kernel instead of
+	// the configuration-only one.
+	if setUp, ok := entityClassSetUps[testkit.Class(t)]; ok {
+		setUp(t)
+		return
+	}
 	// adapt: static::$modules of the running class.
 	setUpKernel(t, classModules[testkit.Class(t)]...)
 }

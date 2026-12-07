@@ -355,6 +355,10 @@ func (c *ContentEntityBase) TranslatableFields(includeComputed bool) (*phparray.
 // PostClone is __clone(): the copy gets its own values, field item lists and translation
 // state (translation objects created by getTranslation() share it instead).
 func (c *ContentEntityBase) PostClone() {
+	// The copy is its own outermost value (Clone() only repoints Base.this).
+	if this, ok := c.This().(ContentEntityInterface); ok {
+		c.cthis = this
+	}
 	old := c.contentShared
 	definitions := c.cthis.FieldDefinitions()
 	sh := &contentShared{

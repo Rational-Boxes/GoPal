@@ -13,6 +13,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/field"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/kv"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/language"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata"
 )
 
 // Service IDs the storage handler reads from entity.Services.Extra.
@@ -1486,9 +1487,10 @@ func (s *Storage) OnFieldDefinitionDelete(ctx context.Context, fd field.FieldDef
 	return nil
 }
 
-// PurgeFieldData is FieldableEntityStorageBase::purgeFieldData() with
-// readFieldItemsToPurge() and purgeFieldItems(): up to batchSize entities' items of a
-// deleted field are deleted; it returns the number of entities purged.
+// PurgeFieldData is ContentEntityStorageBase::purgeFieldData() with
+// readFieldItemsToPurge() and purgeFieldItems(): the items of up to batchSize entities of
+// a deleted field are read (rows with deleted = 1), given delete(), and removed; it returns
+// the number of entity revisions purged.
 func (s *Storage) PurgeFieldData(ctx context.Context, fd field.FieldDefinitionInterface, batchSize int64) (int, error) {
 	sd := fd.FieldStorageDefinition()
 	m := s.TableMapping(sd)
@@ -1501,7 +1503,7 @@ func (s *Storage) PurgeFieldData(ctx context.Context, fd field.FieldDefinitionIn
 	if err := s.notNullAny(q, m, sd); err != nil {
 		return 0, err
 	}
-	q.Distinct(true).AddFields("t", "entity_id", "revision_id")
+	q.Distinct(true).AddFields("t", "entity_id")
 	if _, err := q.Condition("bundle", fd.TargetBundle(), "="); err != nil {
 		return 0, err
 	}
@@ -1515,14 +1517,105 @@ func (s *Storage) PurgeFieldData(ctx context.Context, fd field.FieldDefinitionIn
 	if err != nil {
 		return 0, err
 	}
-	revisionTable := m.DedicatedRevisionTableName(sd, sd.IsDeleted())
+	cols, err := sd.Columns()
+	if err != nil {
+		return 0, err
+	}
+	type purgeItems struct {
+		entity entity.EntityInterface
+		values *phparray.Array
+	}
+	var order []string
+	byRevision := map[string]*purgeItems{}
 	for _, r := range rows {
-		row := r.(*phparray.Array)
+		iq := s.conn.Select(table, "t", nil)
+		iq.AddFields("t")
+		if _, err := iq.Condition("entity_id", r.(*phparray.Array).Value("entity_id"), "="); err != nil {
+			return 0, err
+		}
+		if _, err := iq.Condition("deleted", int64(1), "="); err != nil {
+			return 0, err
+		}
+		iq.OrderBy("delta", "ASC")
+		ist, err := iq.Execute(ctx)
+		if err != nil {
+			return 0, err
+		}
+		items, err := ist.FetchAll(&mode, 0, nil)
+		if err != nil {
+			return 0, err
+		}
+		for _, ir := range items {
+			row := ir.(*phparray.Array)
+			rev := phparray.ScalarString(row.Value("revision_id"))
+			p, ok := byRevision[rev]
+			if !ok {
+				// _field_create_entity_from_ids().
+				values := phparray.Of(s.EntityType().Key("id"), row.Value("entity_id"))
+				if k := s.EntityType().Key("revision"); k != "" {
+					values.Set(k, row.Value("revision_id"))
+				}
+				if k := s.EntityType().Key("bundle"); k != "" {
+					values.Set(k, row.Value("bundle"))
+				}
+				e, err := s.This().Create(ctx, values)
+				if err != nil {
+					return 0, err
+				}
+				p = &purgeItems{entity: e, values: phparray.New()}
+				byRevision[rev] = p
+				order = append(order, rev)
+			}
+			item := phparray.New()
+			for col := range cols.All() {
+				c := phparray.ScalarString(col)
+				cn, err := m.FieldColumnName(sd, c)
+				if err != nil {
+					return 0, err
+				}
+				item.Set(c, s.columnValue(sd, c, row.Value(cn)))
+			}
+			p.values.Append(item)
+		}
+	}
+	var tdm typeddata.TypedDataManagerInterface
+	if ftm, ok := s.Services().Service("plugin.manager.field.field_type").(*field.FieldTypePluginManager); ok {
+		tdm = ftm.TypedDataManager
+	}
+	if tdm == nil {
+		tdm = field.TypedDataManagerOf(sd)
+	}
+	revisionTable := m.DedicatedRevisionTableName(sd, sd.IsDeleted())
+	for _, rev := range order {
+		p := byRevision[rev]
+		if tdm != nil {
+			adapter, err := p.entity.EntityBase().TypedData()
+			if err != nil {
+				return 0, err
+			}
+			parent, _ := adapter.(typeddata.TraversableTypedDataInterface)
+			data, err := tdm.Create(fd, p.values, fd.Name(), parent)
+			if err != nil {
+				return 0, err
+			}
+			if list, ok := data.(field.FieldItemListInterface); ok {
+				if err := list.Delete(); err != nil {
+					return 0, err
+				}
+			}
+		}
+		// purgeFieldItems().
+		revisionID := p.entity.ID()
+		if s.EntityType().IsRevisionable() {
+			if r, ok := p.entity.(interface{ RevisionID() any }); ok {
+				revisionID = r.RevisionID()
+			}
+		}
 		for _, t := range []string{table, revisionTable} {
 			if t == revisionTable && !s.EntityType().IsRevisionable() {
 				continue
 			}
-			d, err := s.conn.Delete(t, nil).AddCondition("revision_id", row.Value("revision_id"), "=")
+			d, err := s.conn.Delete(t, nil).AddCondition("revision_id", revisionID, "=")
 			if err != nil {
 				return 0, err
 			}
@@ -1534,7 +1627,7 @@ func (s *Storage) PurgeFieldData(ctx context.Context, fd field.FieldDefinitionIn
 			}
 		}
 	}
-	return len(rows), nil
+	return len(order), nil
 }
 
 // FinalizePurge is finalizePurge().
@@ -1588,22 +1681,33 @@ func (s *Storage) OnFieldStorageDefinitionUpdate(ctx context.Context, d, origina
 	return s.StorageSchema().OnFieldStorageDefinitionUpdate(ctx, d, original)
 }
 
-// OnFieldStorageDefinitionDelete is onFieldStorageDefinitionDelete(): a field with data
-// is kept in the deleted fields repository until it is purged.
+// OnFieldStorageDefinitionDelete is onFieldStorageDefinitionDelete(): the rows of a
+// configurable field's dedicated tables are marked deleted, then the schema handler drops
+// the field's tables or columns, or, when it has data, keeps them as a deleted field
+// (field_deleted_* tables) for field_purge_batch().
 func (s *Storage) OnFieldStorageDefinitionDelete(ctx context.Context, d field.FieldStorageDefinitionInterface) error {
 	m := s.TableMapping(d)
-	// If the field storage does not have any data, we can safely delete its schema.
-	n, err := s.CountFieldData(ctx, d, true)
-	if err != nil {
-		return err
-	}
-	if n > 0 && !d.HasCustomStorage() && s.deleted != nil {
-		if err := s.deleted.AddFieldStorageDefinition(ctx, d); err != nil {
-			return err
+	// Base fields have no deleted state yet (Drupal's @todo): only configurable fields'
+	// rows are marked.
+	if !d.IsBaseField() && m.RequiresDedicatedTableStorage(d) {
+		tables := []string{m.DedicatedDataTableName(d, false)}
+		if s.EntityType().IsRevisionable() {
+			tables = append(tables, m.DedicatedRevisionTableName(d, false))
+		}
+		for _, t := range tables {
+			exists, err := s.conn.Schema().TableExists(ctx, t, true)
+			if err != nil {
+				return err
+			}
+			if !exists {
+				continue
+			}
+			if _, err := s.conn.Update(t, nil).Fields(phparray.Of("deleted", int64(1))).Execute(ctx); err != nil {
+				return err
+			}
 		}
 	}
-	_ = m
-	err = s.StorageSchema().OnFieldStorageDefinitionDelete(ctx, d)
+	err := s.StorageSchema().OnFieldStorageDefinitionDelete(ctx, d)
 	s.definitions.Delete(d.Name())
 	s.mapping = nil
 	return err
