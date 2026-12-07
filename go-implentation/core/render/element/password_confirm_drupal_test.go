@@ -5,9 +5,13 @@
 package element_test
 
 import (
+	"context"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/form"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/render/element"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // PasswordConfirmTest_testValueCallback ports:
@@ -18,5 +22,10 @@ import (
 //	  $this->assertSame($expected, PasswordConfirm::valueCallback($element, $input, $form_state));
 //	}
 func PasswordConfirmTest_testValueCallback(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	el := testkit.ToArray(a.Get(1, nil))
+	// adapt: the prophesized FormStateInterface is a new form state, which the callback
+	// does not use.
+	got, err := element.PasswordConfirmValueCallback(context.Background(), el, testkit.Array(a.Get(2, nil)), form.NewState())
+	assert.NoError(t, err)
+	assert.Same(t, testkit.Array(a.Get(0, nil)), got)
 }

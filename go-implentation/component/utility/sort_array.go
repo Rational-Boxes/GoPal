@@ -23,7 +23,7 @@ func SortByTitleElement(a, b *phparray.Array) int { return SortByKeyString(a, b,
 // (strnatcasecmp).
 func SortByTitleProperty(a, b *phparray.Array) int { return SortByKeyString(a, b, "#title") }
 
-// SortByKeyString is SortArray::sortByKeyString(): strnatcasecmp() of the keys' values, ''
+// SortByKeyString is SortArray::sortByKeyString(): strnatcasecmp() of the keys' values, ”
 // when missing or NULL.
 func SortByKeyString(a, b *phparray.Array, key string) int {
 	return phparray.NatCompare(stringValue(issetValue(a, key, "")), stringValue(issetValue(b, key, "")), true)

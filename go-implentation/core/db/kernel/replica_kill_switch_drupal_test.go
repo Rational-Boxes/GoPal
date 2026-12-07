@@ -7,7 +7,12 @@ package kernel_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/datetime"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/session"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/site"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // ReplicaKillSwitchTest_testSystemInitIgnoresSecondaries ports:
@@ -39,5 +44,26 @@ import (
 //	  $this->assertEquals($expected, $session->get('ignore_replica_server'));
 //	}
 func ReplicaKillSwitchTest_testSystemInitIgnoresSecondaries(t *testing.T) {
-	testkit.TODO(t)
+	// Clone the master credentials to a replica connection.
+	// Note this will result in two independent connection objects that happen
+	// to point to the same place.
+	connectionInfo := database.GetConnectionInfo("default")
+	database.AddConnectionInfo("default", "replica", connectionInfo.Value("default").(*phparray.Array))
+	// The kernel's services: the session, the time and the settings.
+	sess := &session.Session{}
+	requestTime := &datetime.Time{}
+	settings := site.New(phparray.New(), site.Options{})
+	service := &db.ReplicaKillSwitch{Settings: settings, Time: requestTime, Session: sess, Database: database}
+	must(0, service.Trigger())
+	// adapt: checkReplicaServer() ignores its kernel request event, so none is made.
+	service.CheckReplicaServer(ctx)
+	db1 := must(database.GetConnection(ctx, "default", "default"))
+	db2 := must(database.GetConnection(ctx, "replica", "default"))
+	assert.True(t, db1 == db2, "System Init ignores secondaries when requested.")
+	// Makes sure that session value set right.
+	assert.True(t, sess.Has("ignore_replica_server"))
+	expected := requestTime.RequestTime() + phparray.ToInt(settings.Get("maximum_replication_lag", int64(300)))
+	var got int64
+	sess.Get("ignore_replica_server", &got)
+	assertEquals(t, expected, got)
 }

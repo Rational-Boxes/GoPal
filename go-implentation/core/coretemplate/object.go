@@ -101,3 +101,46 @@ func requireArgs(class, method string, args []any, n int) {
 func ObjectAttribute(o ArrayAccess, methods []Method, item string, args []any, typ string, isDefinedTest bool) (any, bool) {
 	return twigAttribute(o, newMethodCache(methods), item, args, typ, isDefinedTest)
 }
+
+// resolveMember is the member CoreExtension::getAttribute resolves object.item to, for
+// twig.MemberResolver: an offset (a property for the sandbox) or the method's declared
+// name.
+func resolveMember(o ArrayAccess, methods methodCache, item, typ string) (name string, isMethod, ok bool) {
+	if typ != "method" && o != nil && o.OffsetExists(item) {
+		return item, false, true
+	}
+	m, found := methods[item]
+	if !found {
+		m, found = methods[strings.ToLower(item)]
+	}
+	if !found {
+		return "", false, false
+	}
+	return m.Name, true, true
+}
+
+// ObjectMember is twig.MemberResolver's ResolveMember() for a Go value standing for a PHP
+// object, with ObjectAttribute's offsets and methods.
+func ObjectMember(o ArrayAccess, methods []Method, item, typ string) (name string, isMethod, ok bool) {
+	return resolveMember(o, newMethodCache(methods), item, typ)
+}
+
+// InstanceOf is implemented by Go values standing for PHP objects whose class has parents
+// or interfaces: $obj instanceof $class. A type embedding one inherits its answer, as a PHP
+// subclass does.
+type InstanceOf interface {
+	InstanceOf(class string) bool
+}
+
+// IsInstanceOf is $obj instanceof $class: InstanceOf when obj implements it, else its
+// class name (php.Object) compared case-insensitively, as PHP compares class names.
+func IsInstanceOf(obj any, class string) bool {
+	class = strings.TrimPrefix(class, `\`)
+	if i, ok := obj.(InstanceOf); ok && i.InstanceOf(class) {
+		return true
+	}
+	if o, ok := obj.(php.Object); ok {
+		return strings.EqualFold(o.ClassName(), class)
+	}
+	return false
+}

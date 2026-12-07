@@ -28,7 +28,12 @@ func rgbOf(m testkit.Map) utility.RGB {
 //	  $this->assertSame($expected, Color::validateHex($value));
 //	}
 func ColorTest_testValidateHex(t *testing.T, a testkit.Args) {
-	expected, value := a.Bool(0), a.Str(1)
+	expected := a.Bool(0)
+	value, isString := a.Get(1, nil).(string)
+	if !isString {
+		// PHP's is_string() check returns FALSE for 123456; ValidateHex takes a string.
+		testkit.Skip(t, "Go's string parameter rules out non-string hex values")
+	}
 	assert.Same(t, expected, utility.ValidateHex(value))
 }
 
@@ -71,6 +76,14 @@ func ColorTest_testRgbToHex(t *testing.T, a testkit.Args) {
 		c = rgbOf(v)
 	case testkit.List: // indexed RGB array
 		c = utility.RGB{Red: int(testkit.ToInt(v[0])), Green: int(testkit.ToInt(v[1])), Blue: int(testkit.ToInt(v[2]))}
+	case testkit.PHP:
+		// The provider's second loop adds implode(', ', $test[0]) for every earlier row; the
+		// generator could not evaluate it for rows #8-#11, the named arrays #0-#3. Their
+		// strings are the same as rows #12-#15 (the indexed arrays), keyed by expected value.
+		css := map[string]string{"#000000": "0, 0, 0", "#ffffff": "255, 255, 255", "#777777": "119, 119, 119", "#010203": "1, 2, 3"}[expected]
+		var err error
+		c, err = utility.ParseRGB(css)
+		assert.NoError(t, err)
 	case string: // CSS "r, g, b" notation
 		var err error
 		c, err = utility.ParseRGB(v)

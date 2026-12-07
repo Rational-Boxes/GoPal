@@ -7,7 +7,10 @@ package cache_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/site"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // DatabaseBackendFactoryTest_testGet ports:
@@ -26,5 +29,12 @@ import (
 //	  $this->assertSame($expected_max_rows_bar, $database_backend_factory->get('bar')->getMaxRows());
 //	}
 func DatabaseBackendFactoryTest_testGet(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// adapt: the prophesized connection, checksum provider and time are nil (get() only
+	// passes them on), and there is no serializer: cache data are Go values.
+	databaseBackendFactory := &cache.DatabaseBackendFactory{
+		Settings: site.New(testkit.ToArray(a.Get(0, nil)), site.Options{}),
+	}
+
+	assert.Same(t, a.Int(1), databaseBackendFactory.Get("foo").MaxRows())
+	assert.Same(t, a.Int(2), databaseBackendFactory.Get("bar").MaxRows())
 }

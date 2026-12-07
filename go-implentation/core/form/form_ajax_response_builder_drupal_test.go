@@ -5,9 +5,17 @@
 package form_test
 
 import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/ajax"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/form"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // FormAjaxResponseBuilderTest_setUp ports:
@@ -20,7 +28,16 @@ import (
 //	  $this->formAjaxResponseBuilder = new FormAjaxResponseBuilder($this->renderer, $this->routeMatch, $this->callableResolver);
 //	}
 func FormAjaxResponseBuilderTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	t.Helper()
+	testkit.UnitTestCaseSetUp(t)
+	farb = &farbFixture{
+		ctx:        context.Background(),
+		renderer:   &farbRenderer{},
+		routeMatch: &farbRouteMatch{},
+	}
+	// adapt: the callable resolver stub is not taken; AjaxResponseBuilder resolves Go
+	// functions in #ajax['callback'] itself, and names through its Callbacks map.
+	farb.builder = &form.AjaxResponseBuilder{Renderer: farb.renderer, RouteMatch: farb.routeMatch}
 }
 
 // FormAjaxResponseBuilderTest_testBuildResponseNoTriggeringElement ports:
@@ -38,7 +55,16 @@ func FormAjaxResponseBuilderTest_setUp(t *testing.T) {
 //	  $this->formAjaxResponseBuilder->buildResponse($request, $form, $form_state, $commands);
 //	}
 func FormAjaxResponseBuilderTest_testBuildResponseNoTriggeringElement(t *testing.T) {
-	testkit.TODO(t)
+	farb.renderer.expectRenderResponse(t, 0, nil, nil)
+
+	request := httptest.NewRequest("GET", "/", nil)
+	f := phparray.New()
+	formState := form.NewState()
+	commands := []ajax.Command{}
+
+	_, err := farb.builder.BuildResponse(farb.ctx, request, f, formState, commands)
+	var httpException *form.HTTPException
+	assert.True(t, errors.As(err, &httpException), "HttpException expected, got", err)
 }
 
 // FormAjaxResponseBuilderTest_testBuildResponseNoCallable ports:
@@ -60,7 +86,21 @@ func FormAjaxResponseBuilderTest_testBuildResponseNoTriggeringElement(t *testing
 //	  $this->formAjaxResponseBuilder->buildResponse($request, $form, $form_state, $commands);
 //	}
 func FormAjaxResponseBuilderTest_testBuildResponseNoCallable(t *testing.T) {
-	testkit.TODO(t)
+	farb.renderer.expectRenderResponse(t, 0, nil, nil)
+
+	request := httptest.NewRequest("GET", "/", nil)
+	f := phparray.New()
+	formState := form.NewState()
+	triggeringElement := phparray.New()
+	formState.SetTriggeringElement(triggeringElement)
+	commands := []ajax.Command{}
+
+	// adapt: getCallableFromDefinition() throwing InvalidArgumentException is an unresolvable
+	// callback; there is none here, so the resolver is not reached.
+
+	_, err := farb.builder.BuildResponse(farb.ctx, request, f, formState, commands)
+	var httpException *form.HTTPException
+	assert.True(t, errors.As(err, &httpException), "HttpException expected, got", err)
 }
 
 // FormAjaxResponseBuilderTest_testBuildResponseRenderArray ports:
@@ -96,7 +136,35 @@ func FormAjaxResponseBuilderTest_testBuildResponseNoCallable(t *testing.T) {
 //	  $this->assertSame($commands, $result->getCommands());
 //	}
 func FormAjaxResponseBuilderTest_testBuildResponseRenderArray(t *testing.T) {
-	testkit.TODO(t)
+	triggeringElement := phparray.Of(
+		"#ajax", phparray.Of(
+			"callback", form.AjaxCallback(func(ctx context.Context, f *phparray.Array, formState *form.State, request *http.Request) (any, error) {
+				return f.Value("test"), nil
+			}),
+		),
+	)
+	request := httptest.NewRequest("GET", "/", nil)
+	f := phparray.Of(
+		"test", phparray.Of(
+			"#type", "textfield",
+		),
+	)
+	formState := form.NewState()
+	formState.SetTriggeringElement(triggeringElement)
+	commands := []ajax.Command{}
+
+	farb.renderer.response = ajax.NewResponse(0)
+	farb.renderer.expectRenderResponse(t, 1, f.Value("test"), request)
+
+	result, err := farb.builder.BuildResponse(farb.ctx, request, f, formState, commands)
+	assert.NoError(t, err)
+	response, ok := result.(*ajax.Response)
+	assert.True(t, ok, `assertInstanceOf('\Drupal\Core\Ajax\AjaxResponse')`)
+	if ok {
+		// adapt: $commands is the list of command objects; the response holds their
+		// rendered arrays, both empty here.
+		assert.Same(t, phparray.New(), response.Commands())
+	}
 }
 
 // FormAjaxResponseBuilderTest_testBuildResponseResponse ports:
@@ -126,7 +194,29 @@ func FormAjaxResponseBuilderTest_testBuildResponseRenderArray(t *testing.T) {
 //	  $this->assertSame($commands, $result->getCommands());
 //	}
 func FormAjaxResponseBuilderTest_testBuildResponseResponse(t *testing.T) {
-	testkit.TODO(t)
+	triggeringElement := phparray.Of(
+		"#ajax", phparray.Of(
+			"callback", form.AjaxCallback(func(ctx context.Context, f *phparray.Array, formState *form.State, request *http.Request) (any, error) {
+				return ajax.NewResponse(0), nil
+			}),
+		),
+	)
+	request := httptest.NewRequest("GET", "/", nil)
+	f := phparray.New()
+	formState := form.NewState()
+	formState.SetTriggeringElement(triggeringElement)
+	commands := []ajax.Command{}
+
+	farb.renderer.expectRenderResponse(t, 0, nil, nil)
+
+	result, err := farb.builder.BuildResponse(farb.ctx, request, f, formState, commands)
+	assert.NoError(t, err)
+	response, ok := result.(*ajax.Response)
+	assert.True(t, ok, `assertInstanceOf('\Drupal\Core\Ajax\AjaxResponse')`)
+	if ok {
+		// adapt: see testBuildResponseRenderArray.
+		assert.Same(t, phparray.New(), response.Commands())
+	}
 }
 
 // FormAjaxResponseBuilderTest_testBuildResponseWithCommands ports:
@@ -164,7 +254,36 @@ func FormAjaxResponseBuilderTest_testBuildResponseResponse(t *testing.T) {
 //	  $this->assertSame($commands_expected, $result->getCommands());
 //	}
 func FormAjaxResponseBuilderTest_testBuildResponseWithCommands(t *testing.T) {
-	testkit.TODO(t)
+	triggeringElement := phparray.Of(
+		"#ajax", phparray.Of(
+			"callback", form.AjaxCallback(func(ctx context.Context, f *phparray.Array, formState *form.State, request *http.Request) (any, error) {
+				return ajax.NewResponse(0), nil
+			}),
+		),
+	)
+	request := httptest.NewRequest("GET", "/", nil)
+	f := phparray.Of(
+		"test", phparray.Of(
+			"#type", "textfield",
+		),
+	)
+	formState := form.NewState()
+	formState.SetTriggeringElement(triggeringElement)
+	commands := []ajax.Command{
+		ajax.NewAlertCommand("alert!"),
+	}
+	commandsExpected := phparray.New()
+	commandsExpected.Append(phparray.Of("command", "alert", "text", "alert!"))
+
+	farb.renderer.expectRenderResponse(t, 0, nil, nil)
+
+	result, err := farb.builder.BuildResponse(farb.ctx, request, f, formState, commands)
+	assert.NoError(t, err)
+	response, ok := result.(*ajax.Response)
+	assert.True(t, ok, `assertInstanceOf('\Drupal\Core\Ajax\AjaxResponse')`)
+	if ok {
+		assert.Same(t, commandsExpected, response.Commands())
+	}
 }
 
 // FormAjaxResponseBuilderTest_testBuildResponseWithUpdateCommand ports:
@@ -205,5 +324,82 @@ func FormAjaxResponseBuilderTest_testBuildResponseWithCommands(t *testing.T) {
 //	  $this->assertSame($commands_expected, $result->getCommands());
 //	}
 func FormAjaxResponseBuilderTest_testBuildResponseWithUpdateCommand(t *testing.T) {
-	testkit.TODO(t)
+	triggeringElement := phparray.Of(
+		"#ajax", phparray.Of(
+			"callback", form.AjaxCallback(func(ctx context.Context, f *phparray.Array, formState *form.State, request *http.Request) (any, error) {
+				return ajax.NewResponse(0), nil
+			}),
+		),
+	)
+	request := httptest.NewRequest("GET", "/", nil)
+	f := phparray.Of(
+		"#build_id", "the_build_id",
+		"#build_id_old", "a_new_build_id",
+		"test", phparray.Of(
+			"#type", "textfield",
+		),
+	)
+	formState := form.NewState()
+	formState.SetTriggeringElement(triggeringElement)
+	commands := []ajax.Command{
+		ajax.NewAlertCommand("alert!"),
+	}
+	commandsExpected := phparray.New()
+	commandsExpected.Append(phparray.Of("command", "update_build_id", "old", "a_new_build_id", "new", "the_build_id"))
+	commandsExpected.Append(phparray.Of("command", "alert", "text", "alert!"))
+
+	farb.renderer.expectRenderResponse(t, 0, nil, nil)
+
+	result, err := farb.builder.BuildResponse(farb.ctx, request, f, formState, commands)
+	assert.NoError(t, err)
+	response, ok := result.(*ajax.Response)
+	assert.True(t, ok, `assertInstanceOf('\Drupal\Core\Ajax\AjaxResponse')`)
+	if ok {
+		assert.Same(t, commandsExpected, response.Commands())
+	}
+}
+
+// farbFixture holds FormAjaxResponseBuilderTest's builder and its mocks.
+type farbFixture struct {
+	ctx        context.Context
+	builder    *form.AjaxResponseBuilder
+	renderer   *farbRenderer
+	routeMatch *farbRouteMatch
+}
+
+// farb is the fixture FormAjaxResponseBuilderTest_setUp builds for each test.
+var farb *farbFixture
+
+// farbRouteMatch is the RouteMatchInterface mock, only compared by identity.
+type farbRouteMatch struct{ _ int }
+
+// farbRenderer is the MainContentRendererInterface mock: renderResponse() records its
+// arguments and returns response.
+type farbRenderer struct {
+	response *ajax.Response
+	calls    []farbRenderCall
+}
+
+type farbRenderCall struct {
+	mainContent *phparray.Array
+	request     *http.Request
+	routeMatch  any
+}
+
+func (r *farbRenderer) RenderResponse(ctx context.Context, mainContent *phparray.Array, request *http.Request, routeMatch any) (*ajax.Response, error) {
+	r.calls = append(r.calls, farbRenderCall{mainContent, request, routeMatch})
+	return r.response, nil
+}
+
+// expectRenderResponse is expects($this->exactly(n))->method('renderResponse')
+// ->with(mainContent, request, $this->routeMatch).
+func (r *farbRenderer) expectRenderResponse(t *testing.T, n int, mainContent any, request *http.Request) {
+	t.Cleanup(func() {
+		assert.Same(t, n, len(r.calls), "renderResponse() calls")
+		for _, c := range r.calls {
+			assert.Same(t, mainContent, any(c.mainContent), "renderResponse() main content")
+			assert.True(t, c.request == request, "renderResponse() request")
+			assert.True(t, c.routeMatch == any(farb.routeMatch), "renderResponse() route match")
+		}
+	})
 }

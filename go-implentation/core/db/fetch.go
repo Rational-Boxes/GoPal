@@ -155,11 +155,63 @@ type Statement struct {
 	current      any
 	index        int
 	iterable     bool
+	id           int64
 }
 
 // NewStatement is `new StatementPrefetchIterator($pdo, $connection, $query)`.
 func NewStatement(conn *Connection, query string, rowCountEnabled bool) *Statement {
-	return &Statement{conn: conn, queryString: query, rowCountEnabled: rowCountEnabled, index: -1}
+	return &Statement{conn: conn, queryString: query, rowCountEnabled: rowCountEnabled, index: -1, id: nextStatementID.Add(1)}
+}
+
+// errRewind is the exception of rewinding a statement whose fetching has started.
+func errRewind() error {
+	return &DatabaseError{kind: ErrDatabase, msg: "Attempted rewinding a StatementInterface object when fetching has already started. Refactor your code to avoid rewinding statement objects."}
+}
+
+// Rewind is rewind(): a statement cannot be rewound once fetching has started
+// (DatabaseExceptionWrapper).
+func (s *Statement) Rewind() error {
+	if s.index >= 0 {
+		s.iterable, s.current = false, nil
+		return errRewind()
+	}
+	return nil
+}
+
+// Valid is valid(): the first row is fetched on the first call.
+func (s *Statement) Valid() (bool, error) {
+	if s.iterable && s.index == -1 {
+		if _, _, err := s.Fetch(nil); err != nil {
+			return false, err
+		}
+	}
+	return s.iterable, nil
+}
+
+// Next is next(): the next row is fetched.
+func (s *Statement) Next() error {
+	_, _, err := s.Fetch(nil)
+	return err
+}
+
+// Each is foreach ($statement as $key => $row): fn is called for each row until it
+// returns false. The rewind error of a statement already fetched from is returned.
+func (s *Statement) Each(fn func(key int, row any) bool) error {
+	if err := s.Rewind(); err != nil {
+		return err
+	}
+	for {
+		ok, err := s.Valid()
+		if err != nil || !ok {
+			return err
+		}
+		if !fn(s.Key(), s.Current()) {
+			return nil
+		}
+		if err := s.Next(); err != nil {
+			return err
+		}
+	}
 }
 
 // QueryString is getQueryString().

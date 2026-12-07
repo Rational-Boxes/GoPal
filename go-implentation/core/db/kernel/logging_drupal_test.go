@@ -6,8 +6,11 @@ package kernel_test
 
 import (
 	"testing"
+	"time"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // LoggingTest_testEnableLogging ports:
@@ -36,7 +39,22 @@ import (
 //	  }
 //	}
 func LoggingTest_testEnableLogging(t *testing.T) {
-	testkit.TODO(t)
+	must(database.StartLog("testing", "default"))
+	start := float64(time.Now().UnixNano()) / 1e9
+	must(must(connection.Query(ctx, "SELECT [name] FROM {test} WHERE [age] > :age", arr(":age", int64(25)), nil)).FetchCol(0))
+	must(must(connection.Query(ctx, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "Ringo"), nil)).FetchCol(0))
+	// Trigger a call that does not have file in the backtrace.
+	// adapt: Go has no call_user_func_array(); the method expression is the nearest dynamic
+	// call, and adds no frame of its own.
+	call := (*db.Connection).Query
+	must(must(call(must(database.GetConnection(ctx, "default", "")), ctx, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "Ringo"), nil)).FetchCol(0))
+	queries := database.GetLog("testing", "default")
+	assert.Len(t, 3, queries, "Correct number of queries recorded.")
+	for _, query := range queries {
+		// adapt: __FUNCTION__ is the Go function the PHP method became.
+		assertEquals(t, "LoggingTest_testEnableLogging", query.Caller.Function, "Correct function in query log.")
+		assert.True(t, query.Start >= start)
+	}
 }
 
 // LoggingTest_testEnableMultiLogging ports:
@@ -57,7 +75,14 @@ func LoggingTest_testEnableLogging(t *testing.T) {
 //	  $this->assertCount(1, $queries2, 'Correct number of queries recorded for log 2.');
 //	}
 func LoggingTest_testEnableMultiLogging(t *testing.T) {
-	testkit.TODO(t)
+	must(database.StartLog("testing1", "default"))
+	must(query(t, "SELECT [name] FROM {test} WHERE [age] > :age", arr(":age", int64(25))).FetchCol(0))
+	must(database.StartLog("testing2", "default"))
+	must(query(t, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "Ringo")).FetchCol(0))
+	queries1 := database.GetLog("testing1", "default")
+	queries2 := database.GetLog("testing2", "default")
+	assert.Len(t, 2, queries1, "Correct number of queries recorded for log 1.")
+	assert.Len(t, 1, queries2, "Correct number of queries recorded for log 2.")
 }
 
 // LoggingTest_testEnableTargetLogging ports:
@@ -81,7 +106,19 @@ func LoggingTest_testEnableMultiLogging(t *testing.T) {
 //	  $this->assertEquals('replica', $queries1[1]['target'], 'Second query used replica target.');
 //	}
 func LoggingTest_testEnableTargetLogging(t *testing.T) {
-	testkit.TODO(t)
+	// Clone the primary credentials to a replica connection and to another fake
+	// connection.
+	connectionInfo := database.GetConnectionInfo("default")
+	database.AddConnectionInfo("default", "replica", connectionInfo.Value("default").(*phparray.Array))
+	must(database.StartLog("testing1", "default"))
+	must(query(t, "SELECT [name] FROM {test} WHERE [age] > :age", arr(":age", int64(25))).FetchCol(0))
+	must(must(must(database.GetConnection(ctx, "replica", "")).Query(ctx, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "Ringo"), nil)).FetchCol(0))
+	queries1 := database.GetLog("testing1", "default")
+	if !assert.Len(t, 2, queries1, "Recorded queries from all targets.") {
+		return
+	}
+	assertEquals(t, "default", queries1[0].Target, "First query used default target.")
+	assertEquals(t, "replica", queries1[1].Target, "Second query used replica target.")
 }
 
 // LoggingTest_testEnableTargetLoggingNoTarget ports:
@@ -105,7 +142,20 @@ func LoggingTest_testEnableTargetLogging(t *testing.T) {
 //	  $this->assertEquals('default', $queries1[1]['target'], 'Second query used default target as fallback.');
 //	}
 func LoggingTest_testEnableTargetLoggingNoTarget(t *testing.T) {
-	testkit.TODO(t)
+	must(database.StartLog("testing1", "default"))
+	must(query(t, "SELECT [name] FROM {test} WHERE [age] > :age", arr(":age", int64(25))).FetchCol(0))
+	// We use "fake" here as a target because any non-existent target will do.
+	// However, because all of the tests in this class share a single page
+	// request there is likely to be a target of "replica" from one of the other
+	// unit tests, so we use a target here that we know with absolute certainty
+	// does not exist.
+	must(must(must(database.GetConnection(ctx, "fake", "")).Query(ctx, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "Ringo"), nil)).FetchCol(0))
+	queries1 := database.GetLog("testing1", "default")
+	if !assert.Len(t, 2, queries1, "Recorded queries from all targets.") {
+		return
+	}
+	assertEquals(t, "default", queries1[0].Target, "First query used default target.")
+	assertEquals(t, "default", queries1[1].Target, "Second query used default target as fallback.")
 }
 
 // LoggingTest_testEnableMultiConnectionLogging ports:
@@ -134,7 +184,20 @@ func LoggingTest_testEnableTargetLoggingNoTarget(t *testing.T) {
 //	  $this->assertCount(1, $queries2, 'Correct number of queries recorded for second connection.');
 //	}
 func LoggingTest_testEnableMultiConnectionLogging(t *testing.T) {
-	testkit.TODO(t)
+	// Clone the primary credentials to a fake connection.
+	// That both connections point to the same physical database is irrelevant.
+	connectionInfo := database.GetConnectionInfo("default")
+	database.AddConnectionInfo("test2", "default", connectionInfo.Value("default").(*phparray.Array))
+	must(database.StartLog("testing1", "default"))
+	must(database.StartLog("testing1", "test2"))
+	must(query(t, "SELECT [name] FROM {test} WHERE [age] > :age", arr(":age", int64(25))).FetchCol(0))
+	oldKey, _ := database.SetActiveConnection("test2")
+	must(must(must(database.GetConnection(ctx, "replica", "")).Query(ctx, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "Ringo"), nil)).FetchCol(0))
+	database.SetActiveConnection(oldKey)
+	queries1 := database.GetLog("testing1", "default")
+	queries2 := database.GetLog("testing1", "test2")
+	assert.Len(t, 1, queries1, "Correct number of queries recorded for first connection.")
+	assert.Len(t, 1, queries2, "Correct number of queries recorded for second connection.")
 }
 
 // LoggingTest_testGetLoggingWrongKey ports:
@@ -145,5 +208,6 @@ func LoggingTest_testEnableMultiConnectionLogging(t *testing.T) {
 //	  $this->assertEquals([], $result, 'The function getLog with a wrong key returns an empty array.');
 //	}
 func LoggingTest_testGetLoggingWrongKey(t *testing.T) {
-	testkit.TODO(t)
+	result := database.GetLog("wrong", "default")
+	assert.Len(t, 0, result, "The function getLog with a wrong key returns an empty array.")
 }

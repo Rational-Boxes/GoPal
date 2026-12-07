@@ -2,6 +2,7 @@ package coretemplate
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/render"
@@ -310,6 +311,23 @@ func valuesEqual(v, w any) bool {
 // Attribute is twig.AttributeObject: offsets first, then the public methods.
 func (a *Attribute) Attribute(item string, args []any, typ string, isDefinedTest bool) (any, bool) {
 	return twigAttribute(a, a.methods(), item, args, typ, isDefinedTest)
+}
+
+// ResolveMember is twig.MemberResolver, for the sandbox policy.
+func (a *Attribute) ResolveMember(item, typ string) (name string, isMethod, ok bool) {
+	return resolveMember(a, a.methods(), item, typ)
+}
+
+// AttributeClass is the PHP class name of Attribute.
+const AttributeClass = `Drupal\Core\Template\Attribute`
+
+// InstanceOf is $attribute instanceof $class: Attribute, its interfaces, and nothing else.
+func (a *Attribute) InstanceOf(class string) bool {
+	switch strings.ToLower(class) {
+	case strings.ToLower(AttributeClass), "arrayaccess", "iteratoraggregate", "traversable", "drupal\\component\\render\\markupinterface", "jsonserializable", "stringable":
+		return true
+	}
+	return false
 }
 
 func (a *Attribute) methods() methodCache {

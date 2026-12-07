@@ -21,6 +21,8 @@ Every test fails on Drupal 11.4.14 / PHP 8.4.28. A fixed version should make it 
 | 9. Twig escape filter skip flag | `core/tests/Drupal/Tests/Core/Template/TwigNodeVisitorSkipFlagTest.php` (unit) | `The print of arr\|raw is not wrapped in render_var().` in the set, if, for and next-template cases; the two controls pass |
 | 10. CSS asset of another type joins the previous group | `core/tests/Drupal/Tests/Core/Asset/CssCollectionGrouperUnknownTypeTest.php` (unit) | `The inline asset was put in the file group. Failed asserting that actual size 1 matches expected size 2.`; the external control passes |
 | 11. Library dependency cycle | `core/tests/Drupal/Tests/Core/Asset/LibraryDependencyCycleTest.php` (unit) | `Test was run in child process and ended unexpectedly` (memory exhausted after about 73 s); the chain control passes |
+| 12. `filterQueryParameters()` under key 0 | `core/tests/Drupal/Tests/Component/Utility/UrlHelperFilterQueryKeyZeroTest.php` (unit) | `testExcludeUnderKeyZero`: the result still holds `'a' => 4`; the key-1 control passes |
+| 13. `getLog()` twice | `core/tests/Drupal/KernelTests/Core/Database/GetLogTwiceTest.php` (kernel) | `Failed asserting that null is identical to Array &0 [].` and `Undefined array key` at `Log.php:82`; the never-started control passes |
 
 Each bug also has a standalone script for checking it by hand, in `manual/` (see `manual/README.md`); the steps and the expected and actual output are in the log entry.
 
@@ -39,4 +41,4 @@ docker compose exec -T drupal rm -v /opt/drupal/web/core/tests/Drupal/Tests/Core
 
 The `.phpt` runs under php-src's `run-tests.php`, with `PDO_PGSQL_TEST_DSN` set, in a php-src checkout. It was checked here by running its `--FILE--` body against `drupal_test`, with a plain `new PDO('pgsql:host=db;dbname=drupal_test', …)`.
 
-Verified 2026-12-06: every test above failed as listed, and every control case passed (bug 9's test was added and checked the same day; bugs 10 and 11 later the same day).
+Verified 2026-12-06: every test above failed as listed, and every control case passed (bug 9's test was added and checked the same day; bugs 10 to 13 later the same day).

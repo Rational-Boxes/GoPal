@@ -225,7 +225,7 @@ func xssAttributes(attributes string, protocols []string) []string {
 //
 //	^ ( "[^"]*("|$) | '[^']*('|$) | (empty) | \S )* \s*
 //
-// with ''. Quoted strings are taken while they come; the empty alternative then ends the loop, so
+// with ”. Quoted strings are taken while they come; the empty alternative then ends the loop, so
 // \S is used only when the whole match would otherwise be empty: preg_replace() then retries the
 // match as non-empty, which takes one non-space character before the quoted strings.
 func xssSkipJunk(s string) string {

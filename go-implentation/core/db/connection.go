@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"sync"
@@ -46,6 +47,13 @@ type Connection struct {
 
 	mu            sync.Mutex
 	driverClasses map[string]string
+	logger        *Log
+	// QueryAlterer runs hook_query_alter() for the tagged Select queries of this
+	// connection (the module handler's alter()); nil runs none.
+	QueryAlterer QueryAlterer
+	// PagerManager is the pager.manager service PagerSelectExtender uses; nil until the
+	// kernel provides one.
+	PagerManager PagerManager
 }
 
 // NewConnection is `new Connection($connection, $connection_options)` without the client:
@@ -159,6 +167,7 @@ func (c *Connection) EscapeAlias(alias string) string { return c.driver.EscapeAl
 func (c *Connection) Select(table any, alias string, options *phparray.Array) *Select {
 	q := NewSelect(c.driver, table, alias, options)
 	q.conn = c
+	q.Alter = c.QueryAlterer
 	return q
 }
 
@@ -272,4 +281,30 @@ func (c *Connection) DriverClass(class string) (string, error) {
 	}
 	c.driverClasses[class] = v
 	return v, nil
+}
+
+// JSONTester is implemented by drivers whose JSON support is tested with their own query
+// (pgsql's JSON_TYPEOF()).
+type JSONTester interface {
+	JSONTestQuery() string
+}
+
+// HasJSON is hasJson(): whether the database runs the driver's JSON test query.
+func (c *Connection) HasJSON(ctx context.Context) bool {
+	query := `SELECT JSON_TYPE('1')`
+	if j, ok := c.driver.(JSONTester); ok {
+		query = j.JSONTestQuery()
+	}
+	_, err := c.Query(ctx, query, nil, nil)
+	return err == nil
+}
+
+// CheckPrefix is setPrefix()'s assertion on the connection options: the prefix must be a
+// string (a per-table prefix array is no longer supported). It returns ErrAssertion.
+func CheckPrefix(options *phparray.Array) error {
+	switch options.Value("prefix").(type) {
+	case nil, string:
+		return nil
+	}
+	return transactionErr(ErrAssertion, "The '$prefix' argument to Drupal\\Core\\Database\\Connection::setPrefix() must be a string")
 }

@@ -5,10 +5,51 @@
 package form_test
 
 import (
+	"context"
+	"net/http/httptest"
+	"net/url"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/form"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/routing"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// cfhConfirmForm is the ConfirmFormInterface mock: getCancelUrl() and getCancelText()
+// return what the test configures (NULL otherwise).
+type cfhConfirmForm struct {
+	cancelURL  *routing.URL
+	cancelText any
+}
+
+func (f *cfhConfirmForm) FormID() string { return "confirm_form" }
+func (f *cfhConfirmForm) BuildForm(_ context.Context, a *phparray.Array, _ *form.State) (*phparray.Array, error) {
+	return a, nil
+}
+func (f *cfhConfirmForm) ValidateForm(context.Context, *phparray.Array, *form.State) error {
+	return nil
+}
+func (f *cfhConfirmForm) SubmitForm(context.Context, *phparray.Array, *form.State) error { return nil }
+func (f *cfhConfirmForm) Question() any                                                  { return nil }
+func (f *cfhConfirmForm) CancelURL() *routing.URL                                        { return f.cancelURL }
+func (f *cfhConfirmForm) Description() any                                               { return nil }
+func (f *cfhConfirmForm) ConfirmText() any                                               { return nil }
+func (f *cfhConfirmForm) CancelText() any                                                { return f.cancelText }
+func (f *cfhConfirmForm) FormName() string                                               { return "" }
+
+// cfhPathValidator is the PathValidatorInterface mock: getUrlIfValidWithoutAccessCheck()
+// records its path and returns url.
+type cfhPathValidator struct {
+	url   *routing.URL
+	paths []string
+}
+
+func (v *cfhPathValidator) URLIfValidWithoutAccessCheck(path string) *routing.URL {
+	v.paths = append(v.paths, path)
+	return v.url
+}
 
 // ConfirmFormHelperTest_testCancelLinkTitle ports:
 //
@@ -24,7 +65,12 @@ import (
 //	  $this->assertSame(['contexts' => ['url.query_args:destination']], $link['#cache']);
 //	}
 func ConfirmFormHelperTest_testCancelLinkTitle(t *testing.T) {
-	testkit.TODO(t)
+	cancelText := "Cancel text"
+	f := &cfhConfirmForm{cancelText: cancelText}
+
+	link := form.BuildCancelLink(f, httptest.NewRequest("GET", "/", nil), nil)
+	assert.Same(t, any(cancelText), link.Value("#title"))
+	assert.Same(t, phparray.Of("contexts", phparray.List("url.query_args:destination")), link.Value("#cache"))
 }
 
 // ConfirmFormHelperTest_testCancelLinkRoute ports:
@@ -41,7 +87,12 @@ func ConfirmFormHelperTest_testCancelLinkTitle(t *testing.T) {
 //	  $this->assertSame(['contexts' => ['url.query_args:destination']], $link['#cache']);
 //	}
 func ConfirmFormHelperTest_testCancelLinkRoute(t *testing.T) {
-	testkit.TODO(t)
+	routeName := "foo_bar"
+	cancelRoute := routing.FromRoute(routeName, nil, nil)
+	f := &cfhConfirmForm{cancelURL: cancelRoute}
+	link := form.BuildCancelLink(f, httptest.NewRequest("GET", "/", nil), nil)
+	assert.Equal(t, routing.FromRoute(routeName, nil, nil), link.Value("#url").(*routing.URL))
+	assert.Same(t, phparray.Of("contexts", phparray.List("url.query_args:destination")), link.Value("#cache"))
 }
 
 // ConfirmFormHelperTest_testCancelLinkRouteWithParams ports:
@@ -57,7 +108,11 @@ func ConfirmFormHelperTest_testCancelLinkRoute(t *testing.T) {
 //	  $this->assertSame(['contexts' => ['url.query_args:destination']], $link['#cache']);
 //	}
 func ConfirmFormHelperTest_testCancelLinkRouteWithParams(t *testing.T) {
-	testkit.TODO(t)
+	expected := routing.FromRoute("foo_bar.baz", phparray.Of("baz", "banana"), phparray.Of("absolute", true))
+	f := &cfhConfirmForm{cancelURL: expected}
+	link := form.BuildCancelLink(f, httptest.NewRequest("GET", "/", nil), nil)
+	assert.Equal(t, expected, link.Value("#url").(*routing.URL))
+	assert.Same(t, phparray.Of("contexts", phparray.List("url.query_args:destination")), link.Value("#cache"))
 }
 
 // ConfirmFormHelperTest_testCancelLinkRouteWithUrl ports:
@@ -80,7 +135,18 @@ func ConfirmFormHelperTest_testCancelLinkRouteWithParams(t *testing.T) {
 //	  $this->assertSame(['contexts' => ['url.query_args:destination']], $link['#cache']);
 //	}
 func ConfirmFormHelperTest_testCancelLinkRouteWithUrl(t *testing.T) {
-	testkit.TODO(t)
+	cancelRoute := routing.FromRoute(
+		"foo_bar.baz", phparray.Of(
+			"baz", "banana",
+		),
+		phparray.Of(
+			"absolute", true,
+		),
+	)
+	f := &cfhConfirmForm{cancelURL: cancelRoute}
+	link := form.BuildCancelLink(f, httptest.NewRequest("GET", "/", nil), nil)
+	assert.Same(t, any(cancelRoute), link.Value("#url"))
+	assert.Same(t, phparray.Of("contexts", phparray.List("url.query_args:destination")), link.Value("#cache"))
 }
 
 // ConfirmFormHelperTest_testCancelLinkDestination ports:
@@ -106,5 +172,19 @@ func ConfirmFormHelperTest_testCancelLinkRouteWithUrl(t *testing.T) {
 //	  $this->assertSame(['contexts' => ['url.query_args:destination']], $link['#cache']);
 //	}
 func ConfirmFormHelperTest_testCancelLinkDestination(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	destination := a.Str(0)
+	query := url.Values{"destination": {destination}}
+	f := &cfhConfirmForm{}
+
+	// adapt: the container's path.validator is BuildCancelLink()'s argument.
+	u := routing.FromRoute("test_route", nil, nil)
+	pathValidator := &cfhPathValidator{url: u}
+
+	link := form.BuildCancelLink(f, httptest.NewRequest("GET", "/?"+query.Encode(), nil), pathValidator)
+	assert.True(t, len(pathValidator.paths) >= 1, "getUrlIfValidWithoutAccessCheck() is called at least once")
+	for _, p := range pathValidator.paths {
+		assert.Same(t, "baz", p)
+	}
+	assert.Same(t, any(u), link.Value("#url"))
+	assert.Same(t, phparray.Of("contexts", phparray.List("url.query_args:destination")), link.Value("#cache"))
 }

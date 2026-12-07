@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
+	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
@@ -62,7 +65,7 @@ type URLGenerator interface {
 type EnforcedResponse struct {
 	// Redirect is the URL to redirect to with 303 See Other, when the response is a redirect.
 	Redirect string
-	// Response is another response set by the form (FormState::setResponse()).
+	// Response is the response set by the form (FormState::setResponse()): getResponse().
 	Response any
 }
 
@@ -76,8 +79,8 @@ func AsEnforcedResponse(err error) (*EnforcedResponse, bool) {
 }
 
 // Builder is Drupal\Core\Form\FormBuilder with FormValidator, FormSubmitter and
-// FormErrorHandler. Not ported yet: the form cache (rebuilds, multistep and Ajax forms),
-// batches, HTMX and file uploads.
+// FormErrorHandler. Not ported yet: batches, file uploads and HTMX's out-of-band build ID
+// swap.
 type Builder struct {
 	ElementInfo render.ElementInfo
 	// Callbacks resolves callbacks named by strings (#process, #value_callback,
@@ -86,6 +89,14 @@ type Builder struct {
 	CSRF      CSRFToken
 	Messenger Messenger
 	URLs      URLGenerator
+	// FormCache is the form_cache service. Without one, forms are never cached.
+	FormCache CacheInterface
+	// Classes resolves forms given by class name (ClassResolverInterface). Without one, no
+	// class exists.
+	Classes ClassResolver
+	// FileUploadMaxSize is getFileUploadMaxSize(); nil is Environment::getUploadMaxSize()
+	// with PHP's default ini settings.
+	FileUploadMaxSize func() int64
 	// HTML5Validation is Settings::get('enable_html5_validation', TRUE).
 	HTML5Validation bool
 	// FormAlter holds hook_form_alter implementations, called with the hooks "form",
@@ -94,51 +105,264 @@ type Builder struct {
 	Logger    *slog.Logger
 }
 
+// ClassResolver is ClassResolverInterface for forms given by class name: ClassExists() is
+// PHP's class_exists() and InstanceFromDefinition() getInstanceFromDefinition().
+type ClassResolver interface {
+	ClassExists(class string) bool
+	InstanceFromDefinition(class string) (any, error)
+}
+
 // placeholderFormAction is FormBuilder's form action placeholder.
 const placeholderFormAction = "form_action_p_pvdeGsVG5zNF_XLGPTvYSKCf43t8qZYSwcfZl2uzM"
 
+// defaultUploadMaxSize is Environment::getUploadMaxSize() with PHP's default
+// upload_max_filesize (2M), which is below its default post_max_size (8M).
+const defaultUploadMaxSize = 2 * 1024 * 1024
+
+// GetFormID is getFormId(): formArg is a Form or the name of a form class, which Classes
+// instantiates. The form object is set on state.
+func (b *Builder) GetFormID(formArg any, state *State) (string, error) {
+	className := ""
+	if name, ok := formArg.(string); ok && b.Classes != nil && b.Classes.ClassExists(name) {
+		instance, err := b.Classes.InstanceFromDefinition(name)
+		if err != nil {
+			return "", err
+		}
+		className = strings.TrimPrefix(name, `\`)
+		formArg = instance
+	}
+	if name, ok := formArg.(string); ok || formArg == nil {
+		return "", newException(ErrInvalidArgument, "The form class %s could not be found or loaded.", name)
+	}
+	f, ok := formArg.(Form)
+	if !ok {
+		if className == "" {
+			className = fmt.Sprintf("%T", formArg)
+		}
+		return "", newException(ErrInvalidArgument, `The form argument %s must be an instance of \Drupal\Core\Form\FormInterface.`, className)
+	}
+	state.SetFormObject(f)
+	if base, ok := f.(interface{ BaseFormID() string }); ok {
+		state.AddBuildInfo("base_form_id", base.BaseFormID())
+	}
+	return f.FormID(), nil
+}
+
 // GetForm is getForm(): the form built for the current request, processing its submission.
 // A successful submission returns an *EnforcedResponse error with the redirect.
-func (b *Builder) GetForm(ctx context.Context, f Form, args ...any) (*phparray.Array, error) {
+func (b *Builder) GetForm(ctx context.Context, formArg any, args ...any) (*phparray.Array, error) {
 	state := NewState()
 	list := phparray.New()
 	for _, a := range args {
 		list.Append(a)
 	}
 	state.AddBuildInfo("args", list)
-	return b.BuildForm(ctx, f, state)
+	return b.BuildForm(ctx, formArg, state)
 }
 
-// BuildForm is buildForm().
-func (b *Builder) BuildForm(ctx context.Context, f Form, state *State) (*phparray.Array, error) {
-	formID := b.getFormID(f, state)
+// BuildForm is buildForm(). state is changed in place, as PHP's by-reference $form_state;
+// when the form comes from the cache it is replaced by the state before retrieval with the
+// cached state merged in.
+//
+// The batch_form_state session key (a form rebuilt after a batch) is not ported: Gopal has
+// no batches yet.
+func (b *Builder) BuildForm(ctx context.Context, formArg any, state *State) (*phparray.Array, error) {
+	formID, err := b.GetFormID(formArg, state)
+	if err != nil {
+		return nil, err
+	}
 	req := sdk.FromContext(ctx)
+	var httpReq *http.Request
+	if req != nil {
+		httpReq = req.HTTP
+	}
 	method := "GET"
-	if req != nil && req.HTTP != nil {
-		method = req.HTTP.Method
+	if httpReq != nil {
+		method = httpReq.Method
 	}
 	state.SetRequestMethod(method)
-	if state.UserInput() == nil {
-		state.SetUserInput(requestInput(req, state.IsMethodType("get")))
+	input := state.UserInput()
+	if input == nil {
+		input = requestInput(req, state.IsMethodType("get"))
+		state.SetUserInput(input)
 	}
+
+	checkCache := input.Has("form_id") && input.Value("form_id") != nil &&
+		phparray.LooseEqual(input.Value("form_id"), formID) && phparray.ToBool(input.Value("form_build_id"))
+	var form *phparray.Array
+	if checkCache {
+		form, err = b.GetCache(ctx, phparray.ScalarString(input.Value("form_build_id")), state)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if form == nil {
+		var before *State
+		if checkCache {
+			before = cloneState(state)
+		}
+		form, err = b.RetrieveForm(ctx, formID, state)
+		if err != nil {
+			return nil, err
+		}
+		if err := b.PrepareForm(ctx, formID, form, state); err != nil {
+			return nil, err
+		}
+		if checkCache {
+			cacheFormState := state.CacheableArray()
+			cacheFormState.Set("always_process", state.AlwaysProcess())
+			cacheFormState.Set("temporary", state.Temporary())
+			*state = *before
+			state.SetFormState(cacheFormState)
+		}
+	}
+
+	query := url.Values{}
+	if httpReq != nil {
+		query = httpReq.URL.Query()
+	}
+	ajaxFormRequest := query.Has(AjaxFormRequest)
+	if ajaxFormRequest || (httpReq != nil && httpReq.Header.Get(HTMXRequest) != "") {
+		state.DisableRedirect(true)
+	}
+
+	response, err := b.ProcessForm(ctx, formID, form, state)
+	if err != nil {
+		return nil, err
+	}
+
+	var requestFormID any
+	if query.Has("form_id") {
+		requestFormID = query.Get("form_id")
+	} else if httpReq != nil {
+		if httpReq.PostForm == nil {
+			_ = httpReq.ParseForm()
+		}
+		if v, ok := httpReq.PostForm["form_id"]; ok && len(v) > 0 {
+			requestFormID = v[0]
+		}
+	}
+	if ajaxFormRequest && !phparray.ToBool(requestFormID) {
+		size := int64(defaultUploadMaxSize)
+		if b.FileUploadMaxSize != nil {
+			size = b.FileUploadMaxSize()
+		}
+		return nil, &BrokenPostRequestException{Size: size}
+	}
+	if ajaxFormRequest && state.IsProcessingInput() && phparray.LooseEqual(requestFormID, formID) {
+		return nil, &AjaxException{Form: form, State: state}
+	}
+	if response != nil {
+		enforced := &EnforcedResponse{Response: response}
+		if r, ok := response.(RedirectResponse); ok {
+			enforced.Redirect = r.TargetURL()
+		}
+		return nil, enforced
+	}
+	return form, nil
+}
+
+// RebuildForm is rebuildForm(): the form built again from the form object, for the next
+// step of a multistep form or after an Ajax submission. oldForm may be nil.
+func (b *Builder) RebuildForm(ctx context.Context, formID string, state *State, oldForm *phparray.Array) (*phparray.Array, error) {
 	form, err := b.RetrieveForm(ctx, formID, state)
 	if err != nil {
 		return nil, err
 	}
+	if state.IsMethodType("POST") {
+		if _, err := state.SetCached(true); err != nil {
+			return nil, err
+		}
+	}
+	if !state.HasAnyErrors() {
+		render.HTMLIDs(ctx).Reset()
+	}
+	rebuildInfo := state.RebuildInfo()
+	copyInfo, _ := rebuildInfo.Value("copy").(*phparray.Array)
+	enforceOldBuildID := oldForm != nil && isset(oldForm, "#build_id") && copyInfo != nil && phparray.ToBool(copyInfo.Value("#build_id"))
+	oldFormIsMutableCopy := oldForm != nil && isset(oldForm, "#build_id_old")
+	if enforceOldBuildID || oldFormIsMutableCopy {
+		form.Set("#build_id", oldForm.Value("#build_id"))
+		if oldFormIsMutableCopy {
+			form.Set("#build_id_old", oldForm.Value("#build_id_old"))
+		}
+	} else {
+		if oldForm != nil && isset(oldForm, "#build_id") {
+			form.Set("#build_id_old", oldForm.Value("#build_id"))
+		}
+		form.Set("#build_id", "form-"+utility.RandomBytesBase64(32))
+	}
+	if oldForm != nil && isset(oldForm, "#action") && copyInfo != nil && phparray.ToBool(copyInfo.Value("#action")) {
+		form.Set("#action", oldForm.Value("#action"))
+	}
 	if err := b.PrepareForm(ctx, formID, form, state); err != nil {
 		return nil, err
 	}
-	form, err = b.ProcessForm(ctx, formID, form, state)
+	state.SetGroups(phparray.New())
+	unprocessed := form.Copy()
+	form, err = b.DoBuildForm(ctx, formID, form, state)
 	if err != nil {
 		return nil, err
 	}
-	if r := state.Response(); r != nil {
-		if url, ok := r.(redirectURL); ok {
-			return nil, &EnforcedResponse{Redirect: string(url)}
+	if state.IsCached() {
+		if err := b.SetCache(ctx, phparray.ScalarString(form.Value("#build_id")), unprocessed, state); err != nil {
+			return nil, err
 		}
-		return nil, &EnforcedResponse{Response: r}
 	}
 	return form, nil
+}
+
+// GetCache is getCache().
+func (b *Builder) GetCache(ctx context.Context, formBuildID string, state *State) (*phparray.Array, error) {
+	if b.FormCache == nil {
+		return nil, nil
+	}
+	return b.FormCache.GetCache(ctx, formBuildID, state)
+}
+
+// SetCache is setCache().
+func (b *Builder) SetCache(ctx context.Context, formBuildID string, form *phparray.Array, state *State) error {
+	if b.FormCache == nil {
+		return nil
+	}
+	return b.FormCache.SetCache(ctx, formBuildID, form, state)
+}
+
+// DeleteCache is deleteCache().
+func (b *Builder) DeleteCache(ctx context.Context, formBuildID string) error {
+	if b.FormCache == nil {
+		return nil
+	}
+	return b.FormCache.DeleteCache(ctx, formBuildID)
+}
+
+// SubmitForm is submitForm(): a programmatic submission of formArg with state's values.
+func (b *Builder) SubmitForm(ctx context.Context, formArg any, state *State, args ...any) error {
+	if list, ok := state.BuildInfo().Value("args").(*phparray.Array); !ok || list.Len() == 0 {
+		l := phparray.New()
+		for _, a := range args {
+			l.Append(a)
+		}
+		state.AddBuildInfo("args", l)
+	}
+	state.SetUserInput(state.Values())
+	state.SetProgrammed(true)
+	formID, err := b.GetFormID(formArg, state)
+	if err != nil {
+		return err
+	}
+	form, err := b.RetrieveForm(ctx, formID, state)
+	if err != nil {
+		return err
+	}
+	state.SetSubmitted()
+	state.SetValidationEnforced(true)
+	state.ClearErrors()
+	if err := b.PrepareForm(ctx, formID, form, state); err != nil {
+		return err
+	}
+	_, err = b.ProcessForm(ctx, formID, form, state)
+	return err
 }
 
 // requestInput is $request->query->all() or $request->request->all().
@@ -149,18 +373,12 @@ func requestInput(req *sdk.Request, get bool) *phparray.Array {
 	if get {
 		return phparray.ParseQuery(req.HTTP.URL.RawQuery)
 	}
-	if err := req.HTTP.ParseForm(); err != nil {
-		return phparray.New()
+	if req.HTTP.PostForm == nil {
+		if err := req.HTTP.ParseForm(); err != nil {
+			return phparray.New()
+		}
 	}
 	return phparray.ParseQuery(req.HTTP.PostForm.Encode())
-}
-
-func (b *Builder) getFormID(f Form, state *State) string {
-	state.SetFormObject(f)
-	if base, ok := f.(interface{ BaseFormID() string }); ok {
-		state.AddBuildInfo("base_form_id", base.BaseFormID())
-	}
-	return f.FormID()
 }
 
 // RetrieveForm is retrieveForm(): the form object's buildForm().
@@ -175,6 +393,9 @@ func (b *Builder) RetrieveForm(ctx context.Context, formID string, state *State)
 	out, err := state.FormObject().BuildForm(ctx, form, state)
 	if err != nil {
 		return nil, err
+	}
+	if out == nil {
+		out = phparray.New()
 	}
 	out.Set("#form_id", formID)
 	return out, nil
@@ -307,39 +528,79 @@ func buildFormAction(ctx context.Context) string {
 	return utility.FilterBadProtocol(action, nil)
 }
 
-// ProcessForm is processForm().
-func (b *Builder) ProcessForm(ctx context.Context, formID string, form *phparray.Array, state *State) (*phparray.Array, error) {
+// ProcessForm is processForm(): form is built, its input validated and submitted, and it is
+// rebuilt or cached as needed. form is changed in place, as PHP's by-reference $form; the
+// result is the response the submission produced, or nil.
+func (b *Builder) ProcessForm(ctx context.Context, formID string, form *phparray.Array, state *State) (any, error) {
 	state.SetValues(phparray.New())
-	form, err := b.DoBuildForm(ctx, formID, form, state)
+	if state.IsMethodType("get") && state.AlwaysProcess() {
+		input := state.UserInput()
+		if input == nil {
+			input = phparray.New()
+		}
+		if !isset(input, "form_build_id") {
+			input.Set("form_build_id", form.Value("#build_id"))
+		}
+		if !isset(input, "form_id") {
+			input.Set("form_id", formID)
+		}
+		if !isset(input, "form_token") && isset(form, "#token") {
+			input.Set("form_token", b.CSRF.Get(ctx, phparray.ScalarString(form.Value("#token"))))
+		}
+		state.SetUserInput(input)
+	}
+	unprocessed := form.Copy()
+	built, err := b.DoBuildForm(ctx, formID, form, state)
 	if err != nil {
 		return nil, err
 	}
-	if !state.IsProcessingInput() {
-		return form, nil
-	}
-	buttons := state.Buttons()
-	if state.IsProgrammed() && state.TriggeringElement() == nil && len(buttons) == 1 {
-		state.SetTriggeringElement(buttons[0])
-	}
-	if err := b.validateForm(ctx, formID, form, state); err != nil {
-		return nil, err
-	}
-	if !state.IsRebuilding() && !state.HasAnyErrors() {
-		if err := b.doSubmitForm(ctx, form, state); err != nil {
+	replaceContents(form, built)
+	if state.IsProcessingInput() {
+		buttons := state.Buttons()
+		if state.IsProgrammed() && state.TriggeringElement() == nil && len(buttons) == 1 {
+			state.SetTriggeringElement(buttons[0])
+		}
+		if err := b.validateForm(ctx, formID, form, state); err != nil {
 			return nil, err
 		}
-		if state.Response() != nil {
-			return form, nil
+		if !state.IsRebuilding() && !state.HasAnyErrors() {
+			submitted := state.IsSubmitted()
+			if err := b.doSubmitForm(ctx, form, state); err != nil {
+				return nil, err
+			}
+			// FormSubmitter::doSubmitForm() returns the response, if any, of a submitted
+			// form.
+			var submitResponse any
+			if submitted {
+				submitResponse = state.Response()
+			}
+			if state.IsCached() {
+				if err := b.DeleteCache(ctx, phparray.ScalarString(form.Value("#build_id"))); err != nil {
+					return nil, err
+				}
+			}
+			if submitResponse != nil {
+				return submitResponse, nil
+			}
+		}
+		if state.IsProgrammed() {
+			return nil, nil
+		}
+		if (state.IsRebuilding() || !state.IsExecuted()) && !state.HasAnyErrors() {
+			state.SetRebuild(true)
+			rebuilt, err := b.RebuildForm(ctx, formID, state, form)
+			if err != nil {
+				return nil, err
+			}
+			replaceContents(form, rebuilt)
 		}
 	}
-	if state.IsProgrammed() {
-		return form, nil
+	if !state.IsRebuilding() && state.IsCached() {
+		if err := b.SetCache(ctx, phparray.ScalarString(form.Value("#build_id")), unprocessed, state); err != nil {
+			return nil, err
+		}
 	}
-	if (state.IsRebuilding() || !state.IsExecuted()) && !state.HasAnyErrors() {
-		// rebuildForm() needs the form cache, which is not ported.
-		return nil, fmt.Errorf("form: %s needs a rebuild, which Gopal does not support yet", formID)
-	}
-	return form, nil
+	return nil, nil
 }
 
 // DoBuildForm is doBuildForm(): element defaults, ids, input values and #process for the
@@ -372,6 +633,13 @@ func (b *Builder) DoBuildForm(ctx context.Context, formID string, element *phpar
 					b.setInvalidTokenError(state)
 					state.SetInvalidToken(true)
 					state.SetUserInput(phparray.New())
+					if req := sdk.FromContext(ctx); req != nil && req.HTTP != nil {
+						// The request's POST data and files are emptied too. PHP also overrides
+						// $_POST and $_FILES, which Go does not have.
+						req.HTTP.PostForm = url.Values{}
+						req.HTTP.Form = req.HTTP.URL.Query()
+						req.HTTP.MultipartForm = nil
+					}
 				}
 			}
 		} else {
@@ -486,7 +754,7 @@ func (b *Builder) DoBuildForm(ctx context.Context, formID string, element *phpar
 		element.Set("#after_build_done", true)
 	}
 	if element.Value("#type") == "file" {
-		state.SetHasFileElement()
+		state.SetHasFileElement(true)
 	}
 	if isForm {
 		if state.HasFileElement() {
@@ -548,7 +816,7 @@ func (b *Builder) handleInputElement(ctx context.Context, formID string, element
 		((state.IsProgrammed() && state.IsBypassingProgrammedAccessChecks()) ||
 			(state.IsProcessingInput() && isElementAccessible(element)))
 	if !element.Has("#value") {
-		valueFn, err := b.valueFunc(element.Value("#value_callback"))
+		valueFn, valueCallable, err := b.valueFunc(element.Value("#value_callback"))
 		if err != nil {
 			return err
 		}
@@ -560,7 +828,7 @@ func (b *Builder) handleInputElement(ctx context.Context, formID string, element
 				exists = true
 			}
 			if exists {
-				if !state.HasInvalidToken() {
+				if !state.HasInvalidToken() || b.valueCallableIsSafe(valueCallable) {
 					v, err := valueFn(ctx, element, input, state)
 					if err != nil {
 						return err
@@ -680,20 +948,20 @@ func defaultValueCallback(ctx context.Context, element *phparray.Array, input an
 	return nil, nil
 }
 
-func (b *Builder) valueFunc(cb any) (ValueFunc, error) {
+func (b *Builder) valueFunc(cb any) (ValueFunc, any, error) {
 	if cb == nil {
-		return defaultValueCallback, nil
+		return defaultValueCallback, defaultValueCallable, nil
 	}
 	switch fn := b.lookup(cb).(type) {
 	case ValueFunc:
-		return fn, nil
+		return fn, cb, nil
 	case func(context.Context, *phparray.Array, any, *State) (any, error):
-		return fn, nil
+		return fn, cb, nil
 	case nil:
 		// is_callable() fails: FormElementBase::valueCallback.
-		return defaultValueCallback, nil
+		return defaultValueCallback, defaultValueCallable, nil
 	}
-	return nil, fmt.Errorf("form: unknown #value_callback %v", cb)
+	return nil, nil, fmt.Errorf("form: unknown #value_callback %v", cb)
 }
 
 // handler resolves a #validate or #submit callback: "::name" is the form object's method
@@ -758,4 +1026,70 @@ func stringOf(v any) string {
 		return s.String()
 	}
 	return phparray.ScalarString(v)
+}
+
+// defaultValueCallable is the value callback of elements without a callable one.
+const defaultValueCallable = `\Drupal\Core\Render\Element\FormElementBase::valueCallback`
+
+// safeCoreValueCallables is $safeCoreValueCallables: the value callbacks that are safe to
+// call with the input of a form whose token is invalid.
+var safeCoreValueCallables = []string{
+	`Drupal\Core\Render\Element\Checkbox::valueCallback`,
+	`Drupal\Core\Render\Element\Checkboxes::valueCallback`,
+	`Drupal\Core\Render\Element\Email::valueCallback`,
+	`Drupal\Core\Render\Element\FormElementBase::valueCallback`,
+	`Drupal\Core\Render\Element\MachineName::valueCallback`,
+	`Drupal\Core\Render\Element\Number::valueCallback`,
+	`Drupal\Core\Render\Element\PathElement::valueCallback`,
+	`Drupal\Core\Render\Element\Password::valueCallback`,
+	`Drupal\Core\Render\Element\PasswordConfirm::valueCallback`,
+	`Drupal\Core\Render\Element\Radio::valueCallback`,
+	`Drupal\Core\Render\Element\Radios::valueCallback`,
+	`Drupal\Core\Render\Element\Range::valueCallback`,
+	`Drupal\Core\Render\Element\Search::valueCallback`,
+	`Drupal\Core\Render\Element\Select::valueCallback`,
+	`Drupal\Core\Render\Element\Tableselect::valueCallback`,
+	`Drupal\Core\Render\Element\Table::valueCallback`,
+	`Drupal\Core\Render\Element\Tel::valueCallback`,
+	`Drupal\Core\Render\Element\Textarea::valueCallback`,
+	`Drupal\Core\Render\Element\Textfield::valueCallback`,
+	`Drupal\Core\Render\Element\Token::valueCallback`,
+	`Drupal\Core\Render\Element\Url::valueCallback`,
+	`Drupal\Core\Render\Element\Weight::valueCallback`,
+}
+
+// valueCallableIsSafe is valueCallableIsSafe(): whether the callable, by its PHP callable
+// name ("Class::method" or [class, method]), is one of the safe core value callbacks. A Go
+// function, like a PHP closure, has no such name and is never safe.
+func (b *Builder) valueCallableIsSafe(callable any) bool {
+	var name string
+	switch c := callable.(type) {
+	case string:
+		name = c
+	case *phparray.Array:
+		class, cok := c.Value(int64(0)).(string)
+		method, mok := c.Value(int64(1)).(string)
+		if c.Len() != 2 || !cok || !mok {
+			return false
+		}
+		name = class + "::" + method
+	default:
+		return false
+	}
+	return slices.Contains(safeCoreValueCallables, strings.TrimLeft(name, `\`))
+}
+
+// cloneState is `clone $form_state`: a copy whose arrays are copies, as PHP's arrays are
+// values.
+func cloneState(s *State) *State {
+	c := *s
+	c.SetBuildInfo(s.BuildInfo().Copy())
+	c.SetRebuildInfo(s.RebuildInfo().Copy())
+	c.SetStorage(s.Storage().Copy())
+	c.SetTemporary(s.Temporary().Copy())
+	c.SetGroups(s.Groups().Copy())
+	c.SetCleanValueKeys(s.CleanValueKeys().Copy())
+	c.AssignValues(s.Values().Copy())
+	c.SetUserInput(s.UserInput().Copy())
+	return &c
 }

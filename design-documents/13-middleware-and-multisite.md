@@ -171,6 +171,9 @@ middleware:
   multisite:                                # remove this block for single-site deployments
     plugin: multisite
     config: { registry: { file: /etc/gopal/sites.yaml }, boot: { lazy: true, max_active_sites: 200, idle_evict: 30m } }
+  prometheus:                               # optional standard plugin: monitoring endpoint
+    plugin: prometheus
+    config: { listen: "127.0.0.1:9464", path: /metrics }   # or serve on the main listener with allow: [10.0.0.0/8]
 ```
 
 **Built-in server-tier middleware.** These ship in the host and are enabled by default unless marked otherwise:
@@ -181,7 +184,7 @@ middleware:
 | `request_id` | |
 | `real_ip` | Drupal `reverse_proxy*` semantics |
 | `access_log` | |
-| `metrics` | |
+| `metrics` | Collects only: request counts and durations, middleware timings and the counters that code registers through `Metrics()`. It exports nothing; an exporter plugin such as `prometheus` publishes them. |
 | `max_body` | |
 | `timeout` | |
 | `compression` | Disabled for BigPipe responses until their first flush |
@@ -193,11 +196,14 @@ middleware:
 
 | Plugin | Notes |
 |---|---|
-| `multisite` | §5 |
+| `multisite` | §5. **The first middleware plugin**, and so the pilot that proves server-tier plugin loading (manifest, ABI check, static fallback, config block). |
 | `rate_limit` | Memory or Redis |
 | `ip_filter` | Server-wide CIDR allow and deny lists, complementing the per-site `ban` module |
 | `security_headers` | |
 | `maintenance_gate` | Server-wide maintenance with `Retry-After` |
+| `prometheus` | **Standard monitoring option and the second middleware plugin, right after `multisite`** (owner decisions 2026-12-06). Ships with Gopal, loaded only when its block is in `gopal.server.yaml`; without it there is no endpoint and no exporter overhead. It publishes the `metrics` collector's data in the Prometheus text format: requests and latency per route and site, middleware durations, database pool and query timings, cache hits and misses per bin, render-cache and placeholder statistics, cron and queue runs, and Go runtime and process metrics. By default it serves `/metrics` on a separate listen address; on the main listener it requires an allow-list, because Drupal has no permission for it. Never routed to a site. |
+
+**Exporters are plugins.** Monitoring follows the same rule as multisite: the host only collects, and what leaves the process is an optional plugin. Other exporters (OpenTelemetry, StatsD) can be written against the same collector interface without host changes.
 
 **Site-tier middleware from modules.** `r.Middleware(...)` from doc 03 §4 becomes `r.Middleware(mw.Definition{Tier: mw.Site, …})`. It gains the same constraints, matchers, capabilities and interception helpers. Its priority numbers stay Drupal's, so ported modules keep their ordering semantics. For example, `ban` stays at 250, before the page cache at 200.
 
@@ -307,6 +313,6 @@ registered ──first request──► booting ──ok──► active ──i
 | Stage | Work |
 |---|---|
 | Stage 1 (tests) | Port the `StackMiddleware`, `DrupalKernel` and trusted-host tests listed in §5.3. Add new tests for the mw framework: ordering, capabilities, interception with Flusher/Hijacker, reload drain. |
-| Stage 2 (foundations) | **The mw framework, both tiers**, the built-in server-tier middleware and `singlesite`. Every later stage depends on it. |
-| Stage 4 (M-H) | **The `multisite` plugin**, built early because it shapes the settings, DB, cache-key and cron design. It ships as optional. Plus `site:import-drupal` for Drupal multisite installs. |
+| Stage 2 (foundations) | **The mw framework, both tiers**, the built-in server-tier middleware (including the `metrics` collector) and `singlesite`. Every later stage depends on it. |
+| Stage 4 (M-H) | **The `multisite` plugin, the first middleware module** (and the pilot for §4 loading), built early because it shapes the settings, DB, cache-key and cron design. It ships as optional. Plus `site:import-drupal` for Drupal multisite installs. **Then `prometheus`, the second middleware module**, on the `metrics` collector from Stage 2. |
 | Stage 5 and later | Optional middleware plugins (`rate_limit`, `ip_filter`, `security_headers`, `maintenance_gate`) as needed. |

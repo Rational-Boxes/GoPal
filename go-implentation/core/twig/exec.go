@@ -78,6 +78,9 @@ func (r *renderer) exec(f *frame, n Node) {
 
 // printString converts a printed value to text (echo).
 func (r *renderer) printString(f *frame, v any) string {
+	if r.env.sandbox != nil {
+		r.ensureToStringAllowed(v, f.line, f.tpl.src)
+	}
 	s, err := php.ToString(v)
 	throwErr(err)
 	return s

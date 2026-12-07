@@ -109,6 +109,10 @@ func Open(ctx context.Context, options *phparray.Array) (*db.Connection, error) 
 		}
 		return nil, err
 	}
+	if err := db.CheckPrefix(options); err != nil {
+		pool.Close()
+		return nil, err
+	}
 	conn := db.NewConnection(Dialect{}, options)
 	conn.SetClient(&Client{pool: pool})
 	return conn, nil
@@ -346,3 +350,6 @@ func (Dialect) FullQualifiedTableName(options *phparray.Array, prefix, table str
 	}
 	return optionString(options, "database") + "." + schema + "." + prefix + table
 }
+
+// JSONTestQuery is hasJson()'s query.
+func (Dialect) JSONTestQuery() string { return `SELECT JSON_TYPEOF('1')` }

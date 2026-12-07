@@ -7,6 +7,7 @@ package kernel_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 )
 
@@ -35,5 +36,40 @@ import (
 //	  $this->assertEquals($expected, get_class($select_extender_extended));
 //	}
 func SelectExtenderTest_testExtend(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	expected, namespace, extend := a.Str(0), a.Str(1), a.Str(2)
+	// adapt: the class loader becomes the driver class registry, filled with the classes of
+	// the fixture drivers' directories; the search module's SearchQuery and ViewsSearchQuery,
+	// not ported, are registered as the select extenders they extend.
+	db.RegisterDriverClass(`Drupal\core_fake\Driver\Database\coreFake`, `Install\Tasks`)
+	db.RegisterDriverClass(`Drupal\core_fake\Driver\Database\CoreFakeWithAllCustomClasses`,
+		"Condition", "Delete", "ExceptionHandler", "Insert", `Install\Tasks`, "Merge",
+		"PagerSelectExtender", "Schema", "SearchQuery", "Select", "TableSortExtender",
+		"Transaction", "Truncate", "Update", "Upsert", "ViewsSearchQuery")
+	db.RegisterSelectExtender(`Drupal\search\SearchQuery`, func(*db.SelectExtender) {})
+	db.RegisterSelectExtender(`Drupal\search\ViewsSearchQuery`, func(*db.SelectExtender) {})
+	t.Cleanup(func() {
+		db.UnregisterDriverClasses(`Drupal\core_fake\Driver\Database\coreFake`)
+		db.UnregisterDriverClasses(`Drupal\core_fake\Driver\Database\CoreFakeWithAllCustomClasses`)
+		db.UnregisterSelectExtender(`Drupal\search\SearchQuery`)
+		db.UnregisterSelectExtender(`Drupal\search\ViewsSearchQuery`)
+	})
+	connection := db.NewConnection(stubDriver{}, arr("namespace", namespace))
+	// Tests the method \Drupal\Core\Database\Query\Select::extend().
+	selectQuery := must(connection.Select("test", "", nil).Extend(extend))
+	assertEquals(t, expected, selectQuery.Class)
+	// Get an instance of the class \Drupal\Core\Database\Query\SelectExtender.
+	selectExtender := must(connection.Select("test", "", nil).Extend(db.SelectExtenderClass))
+	assertEquals(t, db.SelectExtenderClass, selectExtender.Class)
+	// Tests the method \Drupal\Core\Database\Query\SelectExtender::extend().
+	selectExtenderExtended := must(selectExtender.Extend(extend))
+	assertEquals(t, expected, selectExtenderExtended.Class)
 }
+
+// stubDriver is Drupal\Tests\Core\Database\Stub\StubConnection's driver: no identifier
+// quotes and no driver changes.
+type stubDriver struct{ db.GenericDialect }
+
+func (stubDriver) Quotes() db.Identifiers { return db.Identifiers{} }
+func (stubDriver) Name() string           { return "stub" }
+func (stubDriver) DatabaseType() string   { return "stub" }
+func (stubDriver) Namespace() string      { return `Drupal\Tests\Core\Database\Stub` }

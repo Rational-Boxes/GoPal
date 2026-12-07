@@ -7,7 +7,10 @@ package element_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/render/element"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // ProceduralApiDeprecationTest_setUp ports:
@@ -17,7 +20,9 @@ import (
 //	  include_once $this->root . '/core/includes/common.inc';
 //	}
 func ProceduralApiDeprecationTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	testkit.UnitTestCaseSetUp(t)
+	// adapt: hide() and show() are element.Hide and element.Show; there is no common.inc to
+	// include.
 }
 
 // ProceduralApiDeprecationTest_testHideDeprecation ports:
@@ -28,7 +33,9 @@ func ProceduralApiDeprecationTest_setUp(t *testing.T) {
 //	  $this->assertEquals(['#printed' => TRUE], hide($element));
 //	}
 func ProceduralApiDeprecationTest_testHideDeprecation(t *testing.T) {
-	testkit.TODO(t)
+	el := phparray.New()
+	// adapt: Go has no deprecation notices; Hide is marked Deprecated in its doc comment.
+	assert.Equal[any](t, phparray.Of("#printed", true), element.Hide(el))
 }
 
 // ProceduralApiDeprecationTest_testShowDeprecation ports:
@@ -39,5 +46,7 @@ func ProceduralApiDeprecationTest_testHideDeprecation(t *testing.T) {
 //	  $this->assertEquals(['#printed' => FALSE], show($element));
 //	}
 func ProceduralApiDeprecationTest_testShowDeprecation(t *testing.T) {
-	testkit.TODO(t)
+	el := phparray.New()
+	// adapt: Go has no deprecation notices; Show is marked Deprecated in its doc comment.
+	assert.Equal[any](t, phparray.Of("#printed", false), element.Show(el))
 }

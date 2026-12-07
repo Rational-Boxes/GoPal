@@ -7,7 +7,8 @@ package kernel_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // TaggingTest_testHasTag ports:
@@ -23,7 +24,12 @@ import (
 //	  $this->assertFalse($query->hasTag('other'), 'hasTag() returned false.');
 //	}
 func TaggingTest_testHasTag(t *testing.T) {
-	testkit.TODO(t)
+	query := connection.Select("test", "", nil)
+	query.AddField("test", "name", "")
+	query.AddField("test", "age", "age")
+	query.AddTag("test")
+	assert.True(t, query.HasTag("test"), "hasTag() returned true.")
+	assert.False(t, query.HasTag("other"), "hasTag() returned false.")
 }
 
 // TaggingTest_testHasAllTags ports:
@@ -40,7 +46,13 @@ func TaggingTest_testHasTag(t *testing.T) {
 //	  $this->assertFalse($query->hasAllTags('test', 'stuff'), 'hasAllTags() returned false.');
 //	}
 func TaggingTest_testHasAllTags(t *testing.T) {
-	testkit.TODO(t)
+	query := connection.Select("test", "", nil)
+	query.AddField("test", "name", "")
+	query.AddField("test", "age", "age")
+	query.AddTag("test")
+	query.AddTag("other")
+	assert.True(t, query.HasAllTags("test", "other"), "hasAllTags() returned true.")
+	assert.False(t, query.HasAllTags("test", "stuff"), "hasAllTags() returned false.")
 }
 
 // TaggingTest_testHasAnyTag ports:
@@ -56,7 +68,12 @@ func TaggingTest_testHasAllTags(t *testing.T) {
 //	  $this->assertFalse($query->hasAnyTag('other', 'stuff'), 'hasAnyTag() returned false.');
 //	}
 func TaggingTest_testHasAnyTag(t *testing.T) {
-	testkit.TODO(t)
+	query := connection.Select("test", "", nil)
+	query.AddField("test", "name", "")
+	query.AddField("test", "age", "age")
+	query.AddTag("test")
+	assert.True(t, query.HasAnyTag("test", "other"), "hasAnyTag() returned true.")
+	assert.False(t, query.HasAnyTag("other", "stuff"), "hasAnyTag() returned false.")
 }
 
 // TaggingTest_testExtenderHasTag ports:
@@ -73,7 +90,12 @@ func TaggingTest_testHasAnyTag(t *testing.T) {
 //	  $this->assertFalse($query->hasTag('other'), 'hasTag() returned false.');
 //	}
 func TaggingTest_testExtenderHasTag(t *testing.T) {
-	testkit.TODO(t)
+	query := must(connection.Select("test", "", nil).Extend(db.SelectExtenderClass))
+	query.AddField("test", "name", "")
+	query.AddField("test", "age", "age")
+	query.AddTag("test")
+	assert.True(t, query.HasTag("test"), "hasTag() returned true.")
+	assert.False(t, query.HasTag("other"), "hasTag() returned false.")
 }
 
 // TaggingTest_testExtenderHasAllTags ports:
@@ -91,7 +113,13 @@ func TaggingTest_testExtenderHasTag(t *testing.T) {
 //	  $this->assertFalse($query->hasAllTags('test', 'stuff'), 'hasAllTags() returned false.');
 //	}
 func TaggingTest_testExtenderHasAllTags(t *testing.T) {
-	testkit.TODO(t)
+	query := must(connection.Select("test", "", nil).Extend(db.SelectExtenderClass))
+	query.AddField("test", "name", "")
+	query.AddField("test", "age", "age")
+	query.AddTag("test")
+	query.AddTag("other")
+	assert.True(t, query.HasAllTags("test", "other"), "hasAllTags() returned true.")
+	assert.False(t, query.HasAllTags("test", "stuff"), "hasAllTags() returned false.")
 }
 
 // TaggingTest_testExtenderHasAnyTag ports:
@@ -108,7 +136,12 @@ func TaggingTest_testExtenderHasAllTags(t *testing.T) {
 //	  $this->assertFalse($query->hasAnyTag('other', 'stuff'), 'hasAnyTag() returned false.');
 //	}
 func TaggingTest_testExtenderHasAnyTag(t *testing.T) {
-	testkit.TODO(t)
+	query := must(connection.Select("test", "", nil).Extend(db.SelectExtenderClass))
+	query.AddField("test", "name", "")
+	query.AddField("test", "age", "age")
+	query.AddTag("test")
+	assert.True(t, query.HasAnyTag("test", "other"), "hasAnyTag() returned true.")
+	assert.False(t, query.HasAnyTag("other", "stuff"), "hasAnyTag() returned false.")
 }
 
 // TaggingTest_testMetaData ports:
@@ -132,5 +165,16 @@ func TaggingTest_testExtenderHasAnyTag(t *testing.T) {
 //	  $this->assertNull($return, 'Non-existent key returned NULL.');
 //	}
 func TaggingTest_testMetaData(t *testing.T) {
-	testkit.TODO(t)
+	query := connection.Select("test", "", nil)
+	query.AddField("test", "name", "")
+	query.AddField("test", "age", "age")
+	data := arr(
+		"a", "A",
+		"b", "B",
+	)
+	query.AddMetaData("test", data)
+	ret := query.GetMetaData("test")
+	assertEquals(t, data, ret, "Correct metadata returned.")
+	ret = query.GetMetaData("not_here")
+	assert.Nil(t, ret, "Non-existent key returned NULL.")
 }

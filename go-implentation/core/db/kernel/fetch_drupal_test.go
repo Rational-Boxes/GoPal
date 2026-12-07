@@ -5,9 +5,13 @@
 package kernel_test
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // FetchTest_testQueryFetchDefault ports:
@@ -25,7 +29,15 @@ import (
 //	  $this->assertCount(1, $records, 'There is only one record.');
 //	}
 func FetchTest_testQueryFetchDefault(t *testing.T) {
-	testkit.TODO(t)
+	records := []any{}
+	result := query(t, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(25)))
+	assert.True(t, result != nil)
+	for _, record := range rows(t, result) {
+		records = append(records, record)
+		assert.True(t, isObject(record))
+		assert.Same(t, "John", prop(record, "name"))
+	}
+	assert.Len(t, 1, records, "There is only one record.")
 }
 
 // FetchTest_testQueryFetchColumn ports:
@@ -37,7 +49,9 @@ func FetchTest_testQueryFetchDefault(t *testing.T) {
 //	  $this->assertSame('John', $statement->fetch());
 //	}
 func FetchTest_testQueryFetchColumn(t *testing.T) {
-	testkit.TODO(t)
+	statement := query(t, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(25)))
+	statement.SetFetchMode(db.FetchColumn, 0, nil)
+	assert.Same(t, "John", fetch(t, statement))
 }
 
 // FetchTest_testQueryFetchColumnOutOfRange ports:
@@ -51,7 +65,12 @@ func FetchTest_testQueryFetchColumn(t *testing.T) {
 //	  $statement->fetch();
 //	}
 func FetchTest_testQueryFetchColumnOutOfRange(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: \ValueError is the ErrInvalidColumn sentinel.
+	statement := query(t, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(25)))
+	statement.SetFetchMode(db.FetchColumn, 200, nil)
+	_, _, err := statement.Fetch(nil)
+	assert.ErrorIs(t, err, db.ErrInvalidColumn)
+	assert.ErrorContains(t, err, "Invalid column index")
 }
 
 // FetchTest_testQueryFetchObject ports:
@@ -68,7 +87,14 @@ func FetchTest_testQueryFetchColumnOutOfRange(t *testing.T) {
 //	  $this->assertCount(1, $records, 'There is only one record.');
 //	}
 func FetchTest_testQueryFetchObject(t *testing.T) {
-	testkit.TODO(t)
+	records := []any{}
+	result := must(connection.Query(ctx, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(25)), &db.QueryOptions{Fetch: db.FetchObject}))
+	for _, record := range rows(t, result) {
+		records = append(records, record)
+		assert.True(t, isObject(record))
+		assert.Same(t, "John", prop(record, "name"))
+	}
+	assert.Len(t, 1, records, "There is only one record.")
 }
 
 // FetchTest_testQueryFetchArray ports:
@@ -86,7 +112,17 @@ func FetchTest_testQueryFetchObject(t *testing.T) {
 //	  $this->assertCount(1, $records, 'There is only one record.');
 //	}
 func FetchTest_testQueryFetchArray(t *testing.T) {
-	testkit.TODO(t)
+	records := []any{}
+	result := must(connection.Query(ctx, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(25)), &db.QueryOptions{Fetch: db.FetchAssociative}))
+	for _, record := range rows(t, result) {
+		records = append(records, record)
+		row, isArray := record.(*phparray.Array)
+		if assert.True(t, isArray) {
+			assert.True(t, row.Has("name"))
+			assert.Same(t, "John", row.Value("name"))
+		}
+	}
+	assert.Len(t, 1, records, "There is only one record.")
 }
 
 // FetchTest_testQueryFetchClass ports:
@@ -103,7 +139,16 @@ func FetchTest_testQueryFetchArray(t *testing.T) {
 //	  $this->assertCount(1, $records, 'There is only one record.');
 //	}
 func FetchTest_testQueryFetchClass(t *testing.T) {
-	testkit.TODO(t)
+	records := []any{}
+	result := must(connection.Query(ctx, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(25)), &db.QueryOptions{FetchClass: newFakeRecord}))
+	for _, record := range rows(t, result) {
+		records = append(records, record)
+		r, isFakeRecord := record.(*FakeRecord)
+		if assert.True(t, isFakeRecord) {
+			assert.Same(t, "John", r.Name)
+		}
+	}
+	assert.Len(t, 1, records, "There is only one record.")
 }
 
 // FetchTest_testQueryFetchObjectClass ports:
@@ -120,7 +165,24 @@ func FetchTest_testQueryFetchClass(t *testing.T) {
 //	  $this->assertSame(1, $records, 'There is only one record.');
 //	}
 func FetchTest_testQueryFetchObjectClass(t *testing.T) {
-	testkit.TODO(t)
+	records := int64(0)
+	query := query(t, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(25)))
+	for {
+		result, ok, err := query.FetchObject(newFakeRecord, []any{int64(1)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			break
+		}
+		records += 1
+		r, isFakeRecord := result.(*FakeRecord)
+		if assert.True(t, isFakeRecord) {
+			assert.Same(t, "John", r.Name, "25 year old is John.")
+			assert.Same(t, int64(1), r.FakeArg, "The record has received an argument through its constructor.")
+		}
+	}
+	assert.Same(t, int64(1), records, "There is only one record.")
 }
 
 // FetchTest_testQueryFetchObjectClassNoConstructorArgs ports:
@@ -137,7 +199,24 @@ func FetchTest_testQueryFetchObjectClass(t *testing.T) {
 //	  $this->assertSame(1, $records);
 //	}
 func FetchTest_testQueryFetchObjectClassNoConstructorArgs(t *testing.T) {
-	testkit.TODO(t)
+	records := int64(0)
+	query := query(t, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(25)))
+	for {
+		result, ok, err := query.FetchObject(newFakeRecord, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			break
+		}
+		records += 1
+		r, isFakeRecord := result.(*FakeRecord)
+		if assert.True(t, isFakeRecord) {
+			assert.Same(t, "John", r.Name)
+			assert.Same(t, int64(0), r.FakeArg)
+		}
+	}
+	assert.Same(t, int64(1), records)
 }
 
 // FetchTest_testQueryFetchNum ports:
@@ -155,7 +234,16 @@ func FetchTest_testQueryFetchObjectClassNoConstructorArgs(t *testing.T) {
 //	  $this->assertCount(1, $records, 'There is only one record');
 //	}
 func FetchTest_testQueryFetchNum(t *testing.T) {
-	testkit.TODO(t)
+	records := []any{}
+	result := must(connection.Query(ctx, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(25)), &db.QueryOptions{Fetch: db.FetchList}))
+	for _, record := range rows(t, result) {
+		records = append(records, record)
+		row, isArray := record.([]any)
+		if assert.True(t, isArray) && assert.True(t, len(row) > 0) {
+			assert.Same(t, "John", row[0])
+		}
+	}
+	assert.Len(t, 1, records, "There is only one record")
 }
 
 // FetchTest_testQueryFetchAllColumn ports:
@@ -170,7 +258,13 @@ func FetchTest_testQueryFetchNum(t *testing.T) {
 //	  $this->assertEquals($expected_result, $query_result, 'Returned the correct result.');
 //	}
 func FetchTest_testQueryFetchAllColumn(t *testing.T) {
-	testkit.TODO(t)
+	query := connection.Select("test", "", nil)
+	query.AddField("test", "name", "")
+	query.OrderBy("name", "")
+	fetchMode := db.FetchColumn
+	queryResult := must(execute(t, query).FetchAll(&fetchMode, -1, nil))
+	expectedResult := []any{"George", "John", "Paul", "Ringo"}
+	assert.Equal(t, expectedResult, queryResult, "Returned the correct result.")
 }
 
 // FetchTest_testQueryFetchAllAsClassInstances ports:
@@ -187,7 +281,20 @@ func FetchTest_testQueryFetchAllColumn(t *testing.T) {
 //	  $this->assertEquals($expected_names, $names);
 //	}
 func FetchTest_testQueryFetchAllAsClassInstances(t *testing.T) {
-	testkit.TODO(t)
+	query := connection.Select("test", "", arr("fetch", db.ClassBuilder(newFakeRecord)))
+	query.AddField("test", "name", "")
+	query.OrderBy("name", "")
+	queryResult := fetchAll(t, execute(t, query))
+	names := []any{}
+	for _, record := range queryResult {
+		r, isFakeRecord := record.(*FakeRecord)
+		if !assert.True(t, isFakeRecord) {
+			return
+		}
+		names = append(names, r.Name)
+	}
+	expectedNames := []any{"George", "John", "Paul", "Ringo"}
+	assert.Equal(t, expectedNames, names)
 }
 
 // FetchTest_testQueryFetchAllAsFetchModeClassInstances ports:
@@ -206,7 +313,24 @@ func FetchTest_testQueryFetchAllAsClassInstances(t *testing.T) {
 //	  $this->assertEquals([10, 10, 10, 10], array_column($arrayed, 'fakeArg'));
 //	}
 func FetchTest_testQueryFetchAllAsFetchModeClassInstances(t *testing.T) {
-	testkit.TODO(t)
+	query := query(t, "SELECT [name] FROM {test} ORDER BY [name]", nil)
+	// adapt: the named constructor argument 'fakeArg' => 10 is passed by position.
+	query.SetFetchMode(db.FetchClassObject, db.ClassBuilder(newFakeRecord), []any{
+		// Test custom constructor arguments.
+		int64(10),
+	})
+	queryResult := fetchAll(t, query)
+	var names, fakeArgs []any
+	for _, record := range queryResult {
+		r, isFakeRecord := record.(*FakeRecord)
+		if !assert.True(t, isFakeRecord) {
+			return
+		}
+		names = append(names, r.Name)
+		fakeArgs = append(fakeArgs, r.FakeArg)
+	}
+	assert.Equal(t, []any{"George", "John", "Paul", "Ringo"}, names)
+	assert.Equal(t, []any{int64(10), int64(10), int64(10), int64(10)}, fakeArgs)
 }
 
 // FetchTest_testQueryFetchCol ports:
@@ -223,7 +347,15 @@ func FetchTest_testQueryFetchAllAsFetchModeClassInstances(t *testing.T) {
 //	  }
 //	}
 func FetchTest_testQueryFetchCol(t *testing.T) {
-	testkit.TODO(t)
+	result := query(t, "SELECT [name] FROM {test} WHERE [age] > :age", arr(":age", int64(25)))
+	column := fetchCol(t, result)
+	assert.Len(t, 3, column, "fetchCol() returns the right number of records.")
+	result = query(t, "SELECT [name] FROM {test} WHERE [age] > :age", arr(":age", int64(25)))
+	i := 0
+	for _, record := range rows(t, result) {
+		assert.Same(t, column[i], prop(record, "name"), "Column matches direct access.")
+		i++
+	}
 }
 
 // FetchTest_testQueryFetchColEdgeCases ports:
@@ -261,7 +393,15 @@ func FetchTest_testQueryFetchCol(t *testing.T) {
 //	  $this->assertFalse($statement->fetchField());
 //	}
 func FetchTest_testQueryFetchColEdgeCases(t *testing.T) {
-	testkit.TODO(t)
+	must(connection.Insert("test_null", nil).Fields(arr("name", "Foo", "age", int64(0)), nil).Execute(ctx))
+	must(connection.Insert("test_null", nil).Fields(arr("name", "Bar", "age", nil), nil).Execute(ctx))
+	must(connection.Insert("test_null", nil).Fields(arr("name", "Qux", "age", phparray.ToInt(false)), nil).Execute(ctx))
+	q := connection.Select("test_null", "", nil).AddFields("test_null", "age")
+	q.OrderBy("id", "")
+	statement := execute(t, q)
+	assert.Same(t, []any{"0", nil, "0"}, fetchCol(t, statement))
+	// Additional fetch returns FALSE since the result set is finished.
+	assert.Same(t, false, fetchFieldOf(t, statement))
 }
 
 // FetchTest_testQueryFetchColIndexOutOfRange ports:
@@ -274,7 +414,10 @@ func FetchTest_testQueryFetchColEdgeCases(t *testing.T) {
 //	    ->fetchCol(200);
 //	}
 func FetchTest_testQueryFetchColIndexOutOfRange(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: \ValueError is the ErrInvalidColumn sentinel.
+	_, err := query(t, "SELECT [name] FROM {test} WHERE [age] > :age", arr(":age", int64(25))).FetchCol(200)
+	assert.ErrorIs(t, err, db.ErrInvalidColumn)
+	assert.ErrorContains(t, err, "Invalid column index")
 }
 
 // FetchTest_testQueryFetchColIndexOutOfRangeOnEmptyResultSet ports:
@@ -285,7 +428,7 @@ func FetchTest_testQueryFetchColIndexOutOfRange(t *testing.T) {
 //	    ->fetchCol(200));
 //	}
 func FetchTest_testQueryFetchColIndexOutOfRangeOnEmptyResultSet(t *testing.T) {
-	testkit.TODO(t)
+	assert.Same(t, []any{}, must(query(t, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(255))).FetchCol(200)))
 }
 
 // FetchTest_testQueryFetchAllAssoc ports:
@@ -316,7 +459,29 @@ func FetchTest_testQueryFetchColIndexOutOfRangeOnEmptyResultSet(t *testing.T) {
 //	  $this->assertEquals((object) $expected_result['Drummer'], $result['Drummer']);
 //	}
 func FetchTest_testQueryFetchAllAssoc(t *testing.T) {
-	testkit.TODO(t)
+	expectedResult := arr(
+		"Singer", arr(
+			"id", "2",
+			"name", "George",
+			"age", "27",
+			"job", "Singer",
+		),
+		"Drummer", arr(
+			"id", "3",
+			"name", "Ringo",
+			"age", "28",
+			"job", "Drummer",
+		),
+	)
+	statement := query(t, "SELECT * FROM {test} WHERE [age] > :age", arr(":age", int64(26)))
+	fetchMode := db.FetchAssociative
+	result := must(statement.FetchAllAssoc("job", &fetchMode))
+	assert.Same(t, expectedResult, result)
+	statement = query(t, "SELECT * FROM {test} WHERE [age] > :age", arr(":age", int64(26)))
+	fetchMode = db.FetchObject
+	result = must(statement.FetchAllAssoc("job", &fetchMode))
+	assertEquals(t, expectedResult.Value("Singer"), result.Value("Singer"))
+	assertEquals(t, expectedResult.Value("Drummer"), result.Value("Drummer"))
 }
 
 // FetchTest_testQueryFetchField ports:
@@ -358,7 +523,22 @@ func FetchTest_testQueryFetchAllAssoc(t *testing.T) {
 //	  $this->assertSame($expectedResults, $actualResults);
 //	}
 func FetchTest_testQueryFetchField(t *testing.T) {
-	testkit.TODO(t)
+	must(connection.Insert("test", nil).Fields(arr("name", "Foo", "age", int64(0), "job", "Dummy"), nil).Execute(ctx))
+	must(connection.Insert("test", nil).Fields(arr("name", "Kurt", "age", int64(27), "job", "Singer"), nil).Execute(ctx))
+	expectedResults := []any{"25", "27", "28", "26", "0", "27"}
+	q := connection.Select("test", "", nil).AddFields("test", "age")
+	q.OrderBy("id", "")
+	statement := execute(t, q)
+	actualResults := []any{}
+	for {
+		result := fetchFieldOf(t, statement)
+		if result == false {
+			break
+		}
+		assert.True(t, phparray.IsNumeric(result))
+		actualResults = append(actualResults, result)
+	}
+	assert.Same(t, expectedResults, actualResults)
 }
 
 // FetchTest_testQueryFetchFieldEdgeCases ports:
@@ -403,7 +583,20 @@ func FetchTest_testQueryFetchField(t *testing.T) {
 //	  $this->assertFalse($statement->fetchField());
 //	}
 func FetchTest_testQueryFetchFieldEdgeCases(t *testing.T) {
-	testkit.TODO(t)
+	must(connection.Insert("test_null", nil).Fields(arr("name", "Foo", "age", int64(0)), nil).Execute(ctx))
+	must(connection.Insert("test_null", nil).Fields(arr("name", "Bar", "age", nil), nil).Execute(ctx))
+	must(connection.Insert("test_null", nil).Fields(arr("name", "Qux", "age", phparray.ToInt(false)), nil).Execute(ctx))
+	q := connection.Select("test_null", "", nil).AddFields("test_null", "age")
+	q.OrderBy("id", "")
+	statement := execute(t, q)
+	// First fetch returns '0' since an existing value is always a string.
+	assert.Same(t, "0", fetchFieldOf(t, statement))
+	// Second fetch returns NULL since NULL was inserted.
+	assert.Nil(t, fetchFieldOf(t, statement))
+	// Third fetch returns '0' since a FALSE bool cast to int was inserted.
+	assert.Same(t, "0", fetchFieldOf(t, statement))
+	// Fourth fetch returns FALSE since no row was available.
+	assert.Same(t, false, fetchFieldOf(t, statement))
 }
 
 // FetchTest_testQueryFetchFieldIndexOutOfRange ports:
@@ -416,7 +609,10 @@ func FetchTest_testQueryFetchFieldEdgeCases(t *testing.T) {
 //	    ->fetchField(200);
 //	}
 func FetchTest_testQueryFetchFieldIndexOutOfRange(t *testing.T) {
-	testkit.TODO(t)
+	// adapt: \ValueError is the ErrInvalidColumn sentinel.
+	_, _, err := query(t, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(25))).FetchField(200)
+	assert.ErrorIs(t, err, db.ErrInvalidColumn)
+	assert.ErrorContains(t, err, "Invalid column index")
 }
 
 // FetchTest_testQueryFetchFieldIndexOutOfRangeOnEmptyResultSet ports:
@@ -427,7 +623,10 @@ func FetchTest_testQueryFetchFieldIndexOutOfRange(t *testing.T) {
 //	    ->fetchField(200));
 //	}
 func FetchTest_testQueryFetchFieldIndexOutOfRangeOnEmptyResultSet(t *testing.T) {
-	testkit.TODO(t)
+	v, ok, err := query(t, "SELECT [name] FROM {test} WHERE [age] = :age", arr(":age", int64(255))).FetchField(200)
+	assert.NoError(t, err)
+	assert.False(t, ok)
+	assert.Nil(t, v)
 }
 
 // FetchTest_testRowCount ports:
@@ -444,7 +643,10 @@ func FetchTest_testQueryFetchFieldIndexOutOfRangeOnEmptyResultSet(t *testing.T) 
 //	  $this->assertTrue($exception, 'Exception was thrown');
 //	}
 func FetchTest_testRowCount(t *testing.T) {
-	testkit.TODO(t)
+	result := query(t, "SELECT [name] FROM {test}", nil)
+	_, err := result.RowCount()
+	exception := errors.Is(err, db.ErrRowCount)
+	assert.True(t, exception, "Exception was thrown")
 }
 
 // FetchTest_testLegacyFetchColumn ports:
@@ -460,5 +662,35 @@ func FetchTest_testRowCount(t *testing.T) {
 //	  $statement->fetchColumn();
 //	}
 func FetchTest_testLegacyFetchColumn(t *testing.T) {
-	testkit.TODO(t)
+	// The pgsql driver's statements are StatementWrapperIterator objects, so PHP skips this
+	// test on PostgreSQL; Go has no fetchColumn().
+	testkit.Skip(t, "This test is for StatementPrefetchIterator statements only.")
+}
+
+// FakeRecord ports Drupal\Tests\system\Functional\Database\FakeRecord:
+//
+//	class FakeRecord {
+//	  public $fakeArg;
+//	  public string $name;
+//	  public string $job;
+//	  public function __construct($fakeArg = 0) {
+//	    $this->fakeArg = $fakeArg;
+//	  }
+//	}
+type FakeRecord struct {
+	FakeArg   any
+	Name, Job string
+}
+
+// newFakeRecord builds a FakeRecord as PDO::FETCH_CLASS does: the columns are set, then the
+// constructor runs.
+func newFakeRecord(row *phparray.Array, constructorArgs []any) any {
+	r := &FakeRecord{}
+	r.Name, _ = row.Value("name").(string)
+	r.Job, _ = row.Value("job").(string)
+	r.FakeArg = int64(0)
+	if len(constructorArgs) > 0 {
+		r.FakeArg = constructorArgs[0]
+	}
+	return r
 }

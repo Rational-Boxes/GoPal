@@ -1,0 +1,179 @@
+{
+    "source": "Drupal 11.4.14 on PHP 8.4.28, reference site, pgsql connection to drupal_test with prefix probeev_: statement events (event, key, target, query, args; class, code and message of failures; \"thrown\" marks an exception reaching the caller) and Database::getLog() entries (query, args, target, caller class).",
+    "prefix": "probeev_",
+    "result": {
+        "events": [
+            {
+                "event": "StatementExecutionStartEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "SELECT 1 AS one",
+                "args": []
+            },
+            {
+                "event": "StatementExecutionEndEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "SELECT 1 AS one",
+                "args": []
+            },
+            {
+                "event": "StatementExecutionStartEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "bananas on the palm tree",
+                "args": []
+            },
+            {
+                "event": "StatementExecutionFailureEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "bananas on the palm tree",
+                "args": [],
+                "exception_class": "PDOException",
+                "exception_code": "42601",
+                "exception_message": "SQLSTATE[42601]: Syntax error: 7 ERROR:  syntax error at or near \"bananas\"\nLINE 1: bananas on the palm tree\n        ^"
+            },
+            {
+                "thrown": "Drupal\\Core\\Database\\DatabaseExceptionWrapper"
+            },
+            {
+                "event": "StatementExecutionStartEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "SELECT :a AS a, :b AS b",
+                "args": {
+                    ":a": "1",
+                    ":b": "1"
+                }
+            },
+            {
+                "event": "StatementExecutionEndEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "SELECT :a AS a, :b AS b",
+                "args": {
+                    ":a": "1",
+                    ":b": "1"
+                }
+            },
+            {
+                "event": "StatementExecutionStartEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "SELECT pg_attribute.attname AS column_name, format_type(pg_attribute.atttypid, pg_attribute.atttypmod) AS data_type, pg_get_expr(pg_attrdef.adbin, pg_attribute.attrelid) AS column_default\nFROM pg_attribute\nLEFT JOIN pg_attrdef ON pg_attrdef.adrelid = pg_attribute.attrelid AND pg_attrdef.adnum = pg_attribute.attnum\nWHERE pg_attribute.attnum > 0\nAND NOT pg_attribute.attisdropped\nAND pg_attribute.attrelid = :key::regclass\nAND (format_type(pg_attribute.atttypid, pg_attribute.atttypmod) = 'bytea'\nOR pg_get_expr(pg_attrdef.adbin, pg_attribute.attrelid)::text LIKE 'nextval%')",
+                "args": {
+                    ":key": "\"public\".\"probeev_test\""
+                }
+            },
+            {
+                "event": "StatementExecutionEndEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "SELECT pg_attribute.attname AS column_name, format_type(pg_attribute.atttypid, pg_attribute.atttypmod) AS data_type, pg_get_expr(pg_attrdef.adbin, pg_attribute.attrelid) AS column_default\nFROM pg_attribute\nLEFT JOIN pg_attrdef ON pg_attrdef.adrelid = pg_attribute.attrelid AND pg_attrdef.adnum = pg_attribute.attnum\nWHERE pg_attribute.attnum > 0\nAND NOT pg_attribute.attisdropped\nAND pg_attribute.attrelid = :key::regclass\nAND (format_type(pg_attribute.atttypid, pg_attribute.atttypmod) = 'bytea'\nOR pg_get_expr(pg_attrdef.adbin, pg_attribute.attrelid)::text LIKE 'nextval%')",
+                "args": {
+                    ":key": "\"public\".\"probeev_test\""
+                }
+            },
+            {
+                "event": "StatementExecutionStartEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "INSERT INTO \"probeev_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) RETURNING id",
+                "args": []
+            },
+            {
+                "event": "StatementExecutionEndEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "INSERT INTO \"probeev_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) RETURNING id",
+                "args": []
+            },
+            {
+                "event": "StatementExecutionStartEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "INSERT INTO \"probeev_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) RETURNING id",
+                "args": []
+            },
+            {
+                "event": "StatementExecutionFailureEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "INSERT INTO \"probeev_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) RETURNING id",
+                "args": [],
+                "exception_class": "PDOException",
+                "exception_code": "23505",
+                "exception_message": "SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value violates unique constraint \"probeev_test__name__key\"\nDETAIL:  Key (name)=(John) already exists."
+            },
+            {
+                "thrown": "Drupal\\Core\\Database\\IntegrityConstraintViolationException"
+            },
+            {
+                "event": "StatementExecutionStartEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "SELECT \"t\".\"name\" AS \"name\"\nFROM\n\"probeev_test\" \"t\"\nWHERE \"age\" = :db_condition_placeholder_0",
+                "args": {
+                    ":db_condition_placeholder_0": "25"
+                }
+            },
+            {
+                "event": "StatementExecutionEndEvent",
+                "key": "probe",
+                "target": "default",
+                "query": "SELECT \"t\".\"name\" AS \"name\"\nFROM\n\"probeev_test\" \"t\"\nWHERE \"age\" = :db_condition_placeholder_0",
+                "args": {
+                    ":db_condition_placeholder_0": "25"
+                }
+            }
+        ],
+        "log": [
+            {
+                "query": "SELECT \"name\" FROM \"probeev_test\" WHERE \"age\" > :age",
+                "args": {
+                    ":age": "20"
+                },
+                "target": "default",
+                "caller_class": null
+            },
+            {
+                "query": "SAVEPOINT mimic_implicit_commit",
+                "args": [],
+                "target": "default",
+                "caller_class": null
+            },
+            {
+                "query": "INSERT INTO \"probeev_test\" (\"name\", \"age\") VALUES (:db_insert_placeholder_0, :db_insert_placeholder_1) RETURNING id",
+                "args": [],
+                "target": "default",
+                "caller_class": null
+            },
+            {
+                "query": "RELEASE SAVEPOINT mimic_implicit_commit",
+                "args": [],
+                "target": "default",
+                "caller_class": null
+            },
+            {
+                "query": "SAVEPOINT mimic_implicit_commit",
+                "args": [],
+                "target": "default",
+                "caller_class": null
+            },
+            {
+                "query": "UPDATE \"probeev_test\" SET \"age\"=:db_update_placeholder_0\nWHERE \"name\" = :db_condition_placeholder_0",
+                "args": [],
+                "target": "default",
+                "caller_class": null
+            },
+            {
+                "query": "RELEASE SAVEPOINT mimic_implicit_commit",
+                "args": [],
+                "target": "default",
+                "caller_class": null
+            }
+        ],
+        "log_after_get": null
+    }
+}

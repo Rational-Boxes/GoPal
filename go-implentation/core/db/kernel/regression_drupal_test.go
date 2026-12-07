@@ -5,9 +5,11 @@
 package kernel_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // RegressionTest_testRegression_310447 ports:
@@ -27,7 +29,15 @@ import (
 //	  $this->assertSame($job, $from_database, 'The database handles UTF-8 characters cleanly.');
 //	}
 func RegressionTest_testRegression_310447(t *testing.T) {
-	testkit.TODO(t)
+	// That's a 255 character UTF-8 string.
+	job := strings.Repeat("é", 255)
+	must(connection.Insert("test", nil).Fields(arr(
+		"name", testkit.RandomMachineName(t, 8),
+		"age", int64(20),
+		"job", job,
+	), nil).Execute(ctx))
+	fromDatabase := fetchField(t, "SELECT [job] FROM {test} WHERE [job] = :job", arr(":job", job))
+	assert.Same(t, job, fromDatabase, "The database handles UTF-8 characters cleanly.")
 }
 
 // RegressionTest_testDBTableExists ports:
@@ -37,7 +47,8 @@ func RegressionTest_testRegression_310447(t *testing.T) {
 //	  $this->assertFalse($this->connection->schema()->tableExists('no_such_table'), 'Returns false for nonexistent table.');
 //	}
 func RegressionTest_testDBTableExists(t *testing.T) {
-	testkit.TODO(t)
+	assert.True(t, must(connection.Schema().TableExists(ctx, "test", true)), "Returns true for existent table.")
+	assert.False(t, must(connection.Schema().TableExists(ctx, "no_such_table", true)), "Returns false for nonexistent table.")
 }
 
 // RegressionTest_testDBFieldExists ports:
@@ -48,7 +59,9 @@ func RegressionTest_testDBTableExists(t *testing.T) {
 //	  $this->assertFalse($schema->fieldExists('test', 'no_such_column'), 'Returns false for nonexistent column.');
 //	}
 func RegressionTest_testDBFieldExists(t *testing.T) {
-	testkit.TODO(t)
+	schema := connection.Schema()
+	assert.True(t, must(schema.FieldExists(ctx, "test", "name")), "Returns true for existent column.")
+	assert.False(t, must(schema.FieldExists(ctx, "test", "no_such_column")), "Returns false for nonexistent column.")
 }
 
 // RegressionTest_testDBIndexExists ports:
@@ -58,5 +71,6 @@ func RegressionTest_testDBFieldExists(t *testing.T) {
 //	  $this->assertFalse($this->connection->schema()->indexExists('test', 'no_such_index'), 'Returns false for nonexistent index.');
 //	}
 func RegressionTest_testDBIndexExists(t *testing.T) {
-	testkit.TODO(t)
+	assert.True(t, must(connection.Schema().IndexExists(ctx, "test", "ages")), "Returns true for existent index.")
+	assert.False(t, must(connection.Schema().IndexExists(ctx, "test", "no_such_index")), "Returns false for nonexistent index.")
 }

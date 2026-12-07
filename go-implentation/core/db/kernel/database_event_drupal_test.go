@@ -5,9 +5,12 @@
 package kernel_test
 
 import (
+	"maps"
+	"slices"
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // DatabaseEventTest_testStatementExecutionEvents ports:
@@ -92,5 +95,70 @@ import (
 //	  $this->assertTrue($this->connection->isEventEnabled(StatementExecutionEndEvent::class));
 //	}
 func DatabaseEventTest_testStatementExecutionEvents(t *testing.T) {
-	testkit.TODO(t)
+	subscriber := databaseEventSubscriber
+	// At first, no events have occurred, and events are not enabled.
+	assert.Same(t, int64(0), subscriber.CountStatementStarts)
+	assert.Same(t, int64(0), subscriber.CountStatementEnds)
+	assert.Len(t, 0, slices.Collect(maps.Keys(subscriber.StatementIDsInExecution)))
+	assert.False(t, connection.IsEventEnabled(db.ExecutionStart))
+	assert.False(t, connection.IsEventEnabled(db.ExecutionEnd))
+	// Execute a query, still no events captured.
+	query(t, "SELECT * FROM {test}", nil)
+	assert.Same(t, int64(0), subscriber.CountStatementStarts)
+	assert.Same(t, int64(0), subscriber.CountStatementEnds)
+	assert.Len(t, 0, slices.Collect(maps.Keys(subscriber.StatementIDsInExecution)))
+	assert.False(t, connection.IsEventEnabled(db.ExecutionStart))
+	assert.False(t, connection.IsEventEnabled(db.ExecutionEnd))
+	// Enable the statement execution start event and execute a query, start
+	// event captured but no end one.
+	must(0, connection.EnableEvents(db.ExecutionStart))
+	query(t, "SELECT * FROM {test}", nil)
+	assert.Same(t, int64(1), subscriber.CountStatementStarts)
+	assert.Same(t, int64(0), subscriber.CountStatementEnds)
+	assert.Len(t, 1, slices.Collect(maps.Keys(subscriber.StatementIDsInExecution)))
+	assert.True(t, connection.IsEventEnabled(db.ExecutionStart))
+	assert.False(t, connection.IsEventEnabled(db.ExecutionEnd))
+	// Reset the statements in execution map to cleanup for following tests.
+	subscriber.StatementIDsInExecution = map[int64]bool{}
+	// Enable the statement execution end event and execute a query, both
+	// events captured.
+	must(0, connection.EnableEvents(db.ExecutionEnd))
+	query(t, "SELECT * FROM {test}", nil)
+	assert.Same(t, int64(2), subscriber.CountStatementStarts)
+	assert.Same(t, int64(1), subscriber.CountStatementEnds)
+	assert.Len(t, 0, slices.Collect(maps.Keys(subscriber.StatementIDsInExecution)))
+	assert.True(t, connection.IsEventEnabled(db.ExecutionStart))
+	assert.True(t, connection.IsEventEnabled(db.ExecutionEnd))
+	// Enable the statement execution failure event and execute a failing
+	// query.
+	must(0, connection.EnableEvents(db.ExecutionFailure))
+	if _, err := connection.Query(ctx, "bananas on the palm tree", nil, nil); err == nil {
+		t.Error("An exception was expected, but was not thrown")
+	}
+	assert.Same(t, int64(3), subscriber.CountStatementStarts)
+	assert.Same(t, int64(1), subscriber.CountStatementEnds)
+	assert.Same(t, int64(1), subscriber.CountStatementFailures)
+	assert.Len(t, 0, slices.Collect(maps.Keys(subscriber.StatementIDsInExecution)))
+	assert.True(t, connection.IsEventEnabled(db.ExecutionStart))
+	assert.True(t, connection.IsEventEnabled(db.ExecutionEnd))
+	assert.True(t, connection.IsEventEnabled(db.ExecutionFailure))
+	// Disable all events, no more events captured.
+	must(0, connection.DisableEvents(db.AllStatementEvents()...))
+	query(t, "SELECT * FROM {test}", nil)
+	assert.Same(t, int64(3), subscriber.CountStatementStarts)
+	assert.Same(t, int64(1), subscriber.CountStatementEnds)
+	assert.Same(t, int64(1), subscriber.CountStatementFailures)
+	assert.Len(t, 0, slices.Collect(maps.Keys(subscriber.StatementIDsInExecution)))
+	assert.False(t, connection.IsEventEnabled(db.ExecutionStart))
+	assert.False(t, connection.IsEventEnabled(db.ExecutionEnd))
+	assert.False(t, connection.IsEventEnabled(db.ExecutionFailure))
+	// Enable the statement execution end only, no events captured since the
+	// start event is required before the end one can be fired.
+	must(0, connection.EnableEvents(db.ExecutionEnd))
+	query(t, "SELECT * FROM {test}", nil)
+	assert.Same(t, int64(3), subscriber.CountStatementStarts)
+	assert.Same(t, int64(1), subscriber.CountStatementEnds)
+	assert.Len(t, 0, slices.Collect(maps.Keys(subscriber.StatementIDsInExecution)))
+	assert.False(t, connection.IsEventEnabled(db.ExecutionStart))
+	assert.True(t, connection.IsEventEnabled(db.ExecutionEnd))
 }

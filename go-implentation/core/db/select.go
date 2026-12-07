@@ -449,6 +449,10 @@ func (q *Select) SetRange(start, length int64) *Select {
 	return q
 }
 
+// GetRange is &getRange(): the query's range itself, which nil leaves unlimited. Changing
+// *GetRange() changes the query, as PHP's reference does.
+func (q *Select) GetRange() **SelectRange { return &q.Range }
+
 // ClearRange is range() with no start.
 func (q *Select) ClearRange() *Select { q.Range = nil; return q }
 
@@ -819,8 +823,11 @@ func (q *Select) Execute(ctx context.Context) (*Statement, error) {
 func (q *Select) queryOptions() *QueryOptions {
 	var o QueryOptions
 	if v, ok := q.options.Get("fetch"); ok {
-		if f, ok := v.(FetchAs); ok {
+		switch f := v.(type) {
+		case FetchAs:
 			o.Fetch = f
+		case ClassBuilder:
+			o.Fetch, o.FetchClass = FetchClassObject, f
 		}
 	}
 	o.AllowDelimiterInQuery = phparray.ToBool(q.options.Value("allow_delimiter_in_query"))

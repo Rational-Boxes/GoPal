@@ -1,0 +1,50 @@
+[
+    {
+        "input": "a { background: url( http://x.png ) }",
+        "output": "a{background:url(http://x.png)}\n"
+    },
+    {
+        "input": "a{background:url(  'img/a b.png'  )}",
+        "output": "a{background:url(generated-relative-url:corpus/1/img/a b.png)}\n"
+    },
+    {
+        "input": "a{background:URL(\"../../x/y/../z.png\")}",
+        "output": "a{background:url(generated-relative-url:x/z.png)}\n"
+    },
+    {
+        "input": "a{background:url(#frag)} b{background:url(%23frag)} c{background:url(//cdn/x.png)} d{background:url(data:image/png;base64,AA)}",
+        "output": "a{background:url(#frag)}b{background:url(%23frag)}c{background:url(//cdn/x.png)}d{background:url(data:image/png;base64,AA)}\n"
+    },
+    {
+        "input": "@import foo.css;\n.a{color:red;}\n.b{background:url(x)}",
+        "output": "}.b{background:url(generated-relative-url:corpus/4/x)}\n"
+    },
+    {
+        "input": "@import url(sub/inc.css);\nb { color : blue ; }",
+        "output": "i{background :url(generated-relative-url:corpus/5/sub/i.png)}\nb{color :blue;}\n"
+    },
+    {
+        "input": "@import 'sub/inc.css' screen;\n@import \"sub/inc.css\";",
+        "output": "@import 'sub/inc.css' screen;i{background :url(generated-relative-url:corpus/6/sub/i.png)}\n\n"
+    },
+    {
+        "input": "/* c1 */ a { content: \"/* not */\" ; } /* c2 */\n\n b:hover , i ( x ) { x: y }",
+        "output": "a{content:\"/* not */\";}b:hover,i (x){x:y}\n"
+    },
+    {
+        "input": "a{content:'it\\'s'}\u000b b{}",
+        "output": "a{content:'it\\'s'}b{}\n"
+    },
+    {
+        "input": "@media (min-width : 10px) and (max-width: 20px) { a { b : c } }",
+        "output": "@media (min-width :10px) and (max-width:20px){a{b :c}}\n"
+    },
+    {
+        "input": "@charset \"UTF-8\";\n@charset \"UTF-8\";a{}",
+        "output": "a{}\n"
+    },
+    {
+        "input": "a{background:url(../../../../../../../x.png)}",
+        "output": "a{background:url(generated-relative-url:../../../../../x.png)}\n"
+    }
+]

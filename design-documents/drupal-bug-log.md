@@ -517,6 +517,97 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
 
 ---
 
+## 12. `UrlHelper::filterQueryParameters()` ignores exclusions under the top-level key `0`
+
+- **Status:** confirmed
+- **Project:** Drupal core, Utility component
+- **Where:** `core/lib/Drupal/Component/Utility/UrlHelper.php`, `filterQueryParameters()`:
+
+  ```php
+  elseif (!$parent) {
+    $exclude = array_flip($exclude);
+  }
+  …
+  $string_key = ($parent ? $parent . '[' . $key . ']' : $key);
+  …
+  $params[$key] = static::filterQueryParameters($value, $exclude, $string_key);
+  ```
+
+- **Problem:** the recursion passes the parent key as `$parent`, and both checks test it for truthiness. Under the top-level key `0` the parent is the integer `0`, which is falsy. The nested call then flips `$exclude` a second time, so the excluded names become values, and builds the child keys without the `0[…]` prefix. Any exclusion under key `0` is silently ignored. Query strings with a numeric top-level key are unusual (`?0[a]=…`), so the impact is small, but the function's contract is broken for them.
+- **Reproduce:** `UrlHelper::filterQueryParameters([0 => ['a' => 4, 'x' => 5]], ['0[a]'])` returns `[0 => ['a' => 4, 'x' => 5]]`. With key `1` and `['1[a]']`, `a` is removed.
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug12-filter-query-key-zero.php`):
+  1. Use any Drupal 11.4.14 code base; no site or database is needed.
+  2. Copy the script into it, for example to `/tmp/bug12-filter-query-key-zero.php`, and point its `require` at the code base's `vendor/autoload.php`.
+  3. Run `php /tmp/bug12-filter-query-key-zero.php`.
+  4. Without the bug, the output would be:
+
+     ```
+     control (key 1, exclude 1[a]): {"1":{"x":5}}
+     bug (key 0, exclude 0[a]): [{"x":5}]
+     ```
+
+     On Drupal 11.4.14 / PHP 8.4.28 it is:
+
+     ```
+     control (key 1, exclude 1[a]): {"1":{"x":5}}
+     bug (key 0, exclude 0[a]): [{"a":4,"x":5}]
+     ```
+
+- **Suggested fix:** test the parent against the empty string, not for truthiness: `elseif ($parent === '')` and `$string_key = ($parent !== '' ? $parent . '[' . $key . ']' : $key);` (the recursion passes `(string) $string_key`).
+- **Test:** `drupal-bug-tests/core/tests/Drupal/Tests/Component/Utility/UrlHelperFilterQueryKeyZeroTest.php` (unit). `testExcludeUnderKeyZero` fails (the result still has `'a' => 4`); the key-1 control passes.
+- **Gopal:** reproduced for now (`component/utility/url_helper.go`, `FilterQueryParameters`).
+
+---
+
+## 13. `Database::getLog()` warns and returns NULL when called twice for one key
+
+- **Status:** confirmed
+- **Project:** Drupal core, Database API
+- **Where:** `core/lib/Drupal/Core/Database/Database.php`, `getLog()`, and `core/lib/Drupal/Core/Database/Log.php`, `get()`:
+
+  ```php
+  final public static function getLog($logging_key, $key = 'default') {
+    if (empty(self::$logs[$key])) {
+      return [];
+    }
+    $queries = self::$logs[$key]->get($logging_key);
+    self::$logs[$key]->end($logging_key);
+    return $queries;
+  }
+
+  public function get($logging_key) {
+    return $this->queryLog[$logging_key];
+  }
+  ```
+
+- **Problem:** `getLog()` returns the log and ends it, which unsets the key in the `Log` object. A second `getLog()` for the same key finds the connection's `Log` object, so it calls `get()` on the removed key: an "Undefined array key" warning, and `NULL` where `getLog()` and `Log::get()` document an array. Callers that count or loop over the result get a `TypeError` or a second warning. Test code that reads a log twice, or reads a log that `end()` already closed, hits it; under PHPUnit with `failOnWarning` the warning fails the test.
+- **Reproduce:** `Database::startLog('a'); …query…; Database::getLog('a'); Database::getLog('a');` gives `Warning: Undefined array key "a" in …/Log.php on line 82` and returns `NULL`.
+- **Manual reproduction** (the script is `drupal-bug-tests/manual/bug13-get-log-twice.php`):
+  1. Use a Drupal 11.4.14 site with Drush.
+  2. Copy the script into the site, for example to `/tmp/bug13-get-log-twice.php`.
+  3. Run `drush php:script /tmp/bug13-get-log-twice.php` from the site's web root. It runs one `SELECT 1` and changes nothing.
+  4. Without the bug, the output would be:
+
+     ```
+     first getLog(): array with 1 entries
+     second getLog(): array (
+     )
+     ```
+
+     On Drupal 11.4.14 / PHP 8.4.28 it is:
+
+     ```
+     first getLog(): array with 1 entries
+     second getLog(): NULL
+      [warning] Undefined array key "bug13" Log.php:82
+     ```
+
+- **Suggested fix:** `return $this->queryLog[$logging_key] ?? [];` in `Log::get()`.
+- **Test:** `drupal-bug-tests/core/tests/Drupal/KernelTests/Core/Database/GetLogTwiceTest.php` (kernel). `testGetLogTwice` fails with "Failed asserting that null is identical to Array &0 []." and the warning; the never-started control passes.
+- **Gopal:** deviates: `db.Database.GetLog` returns an empty list.
+
+---
+
 ## Worth checking (behaviour that may be intended)
 
 - **A multi-row insert on pgsql returns the first row's id.** pgsql's `Insert::execute()` returns `$stmt->fetchField()` of `… RETURNING id`, which is the first row. The generic `Insert::execute()` runs one statement per row and returns the last `lastInsertId()`. MySQL's `LAST_INSERT_ID()` also gives the first row's id of a multi-row insert, so this may be intended. The return value is documented only as "the last insert ID". Gopal returns the first, as pgsql does.
@@ -526,3 +617,9 @@ Status values: **confirmed** (reproduced on the reference site), **suspected** (
 - **`prefixTables()` also rewrites `{` and `}` inside string literals.** A query like `SELECT '{"a": 1}'::jsonb` is corrupted to `'""a": 1"'`. Likewise, `quoteIdentifiers()` turns `ARRAY[1,2]` into `ARRAY"1,2"` unless `allow_square_brackets` is set. Drupal documents that values belong in arguments, so this is more a pitfall than a bug.
 - **`LibraryDiscoveryParserTest::testLibraryWithDataTypes` does not test what it sets up.** It calls `setFileValidUri('public://test.css', TRUE)` and `setFileValidUri('example://test2.css', FALSE)`. These set values for `TestLibraryDiscoveryParser::fileValidUri()`, which `LibraryDiscoveryParser` no longer calls (it uses `StreamWrapperManager::isValidUri()`). That mock is set to return TRUE for every URI, so `example://test2.css`, meant as an invalid stream wrapper, is accepted as a stream wrapper URI, and the test asserts only four of the five assets, never the fifth. A test-only problem: the parser may be right, but a regression in the invalid-wrapper branch would pass. A fix: drop `fileValidUri()`/`setFileValidUri()`, make the `isValidUri` mock return per URI, and assert `css[4]`.
 - **Two Drupal tests check less than they say.** `RendererPlaceholdersTest::testCacheableParentWithPostRequest` ends with `assertPlaceholderRenderCache(FALSE, [])`; with no placeholders, that loop asserts nothing, though the comment says the render cache item must not exist. `UrlGeneratorTest::testUrlGenerationWithDisabledPathProcessing` gives a path processor `shouldNotBeCalled()` and builds a local `$generator` with it, but generates with `$this->generator`, so the expectation is never exercised. Test-only problems; Gopal's translations keep them as written.
+- **`FormCache::loadCachedFormState()` checks an include file relative to the working directory but loads it relative to the Drupal root.** For a `files` entry that is a path string, it tests `file_exists($file)` and then runs `require_once $this->root . '/' . $file`. The two agree only when the process's working directory is the Drupal root, which holds for web requests through `index.php` but not for Drush or other entry points run from elsewhere; then the file is skipped silently, or a file of the same name under the working directory decides. Path strings are a legacy form (`FormState::loadInclude()` records arrays), so this rarely matters. Gopal does not load PHP include files at all.
+- **`FormBuilder::valueCallableIsSafe()` misses inherited value callbacks.** `$safeCoreValueCallables` lists `Drupal\Core\Render\Element\FormElementBase::valueCallback`, but `ElementInfoManager::buildInfo()` names the callback after the element's own class (`[Hidden::class, 'valueCallback']`), so elements that inherit the base method are treated as unsafe on an invalid form token. Possibly intended (unlisted means unsafe).
+- **pgsql query events and logs show arguments as strings.** pgsql's `Connection::query()` loops `foreach ($args as &$value)`, leaving every argument a PHP reference; PDO's emulated prepare then converts them in place, so the arguments in `StatementExecutionStartEvent`/`EndEvent` and in the query log read `":age" => "20"` (and `"1"` for TRUE) rather than what the caller passed. Cosmetic, but surprising when debugging. Gopal reproduces it (`core/db/kernel/testdata/events_php.json`).
+- **`CssOptimizer::processCss()` can drop CSS after an unquoted `@import`.** In the `@import` pattern, `([^'"\()]+)` is greedy and also matches `;`, newlines and braces, so `@import foo.css;\n.a{color:red;}\n.b{background:url(x)}` loses the `.a` rule. `@import` requires a string or `url()`, so the input is invalid CSS and the impact is low. Pinned as case 4 of `core/asset/testdata/css_optimizer_php_corpus.json`.
+- **More Drupal tests that check less than they say.** `FormStateDecoratorBaseTest::testSetMethod` feeds `setMethod()` the booleans of `providerSingleBooleanArgument` instead of HTTP method strings. `ConfigFormBaseTraitTest::testConfigFactoryExceptionInvalidProperty` is identical to `testConfigFactoryException`, so the invalid-property case is never tested. Three `FormStateTest::providerTestGetRedirect` cases expect `NULL` where `getRedirect()` returns `FALSE`, and pass only because `assertEquals` compares loosely.
+- **egulias/email-validator 4 (a Drupal dependency, not core).** Found while porting `EmailValidator`: it rejects a 63-character label after a dot (`a@b.<63×a>.com`) while accepting the same label first (`a@<63×a>.com`); it accepts a NUL byte in the local part, an unquoted backslash (`a\@example.com`), NBSP and other separators, and `a@1.2.3.4`; and `DomainPart.php` line 323 raises "Trying to access array offset on null" for IDN labels over 255 code points (`'a@'.str_repeat('a',300).'ü.com'`). To report upstream to egulias rather than Drupal; pinned in `component/utility/testdata/php_email_corpus.json`.

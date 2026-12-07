@@ -7,7 +7,9 @@ package kernel_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // SelectOrderedTest_testSimpleSelectOrdered ports:
@@ -31,7 +33,20 @@ import (
 //	  $this->assertEquals(4, $num_records, 'Returned the correct number of rows.');
 //	}
 func SelectOrderedTest_testSimpleSelectOrdered(t *testing.T) {
-	testkit.TODO(t)
+	query := connection.Select("test", "", nil)
+	query.AddField("test", "name", "")
+	ageField := query.AddField("test", "age", "age")
+	query.OrderBy(ageField, "")
+	result := execute(t, query)
+	numRecords := 0
+	var lastAge any = int64(0)
+	for _, record := range rows(t, result) {
+		numRecords++
+		// Verify that the results are returned in the correct order.
+		assert.True(t, phparray.Compare(prop(record, "age"), lastAge) >= 0)
+		lastAge = prop(record, "age")
+	}
+	assertEquals(t, 4, numRecords, "Returned the correct number of rows.")
 }
 
 // SelectOrderedTest_testSimpleSelectMultiOrdered ports:
@@ -64,7 +79,31 @@ func SelectOrderedTest_testSimpleSelectOrdered(t *testing.T) {
 //	  $this->assertEquals(4, $num_records, 'Returned the correct number of rows.');
 //	}
 func SelectOrderedTest_testSimpleSelectMultiOrdered(t *testing.T) {
-	testkit.TODO(t)
+	query := connection.Select("test", "", nil)
+	query.AddField("test", "name", "")
+	ageField := query.AddField("test", "age", "age")
+	jobField := query.AddField("test", "job", "")
+	query.OrderBy(jobField, "")
+	query.OrderBy(ageField, "")
+	result := execute(t, query)
+	numRecords := 0
+	expected := [][]any{
+		{"Ringo", int64(28), "Drummer"},
+		{"John", int64(25), "Singer"},
+		{"George", int64(27), "Singer"},
+		{"Paul", int64(26), "Songwriter"},
+	}
+	fetchMode := db.FetchList
+	results := must(result.FetchAll(&fetchMode, -1, nil))
+	for k, record := range expected {
+		numRecords++
+		for kk := range record {
+			if k >= len(results) || !phparray.LooseEqual(expected[k][kk], results[k].([]any)[kk]) {
+				assert.True(t, false, "Results returned in correct order.")
+			}
+		}
+	}
+	assertEquals(t, 4, numRecords, "Returned the correct number of rows.")
 }
 
 // SelectOrderedTest_testSimpleSelectOrderedDesc ports:
@@ -88,5 +127,18 @@ func SelectOrderedTest_testSimpleSelectMultiOrdered(t *testing.T) {
 //	  $this->assertEquals(4, $num_records, 'Returned the correct number of rows.');
 //	}
 func SelectOrderedTest_testSimpleSelectOrderedDesc(t *testing.T) {
-	testkit.TODO(t)
+	query := connection.Select("test", "", nil)
+	query.AddField("test", "name", "")
+	ageField := query.AddField("test", "age", "age")
+	query.OrderBy(ageField, "DESC")
+	result := execute(t, query)
+	numRecords := 0
+	var lastAge any = int64(100000000)
+	for _, record := range rows(t, result) {
+		numRecords++
+		// Verify that the results are returned in the correct order.
+		assert.True(t, phparray.Compare(prop(record, "age"), lastAge) <= 0)
+		lastAge = prop(record, "age")
+	}
+	assertEquals(t, 4, numRecords, "Returned the correct number of rows.")
 }

@@ -63,8 +63,10 @@ func CallerFromBacktrace(stack []Frame) (Frame, bool) {
 	return Frame{}, false
 }
 
-// dbPackage is this package's import path; with the driver packages under it, it plays
-// the part of the Drupal\Core\Database namespace.
+// dbPackage is this package's import path; with the driver packages under its dialect
+// directory, it plays the part of the Drupal\Core\Database namespace and the driver's.
+// Other packages under it (the kernel tests in core/db/kernel) are callers, as
+// Drupal\KernelTests\Core\Database is in PHP.
 var dbPackage = func() string {
 	pc, _, _, _ := runtime.Caller(0)
 	return packageOf(runtime.FuncForPC(pc).Name()) // the name is ".../core/db.init.func1"
@@ -127,7 +129,7 @@ func goFrame(name string) Frame {
 // FindCallerFromDebugBacktrace is findCallerFromDebugBacktrace(): where the database API
 // was called from, outside this package, its driver packages and the driver's namespace.
 func (c *Connection) FindCallerFromDebugBacktrace() (Frame, bool) {
-	namespaces := []string{dbPackage + ".", dbPackage + "/"}
+	namespaces := []string{dbPackage + ".", dbPackage + "/dialect/"}
 	if ns := phpString(c.options.Value("namespace")); ns != "" {
 		namespaces = append(namespaces, ns)
 	}

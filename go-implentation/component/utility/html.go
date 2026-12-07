@@ -1,9 +1,11 @@
 package utility
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -127,7 +129,74 @@ func Load(htmlText string) *html.Node {
 		// The parser only fails on reader errors, which a strings.Reader never returns.
 		return &html.Node{Type: html.DocumentNode}
 	}
+	restoreFormattingAttrOrder(doc, "<body>"+htmlText)
 	return doc
+}
+
+// formattingElements are the HTML formatting elements, whose attributes x/net/html sorts.
+var formattingElements = setOf("a b big code em font i nobr s small strike strong tt u")
+
+// restoreFormattingAttrOrder puts the attributes of formatting elements back in source order.
+//
+// adapt: x/net/html sorts the attributes of formatting elements in place (parser.go
+// addFormattingElement(), for its Noah's Ark search), so <a x="1" class="c"> would serialize
+// as <a class="c" x="1">; masterminds/html5 and the DOM keep source order, and Drupal's
+// output (Html::normalize(), Xss tests) depends on it. The source is tokenized again and each
+// formatting element takes the order of a start tag with the same name and the same
+// attributes. Where several such tags list them in different orders, elements take them in
+// document order (the last one repeating), which can misassign an order when the parser
+// moved or cloned elements. Only the order changes, never the attributes themselves.
+func restoreFormattingAttrOrder(doc *html.Node, source string) {
+	orders := map[string][][]html.Attribute{}
+	z := html.NewTokenizer(strings.NewReader(source))
+	for {
+		tt := z.Next()
+		if tt == html.ErrorToken {
+			break
+		}
+		if tt != html.StartTagToken && tt != html.SelfClosingTagToken {
+			continue
+		}
+		tok := z.Token()
+		if !formattingElements[tok.Data] || len(tok.Attr) < 2 {
+			continue
+		}
+		key := attrSignature(tok.Data, tok.Attr)
+		orders[key] = append(orders[key], tok.Attr)
+	}
+	if len(orders) == 0 {
+		return
+	}
+	var walk func(n *html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode && n.Namespace == "" && formattingElements[n.Data] && len(n.Attr) >= 2 {
+			key := attrSignature(n.Data, n.Attr)
+			if queue := orders[key]; len(queue) > 0 {
+				n.Attr = slices.Clone(queue[0])
+				if len(queue) > 1 {
+					orders[key] = queue[1:]
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+}
+
+// attrSignature identifies a tag name with a multiset of attributes.
+func attrSignature(tag string, attrs []html.Attribute) string {
+	sorted := slices.Clone(attrs)
+	slices.SortFunc(sorted, func(a, b html.Attribute) int {
+		return cmp.Or(strings.Compare(a.Namespace, b.Namespace), strings.Compare(a.Key, b.Key), strings.Compare(a.Val, b.Val))
+	})
+	var b strings.Builder
+	b.WriteString(tag)
+	for _, a := range sorted {
+		b.WriteString("\x00" + a.Namespace + "\x00" + a.Key + "\x00" + a.Val)
+	}
+	return b.String()
 }
 
 // Serialize is Html::serialize(): the body's children, written with masterminds/html5's

@@ -42,6 +42,10 @@ const (
 	SyntaxErrorKind ErrorKind = iota
 	LoaderErrorKind
 	RuntimeErrorKind
+	// Twig\Sandbox\SecurityError and the subclasses the sandbox catches (sandbox.go).
+	SecurityErrorKind
+	SecurityNotAllowedMethodErrorKind
+	SecurityNotAllowedPropertyErrorKind
 )
 
 // Error is a Twig\Error\Error: a raw message completed with the template name and line (and column) when known.
@@ -85,6 +89,12 @@ func (e *Error) ClassName() string {
 		return "SyntaxError"
 	case LoaderErrorKind:
 		return "LoaderError"
+	case SecurityErrorKind:
+		return "SecurityError"
+	case SecurityNotAllowedMethodErrorKind:
+		return "SecurityNotAllowedMethodError"
+	case SecurityNotAllowedPropertyErrorKind:
+		return "SecurityNotAllowedPropertyError"
 	}
 	return "RuntimeError"
 }

@@ -7,7 +7,7 @@ package kernel_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // RangeQueryTest_testRangeQuery ports:
@@ -23,5 +23,11 @@ import (
 //	  $this->assertEquals($range_rows, $raw_rows);
 //	}
 func RangeQueryTest_testRangeQuery(t *testing.T) {
-	testkit.TODO(t)
+	// Test if return correct number of rows.
+	rangeRows := fetchAll(t, must(connection.QueryRange(ctx, "SELECT [name] FROM {test} ORDER BY [name]", 1, 3, nil, nil)))
+	assert.Len(t, 3, rangeRows, "Range query work and return correct number of rows.")
+	// Test if return target data.
+	rawRows := fetchAll(t, query(t, "SELECT [name] FROM {test} ORDER BY [name]", nil))
+	rawRows = rawRows[1:4]
+	assert.Equal(t, list(rangeRows...), list(rawRows...))
 }

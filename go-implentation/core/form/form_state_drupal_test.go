@@ -5,10 +5,90 @@
 package form_test
 
 import (
+	"context"
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/form"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/routing"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+// testRedirectResponse is Symfony's RedirectResponse in provider values (Gopal has no
+// response class form states hold; any value round-trips).
+type testRedirectResponse struct{ targetURL string }
+
+// formTestValue converts a provider value: arrays become *phparray.Array, and
+// `new Url(...)` and `new RedirectResponse(...)` become *routing.URL and
+// *testRedirectResponse.
+func formTestValue(v any) any {
+	switch x := v.(type) {
+	case testkit.New:
+		switch x.Class {
+		case `Drupal\Core\Url`:
+			var params *phparray.Array
+			if len(x.Args) > 1 {
+				params, _ = formTestValue(x.Args[1]).(*phparray.Array)
+			}
+			return routing.FromRoute(testkit.ToStr(x.Args[0]), params, nil)
+		case `Symfony\Component\HttpFoundation\RedirectResponse`:
+			return &testRedirectResponse{targetURL: testkit.ToStr(x.Args[0])}
+		}
+	case testkit.List:
+		a := phparray.New()
+		for _, e := range x {
+			a.Append(formTestValue(e))
+		}
+		return a
+	case testkit.Map:
+		a := phparray.New()
+		for _, p := range x {
+			a.Set(p.Key, formTestValue(p.Value))
+		}
+		return a
+	}
+	return testkit.Array(v)
+}
+
+// prepareCallbackTestForm is PrepareCallbackTestForm.
+type prepareCallbackTestForm struct{}
+
+func (prepareCallbackTestForm) FormID() string { return "test_form" }
+
+func (prepareCallbackTestForm) BuildForm(ctx context.Context, form *phparray.Array, state *form.State) (*phparray.Array, error) {
+	return phparray.New(), nil
+}
+
+func (prepareCallbackTestForm) ValidateForm(ctx context.Context, form *phparray.Array, state *form.State) error {
+	return nil
+}
+
+func (prepareCallbackTestForm) SubmitForm(ctx context.Context, form *phparray.Array, state *form.State) error {
+	return nil
+}
+
+// formStateWithModuleLoadInclude is the FormState mock with only moduleLoadInclude()
+// mocked: it expects one call with module, type and name, and returns result (calls < 0
+// expects none).
+// adapt: the protected moduleLoadInclude() is the State.ModuleLoadInclude hook.
+func formStateWithModuleLoadInclude(t *testing.T, calls int, module, typ, name string, result any) *form.State {
+	formState := form.NewState()
+	n := 0
+	formState.ModuleLoadInclude = func(m, ty, na string) any {
+		n++
+		assert.Same(t, module, m)
+		assert.Same(t, typ, ty)
+		assert.Same(t, name, na)
+		return result
+	}
+	t.Cleanup(func() {
+		if n != calls {
+			t.Errorf("moduleLoadInclude() called %d times, want %d", n, calls)
+		}
+	})
+	return formState
+}
 
 // FormStateTest_testGetRedirect ports:
 //
@@ -19,7 +99,16 @@ import (
 //	  $this->assertEquals($expected, $redirect);
 //	}
 func FormStateTest_testGetRedirect(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	formState.SetFormState(formTestValue(a.Get(0, nil)).(*phparray.Array))
+	redirect := formState.Redirect()
+	expected := formTestValue(a.Get(1, nil))
+	if expected == nil {
+		// assertEquals(NULL, FALSE) holds: PHP's == .
+		assert.True(t, phparray.LooseEqual(expected, redirect), "redirect", redirect)
+		return
+	}
+	assert.Equal(t, expected, redirect)
 }
 
 // FormStateTest_testSetError ports:
@@ -31,7 +120,11 @@ func FormStateTest_testGetRedirect(t *testing.T, a testkit.Args) {
 //	  $this->assertSame(['foo][bar' => 'Fail'], $form_state->getErrors());
 //	}
 func FormStateTest_testSetError(t *testing.T) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	element := phparray.Of("#parents", phparray.List("foo", "bar"))
+	_, err := formState.SetError(element, "Fail")
+	assert.NoError(t, err)
+	assert.Same(t, testkit.Parse("foo][bar", "Fail"), formState.Errors())
 }
 
 // FormStateTest_testGetError ports:
@@ -45,7 +138,10 @@ func FormStateTest_testSetError(t *testing.T) {
 //	  $this->assertSame($error, $form_state->getError($element));
 //	}
 func FormStateTest_testGetError(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	element := phparray.Of("#parents", testkit.ToArray(a.Get(1, nil)))
+	formState := form.NewState()
+	formState.SetFormState(phparray.Of("errors", testkit.ToArray(a.Get(0, nil))))
+	assert.Same(t, a.Get(2, nil), formState.Error(element))
 }
 
 // FormStateTest_testSetErrorByName ports:
@@ -64,7 +160,22 @@ func FormStateTest_testGetError(t *testing.T, a testkit.Args) {
 //	  $this->assertSame($expected_errors, $form_state->getErrors());
 //	}
 func FormStateTest_testSetErrorByName(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	var limitValidationErrors *phparray.Array
+	if !a.IsNull(0) {
+		limitValidationErrors = testkit.ToArray(a.Get(0, nil))
+	}
+	formState.SetLimitValidationErrors(limitValidationErrors)
+	formState.ClearErrors()
+
+	formState.SetErrorByName("test", "Fail 1")
+	formState.SetErrorByName("test", "Fail 2")
+	formState.SetErrorByName("options", "")
+
+	expectedErrors := testkit.ToArray(a.Get(1, nil))
+	// adapt: the static FormState::hasAnyErrors() is per form state in Gopal.
+	assert.Same(t, expectedErrors.Len() > 0, formState.HasAnyErrors())
+	assert.Same(t, expectedErrors, formState.Errors())
 }
 
 // FormStateTest_testFormErrorsDuringSubmission ports:
@@ -77,7 +188,11 @@ func FormStateTest_testSetErrorByName(t *testing.T, a testkit.Args) {
 //	  $form_state->setErrorByName('test', 'message');
 //	}
 func FormStateTest_testFormErrorsDuringSubmission(t *testing.T) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	formState.SetValidationComplete(true)
+	_, err := formState.SetErrorByName("test", "message")
+	assert.ErrorIs(t, err, form.ErrLogic)
+	assert.ErrorContains(t, err, "Form errors cannot be set after form validation has finished.")
 }
 
 // FormStateTest_testPrepareCallbackValidMethod ports:
@@ -89,7 +204,10 @@ func FormStateTest_testFormErrorsDuringSubmission(t *testing.T) {
 //	  $this->assertEquals([$form_state->getFormObject(), 'buildForm'], $processed_callback);
 //	}
 func FormStateTest_testPrepareCallbackValidMethod(t *testing.T) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	formState.SetFormObject(&prepareCallbackTestForm{})
+	processedCallback := formState.PrepareCallback("::buildForm")
+	assert.Equal[any](t, phparray.List(formState.FormObject(), "buildForm"), processedCallback)
 }
 
 // FormStateTest_testPrepareCallbackInValidMethod ports:
@@ -102,7 +220,11 @@ func FormStateTest_testPrepareCallbackValidMethod(t *testing.T) {
 //	  $this->assertEquals('not_a_method', $processed_callback);
 //	}
 func FormStateTest_testPrepareCallbackInValidMethod(t *testing.T) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	formState.SetFormObject(&prepareCallbackTestForm{})
+	processedCallback := formState.PrepareCallback("not_a_method")
+	// The callback was not changed as no such method exists.
+	assert.Equal[any](t, "not_a_method", processedCallback)
 }
 
 // FormStateTest_testPrepareCallbackArray ports:
@@ -115,7 +237,11 @@ func FormStateTest_testPrepareCallbackInValidMethod(t *testing.T) {
 //	  $this->assertEquals($callback, $processed_callback);
 //	}
 func FormStateTest_testPrepareCallbackArray(t *testing.T) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	formState.SetFormObject(&prepareCallbackTestForm{})
+	callback := phparray.List(formState.FormObject(), "buildForm")
+	processedCallback := formState.PrepareCallback(callback)
+	assert.Equal[any](t, callback, processedCallback)
 }
 
 // FormStateTest_testLoadInclude ports:
@@ -134,7 +260,11 @@ func FormStateTest_testPrepareCallbackArray(t *testing.T) {
 //	  $this->assertTrue($form_state->loadInclude($module, $type, $name));
 //	}
 func FormStateTest_testLoadInclude(t *testing.T) {
-	testkit.TODO(t)
+	typ := "some_type"
+	module := "some_module"
+	name := "some_name"
+	formState := formStateWithModuleLoadInclude(t, 1, module, typ, name, true)
+	assert.Same(t, true, formState.LoadInclude(module, typ, name))
 }
 
 // FormStateTest_testLoadIncludeNoName ports:
@@ -152,7 +282,11 @@ func FormStateTest_testLoadInclude(t *testing.T) {
 //	  $this->assertTrue($form_state->loadInclude($module, $type));
 //	}
 func FormStateTest_testLoadIncludeNoName(t *testing.T) {
-	testkit.TODO(t)
+	typ := "some_type"
+	module := "some_module"
+	formState := formStateWithModuleLoadInclude(t, 1, module, typ, module, true)
+	// adapt: the NULL $name is "".
+	assert.Same(t, true, formState.LoadInclude(module, typ, ""))
 }
 
 // FormStateTest_testLoadIncludeNotFound ports:
@@ -170,7 +304,10 @@ func FormStateTest_testLoadIncludeNoName(t *testing.T) {
 //	  $this->assertFalse($form_state->loadInclude($module, $type));
 //	}
 func FormStateTest_testLoadIncludeNotFound(t *testing.T) {
-	testkit.TODO(t)
+	typ := "some_type"
+	module := "some_module"
+	formState := formStateWithModuleLoadInclude(t, 1, module, typ, module, false)
+	assert.Same(t, false, formState.LoadInclude(module, typ, ""))
 }
 
 // FormStateTest_testLoadIncludeAlreadyLoaded ports:
@@ -196,7 +333,20 @@ func FormStateTest_testLoadIncludeNotFound(t *testing.T) {
 //	  $this->assertFalse($form_state->loadInclude($module, $type, $name));
 //	}
 func FormStateTest_testLoadIncludeAlreadyLoaded(t *testing.T) {
-	testkit.TODO(t)
+	typ := "some_type"
+	module := "some_module"
+	name := "some_name"
+	formState := formStateWithModuleLoadInclude(t, 0, module, typ, name, nil)
+
+	formState.AddBuildInfo("files", phparray.Of(
+		"some_module:some_name.some_type", phparray.Of(
+			"type", typ,
+			"module", module,
+			"name", name,
+		),
+	))
+
+	assert.Same(t, false, formState.LoadInclude(module, typ, name))
 }
 
 // FormStateTest_testIsCached ports:
@@ -215,7 +365,17 @@ func FormStateTest_testLoadIncludeAlreadyLoaded(t *testing.T) {
 //	  $this->assertSame($expected, $form_state->isCached());
 //	}
 func FormStateTest_testIsCached(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	formState.SetFormState(phparray.Of(
+		"cache", a.Get(0, nil),
+		"no_cache", a.Get(1, nil),
+	))
+
+	formState.SetMethod("POST")
+	assert.Same(t, a.Get(2, nil), formState.IsCached())
+
+	formState.SetMethod("GET")
+	assert.Same(t, a.Get(2, nil), formState.IsCached())
 }
 
 // FormStateTest_testSetCachedPost ports:
@@ -227,7 +387,11 @@ func FormStateTest_testIsCached(t *testing.T, a testkit.Args) {
 //	  $this->assertTrue($form_state->isCached());
 //	}
 func FormStateTest_testSetCachedPost(t *testing.T) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	formState.SetRequestMethod("POST")
+	_, err := formState.SetCached(true)
+	assert.NoError(t, err)
+	assert.True(t, formState.IsCached())
 }
 
 // FormStateTest_testSetCachedGet ports:
@@ -240,7 +404,11 @@ func FormStateTest_testSetCachedPost(t *testing.T) {
 //	  $form_state->setCached();
 //	}
 func FormStateTest_testSetCachedGet(t *testing.T) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	formState.SetRequestMethod("GET")
+	_, err := formState.SetCached(true)
+	assert.ErrorIs(t, err, form.ErrLogic)
+	assert.ErrorContains(t, err, "Form state caching on GET requests is not allowed.")
 }
 
 // FormStateTest_testIsMethodType ports:
@@ -252,7 +420,9 @@ func FormStateTest_testSetCachedGet(t *testing.T) {
 //	  $this->assertSame($expected, $form_state->isMethodType($input));
 //	}
 func FormStateTest_testIsMethodType(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	formState.SetMethod(a.Str(0))
+	assert.Same(t, a.Get(2, nil), formState.IsMethodType(a.Str(1)))
 }
 
 // FormStateTest_testTemporaryValue ports:
@@ -268,7 +438,14 @@ func FormStateTest_testIsMethodType(t *testing.T, a testkit.Args) {
 //	  $this->assertTrue($form_state->hasTemporaryValue(['rainbow_sparkles', 'magic_ponies']));
 //	}
 func FormStateTest_testTemporaryValue(t *testing.T) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	assert.False(t, formState.HasTemporaryValue("rainbow_sparkles"))
+	formState.SetTemporaryValue("rainbow_sparkles", "yes")
+	assert.Same(t, formState.TemporaryValue("rainbow_sparkles"), "yes")
+	assert.True(t, formState.HasTemporaryValue("rainbow_sparkles"))
+	formState.SetTemporaryValue(phparray.List("rainbow_sparkles", "magic_ponies"), "yes")
+	assert.Same(t, formState.TemporaryValue(phparray.List("rainbow_sparkles", "magic_ponies")), "yes")
+	assert.True(t, formState.HasTemporaryValue(phparray.List("rainbow_sparkles", "magic_ponies")))
 }
 
 // FormStateTest_testGetCleanValueKeys ports:
@@ -278,7 +455,8 @@ func FormStateTest_testTemporaryValue(t *testing.T) {
 //	  $this->assertSame($form_state->getCleanValueKeys(), ['form_id', 'form_token', 'form_build_id', 'op']);
 //	}
 func FormStateTest_testGetCleanValueKeys(t *testing.T) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	assert.Same(t, formState.CleanValueKeys(), phparray.List("form_id", "form_token", "form_build_id", "op"))
 }
 
 // FormStateTest_testSetCleanValueKeys ports:
@@ -289,7 +467,9 @@ func FormStateTest_testGetCleanValueKeys(t *testing.T) {
 //	  $this->assertSame($form_state->getCleanValueKeys(), ['key1', 'key2']);
 //	}
 func FormStateTest_testSetCleanValueKeys(t *testing.T) {
-	testkit.TODO(t)
+	formState := form.NewState()
+	formState.SetCleanValueKeys(phparray.List("key1", "key2"))
+	assert.Same(t, formState.CleanValueKeys(), phparray.List("key1", "key2"))
 }
 
 // FormStateTest_testAddCleanValueKey ports:
@@ -305,8 +485,14 @@ func FormStateTest_testSetCleanValueKeys(t *testing.T) {
 //	  return $form_state;
 //	}
 func FormStateTest_testAddCleanValueKey(t *testing.T) any {
-	testkit.TODO(t)
-	return nil
+	formState := form.NewState()
+	formState.SetValue("value_to_clean", "rainbow_sprinkles")
+	formState.AddCleanValueKey("value_to_clean")
+	assert.Same(t,
+		formState.CleanValueKeys(),
+		phparray.List("form_id", "form_token", "form_build_id", "op", "value_to_clean"),
+	)
+	return formState
 }
 
 // FormStateTest_testCleanValues ports:
@@ -317,7 +503,9 @@ func FormStateTest_testAddCleanValueKey(t *testing.T) any {
 //	  $this->assertSame($form_state->cleanValues()->getValues(), ['value_to_keep' => 'magic_ponies']);
 //	}
 func FormStateTest_testCleanValues(t *testing.T, testAddCleanValueKey any) {
-	testkit.TODO(t)
+	formState := testAddCleanValueKey.(*form.State)
+	formState.SetValue("value_to_keep", "magic_ponies")
+	assert.Same(t, formState.CleanValues().Values(), phparray.Of("value_to_keep", "magic_ponies"))
 }
 
 // FormStateTest_testGetValues ports:
@@ -331,5 +519,10 @@ func FormStateTest_testCleanValues(t *testing.T, testAddCleanValueKey any) {
 //	  $this->assertSame($values, $form_state->getValues());
 //	}
 func FormStateTest_testGetValues(t *testing.T) {
-	testkit.TODO(t)
+	values := phparray.Of(
+		"foo", "bar",
+	)
+	formState := form.NewState()
+	formState.SetValues(values)
+	assert.Same(t, values, formState.Values())
 }

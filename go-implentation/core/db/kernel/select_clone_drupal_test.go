@@ -7,7 +7,7 @@ package kernel_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // SelectCloneTest_testSelectConditionSubQueryCloning ports:
@@ -38,7 +38,23 @@ import (
 //	  $this->assertEquals(2, $query_result, 'The query returns the expected number of rows');
 //	}
 func SelectCloneTest_testSelectConditionSubQueryCloning(t *testing.T) {
-	testkit.TODO(t)
+	subquery := connection.Select("test", "t", nil)
+	subquery.AddField("t", "id", "id")
+	must(subquery.Condition("age", int64(28), "<"))
+	query := connection.Select("test", "t", nil)
+	query.AddField("t", "name", "name")
+	must(query.Condition("id", subquery, "IN"))
+	clone := query.Clone()
+	// Cloned query should have a different unique identifier.
+	assert.NotEqual(t, query.UniqueIdentifier(), clone.UniqueIdentifier())
+	// Cloned query should not be altered by the following modification
+	// happening on original query.
+	must(subquery.Condition("age", int64(25), ">"))
+	cloneResult := fetchFieldOf(t, execute(t, clone.CountQuery()))
+	queryResult := fetchFieldOf(t, execute(t, query.CountQuery()))
+	// Make sure the cloned query has not been modified.
+	assertEquals(t, 3, cloneResult, "The cloned query returns the expected number of rows")
+	assertEquals(t, 2, queryResult, "The query returns the expected number of rows")
 }
 
 // SelectCloneTest_testNestedQueryCloning ports:
@@ -67,5 +83,19 @@ func SelectCloneTest_testSelectConditionSubQueryCloning(t *testing.T) {
 //	  $this->assertEquals(2, $query_result, 'The query returns the expected number of rows');
 //	}
 func SelectCloneTest_testNestedQueryCloning(t *testing.T) {
-	testkit.TODO(t)
+	subQuery := connection.Select("test", "t", nil)
+	subQuery.AddField("t", "id", "id")
+	must(subQuery.Condition("age", int64(28), "<"))
+	query := connection.Select(subQuery, "t", nil)
+	clone := query.Clone()
+	// Cloned query should have a different unique identifier.
+	assert.NotEqual(t, query.UniqueIdentifier(), clone.UniqueIdentifier())
+	// Cloned query should not be altered by the following modification
+	// happening on original query.
+	must(subQuery.Condition("age", int64(25), ">"))
+	cloneResult := fetchFieldOf(t, execute(t, clone.CountQuery()))
+	queryResult := fetchFieldOf(t, execute(t, query.CountQuery()))
+	// Make sure the cloned query has not been modified.
+	assertEquals(t, 3, cloneResult, "The cloned query returns the expected number of rows")
+	assertEquals(t, 2, queryResult, "The query returns the expected number of rows")
 }

@@ -68,6 +68,7 @@ func strOf(v any) string {
 func (r *renderer) evalFilter(f *frame, n *FilterExpr) any {
 	if c := r.env.lookupCallable("filter", n.Name); c != nil && c.fn != nil {
 		value := r.eval(f, n.Node)
+		r.checkPrinted(f, n, value)
 		args := r.evalArgsList(f, n.bound)
 		f.line = r.callLine(f, n)
 		return r.callExt(f, c, f.line, append([]any{value}, args...))
@@ -88,9 +89,18 @@ func (r *renderer) evalFilter(f *frame, n *FilterExpr) any {
 		}
 	}
 	value := r.eval(f, n.Node)
+	r.checkPrinted(f, n, value)
 	args := r.evalArgsList(f, n.bound)
 	f.line = r.callLine(f, n)
 	return r.applyFilter(f, n.Name, value, args)
+}
+
+// checkPrinted is the sandbox's CheckToStringNode around a printed expression: the operand of the escape filter
+// that auto-escaping added is the printed value.
+func (r *renderer) checkPrinted(f *frame, n *FilterExpr, value any) {
+	if r.env.sandbox != nil && n.autoEscape {
+		r.ensureToStringAllowed(value, r.callLine(f, n), f.tpl.src)
+	}
 }
 
 func (r *renderer) callLine(f *frame, e Expr) int {

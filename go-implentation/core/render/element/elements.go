@@ -204,24 +204,13 @@ func isScalar(v any) bool {
 	return false
 }
 
-// setAttributes is RenderElementBase::setAttributes(): the given classes, and required and
-// error classes and attributes.
+// setAttributes is SetAttributes with the classes as arguments.
 func setAttributes(element *phparray.Array, classes ...string) {
-	attrs := ensure(element, "#attributes")
-	if len(classes) > 0 {
-		list := ensure(attrs, "class")
-		for _, c := range classes {
-			list.Append(c)
-		}
+	class := phparray.New()
+	for _, c := range classes {
+		class.Append(c)
 	}
-	if phparray.ToBool(element.Value("#required")) {
-		ensure(attrs, "class").Append("required")
-		attrs.Set("required", "required")
-	}
-	if isset(element, "#parents") && isset(element, "#errors") && phparray.ToBool(element.Value("#validated")) {
-		ensure(attrs, "class").Append("error")
-		attrs.Set("aria-invalid", "true")
-	}
+	SetAttributes(element, class)
 }
 
 // ---- value callbacks ----------------------------------------------------------------------
@@ -255,21 +244,10 @@ func scalarStringValue(ctx context.Context, element *phparray.Array, input any, 
 
 // ---- process callbacks --------------------------------------------------------------------
 
-// processAjaxForm is RenderElementBase::processAjaxForm(), preRenderAjaxForm(): Ajax
-// behaviours are not ported, so an element with #ajax is an error.
+// processAjaxForm is RenderElementBase::processAjaxForm(). The registered callbacks have no
+// url_generator service, so an #ajax element needs a Url with its own generator.
 func processAjaxForm(ctx context.Context, element *phparray.Array, state *form.State, complete *phparray.Array) (*phparray.Array, error) {
-	return preRenderAjaxForm(element)
-}
-
-func preRenderAjaxForm(element *phparray.Array) (*phparray.Array, error) {
-	if element.Has("#ajax_processed") {
-		return element, nil
-	}
-	element.Set("#ajax_processed", false)
-	if !phparray.ToBool(element.Value("#ajax")) {
-		return element, nil
-	}
-	return nil, errNotPorted("#ajax")
+	return PreRenderAjaxForm(ctx, nil, element)
 }
 
 // processPattern is FormElementBase::processPattern() (validatePattern is not ported, so a

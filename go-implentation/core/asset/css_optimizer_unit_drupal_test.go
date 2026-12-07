@@ -7,8 +7,17 @@ package asset_test
 import (
 	"testing"
 
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
+
+var cssOptimizer *asset.CSSOptimizer
+
+// generatedRelativeURL is the setUp() mock of FileUrlGeneratorInterface::generateString().
+func generatedRelativeURL(uri string) string {
+	return "generated-relative-url:" + uri
+}
 
 // CssOptimizerUnitTest_setUp ports:
 //
@@ -24,7 +33,8 @@ import (
 //	  $this->optimizer = new CssOptimizer($this->fileUrlGenerator);
 //	}
 func CssOptimizerUnitTest_setUp(t *testing.T) {
-	testkit.TODO(t)
+	testkit.UnitTestCaseSetUp(t)
+	cssOptimizer = asset.NewCSSOptimizer(drupalRoot, generatedRelativeURL)
 }
 
 // CssOptimizerUnitTest_testOptimize ports:
@@ -40,7 +50,13 @@ func CssOptimizerUnitTest_setUp(t *testing.T) {
 //	  $base_path = $original_base_path;
 //	}
 func CssOptimizerUnitTest_testOptimize(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	// adapt: global $base_path only matters to the real file URL generator; the mock
+	// ignores it.
+	path := assetTestDir + "/css_test_files/"
+	expected := evalProviderExpr(t, a.Get(1, nil), map[string]string{"$path": path, "$absolute_path": path})
+	got, err := cssOptimizer.Optimize(testkit.ToArray(a.Get(0, nil)))
+	assert.NoError(t, err)
+	assertEquals(t, expected, got)
 }
 
 // CssOptimizerUnitTest_testTypeFilePreprocessingDisabled ports:
@@ -62,7 +78,18 @@ func CssOptimizerUnitTest_testOptimize(t *testing.T, a testkit.Args) {
 //	  $this->optimizer->optimize($css_asset);
 //	}
 func CssOptimizerUnitTest_testTypeFilePreprocessingDisabled(t *testing.T) {
-	testkit.TODO(t)
+	cssAsset := testkit.Parse(
+		"group", -100,
+		"type", "file",
+		"weight", 0.012,
+		"media", "all",
+		// Preprocessing disabled.
+		"preprocess", false,
+		"data", "tests/Drupal/Tests/Core/Asset/foo.css",
+		"basename", "foo.css",
+	)
+	_, err := cssOptimizer.Optimize(cssAsset)
+	expectException(t, err, asset.ErrOptimize, "Only file CSS assets with preprocessing enabled can be optimized.")
 }
 
 // CssOptimizerUnitTest_testTypeExternal ports:
@@ -83,5 +110,15 @@ func CssOptimizerUnitTest_testTypeFilePreprocessingDisabled(t *testing.T) {
 //	  $this->optimizer->optimize($css_asset);
 //	}
 func CssOptimizerUnitTest_testTypeExternal(t *testing.T) {
-	testkit.TODO(t)
+	cssAsset := testkit.Parse(
+		"group", -100,
+		// Type external.
+		"type", "external",
+		"weight", 0.012,
+		"media", "all",
+		"preprocess", true,
+		"data", "http://example.com/foo.js",
+	)
+	_, err := cssOptimizer.Optimize(cssAsset)
+	expectException(t, err, asset.ErrOptimize, "Only file CSS assets can be optimized.")
 }

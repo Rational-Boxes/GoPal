@@ -18,13 +18,17 @@ func (r *renderer) evalGetAttr(f *frame, n *GetAttrExpr) any {
 	if n.optimizable && (!r.env.StrictVariables || n.ignoreStrictCheck) && !n.definedTest && n.Type == arrayCall {
 		v := r.eval(f, n.Node)
 		key := r.eval(f, n.Attr)
-		// Gopal fork: "|| $v instanceof ArrayAccess", for application objects (AttributeObject).
-		if aa, isAA := v.(attributeObject); isAA {
+		// Gopal fork: "|| $v instanceof ArrayAccess", for application objects (AttributeObject). In a sandbox
+		// they go through getAttribute, which checks them with the policy.
+		if aa, isAA := v.(attributeObject); isAA && r.env.sandbox == nil {
 			if m, ok := key.(php.Markup); ok {
 				key = m.S
 			}
 			x, _ := aa.Attribute(toStr(key), nil, arrayCall, false)
 			return x
+		}
+		if _, isAA := v.(attributeObject); isAA {
+			return r.getAttribute(f, v, key, nil, arrayCall, false, true, n.Node.Line())
 		}
 		arr, ok := v.(*php.Array)
 		if !truthy(v) || !ok {
@@ -78,6 +82,9 @@ func (r *renderer) evalAttrBase(f *frame, e Expr, ignore bool) any {
 func (r *renderer) getAttribute(f *frame, object, item any, args []any, typ string, isDefinedTest, ignoreStrictCheck bool, lineno int) any {
 	src := f.tpl.src
 	strict := r.env.StrictVariables
+	// propertyDenied: a sandbox policy refused an application object's offset as a property, so Twig goes on to
+	// its methods ("goto methodCheck").
+	propertyDenied := false
 	if typ != methodCall {
 		arrayItem := item
 		switch x := item.(type) {
@@ -108,13 +115,24 @@ func (r *renderer) getAttribute(f *frame, object, item any, args []any, typ stri
 			isObj = true
 		}
 		// Gopal fork: an application object is \ArrayAccess when it answers an "array" access (Twig checks
-		// isset($object[$item]) for array and ArrayAccess values alike).
+		// isset($object[$item]) for array and ArrayAccess values alike). In a sandbox the policy checks the
+		// offset as a property first.
 		if aa, ok := object.(attributeObject); ok && typ == arrayCall {
-			if v, found := aa.Attribute(toStr(arrayItem), args, arrayCall, isDefinedTest); found {
-				return v
+			if r.env.sandbox != nil {
+				if err := r.env.sandbox.CheckPropertyAllowed(object, toStr(arrayItem)); err != nil {
+					if e, isErr := err.(*Error); !isErr || e.Kind != SecurityNotAllowedPropertyErrorKind {
+						panic(err)
+					}
+					propertyDenied = true
+				}
+			}
+			if !propertyDenied {
+				if v, found := aa.Attribute(toStr(arrayItem), args, arrayCall, isDefinedTest); found {
+					return v
+				}
 			}
 		}
-		if typ == arrayCall || !isObj {
+		if (typ == arrayCall && !propertyDenied) || !isObj {
 			if isDefinedTest {
 				return false
 			}
@@ -176,6 +194,14 @@ func (r *renderer) getAttribute(f *frame, object, item any, args []any, typ stri
 	}
 	if _, ok := object.(*Template); ok {
 		panic(newRuntimeError(`Accessing \Twig\Template attributes is forbidden.`, lineno, src))
+	}
+	if r.env.sandbox != nil {
+		if propertyDenied {
+			typ = methodCall
+		}
+		if v, done := r.checkSandboxedAttribute(object, itemStr, typ, isDefinedTest, lineno, src, propertyDenied); done {
+			return v
+		}
 	}
 	if v, ok := r.objectAttribute(f, object, itemStr, args, typ, isDefinedTest); ok {
 		return v

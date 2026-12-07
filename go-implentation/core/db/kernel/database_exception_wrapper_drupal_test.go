@@ -7,7 +7,8 @@ package kernel_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // DatabaseExceptionWrapperTest_testQueryThrowsDatabaseExceptionWrapperException ports:
@@ -17,5 +18,6 @@ import (
 //	  Database::getConnection()->query('SELECT * FROM {does_not_exist}');
 //	}
 func DatabaseExceptionWrapperTest_testQueryThrowsDatabaseExceptionWrapperException(t *testing.T) {
-	testkit.TODO(t)
+	_, err := must(database.GetConnection(ctx, "default", "")).Query(ctx, "SELECT * FROM {does_not_exist}", nil, nil)
+	assert.ErrorIs(t, err, db.ErrDatabase)
 }

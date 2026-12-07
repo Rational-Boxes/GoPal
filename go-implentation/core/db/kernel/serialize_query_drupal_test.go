@@ -23,5 +23,5 @@ import (
 //	  $this->assertEquals(28, $results[0], 'Query properly executed after unserialization.');
 //	}
 func SerializeQueryTest_testSerializeQuery(t *testing.T) {
-	testkit.TODO(t)
+	testkit.Skip(t, "No Go counterpart: PHP's serialize() and unserialize() of a query object (Query::__sleep() drops the connection, __wakeup() reopens it through Database) have no Go equivalent; Gopal does not serialize queries, as TransactionTest's unserialize() test has none either.")
 }

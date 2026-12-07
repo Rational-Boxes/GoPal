@@ -58,12 +58,30 @@ func parseError(line int, format string, args ...any) error {
 func YAMLDecode(s string) (any, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(s), &doc); err != nil {
-		return nil, &yamlError{strings.TrimPrefix(err.Error(), "yaml: ")}
+		return nil, &yamlError{syntaxErrorMessage(err.Error())}
 	}
 	if doc.Kind == 0 || len(doc.Content) == 0 {
 		return nil, nil
 	}
 	return (&decoder{}).value(doc.Content[0])
+}
+
+// reParserErrorLine matches go-yaml's parser-stage errors (parserc.go's
+// yaml_parser_set_parser_error*). go-yaml prints their mark's 0-based line, unlike its
+// scanner errors, which it increments to 1-based; Symfony reports the 1-based line of the
+// offending text ("Unable to parse at line 3"), and FrontMatterParseException reads that
+// line from the message.
+var reParserErrorLine = regexp.MustCompile(`^line (\d+): ((?:did not find expected|found duplicate %|found incompatible YAML|found undefined tag).*)$`)
+
+// syntaxErrorMessage is the InvalidDataTypeException message for a go-yaml syntax error,
+// with the line made 1-based for parser-stage errors.
+func syntaxErrorMessage(msg string) string {
+	msg = strings.TrimPrefix(msg, "yaml: ")
+	if m := reParserErrorLine.FindStringSubmatch(msg); m != nil {
+		n, _ := strconv.Atoi(m[1])
+		return fmt.Sprintf("line %d: %s", n+1, m[2])
+	}
+	return msg
 }
 
 type decoder struct {

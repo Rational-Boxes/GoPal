@@ -7,7 +7,8 @@ package kernel_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // SelectGetRangeTest_testGetRangeReferenceOnSelect ports:
@@ -40,7 +41,18 @@ import (
 //	  $this->assertSame($expected, $names);
 //	}
 func SelectGetRangeTest_testGetRangeReferenceOnSelect(t *testing.T) {
-	testkit.TODO(t)
+	raw := fetchCol(t, execute(t, connection.Select("test", "t", nil).AddFields("t", "name").OrderBy("name", "")))
+	query := connection.Select("test", "t", nil).AddFields("t", "name").OrderBy("name", "")
+	rangeRef := query.GetRange()
+	assert.True(t, *rangeRef == nil)
+	query.SetRange(1, 3)
+	assert.Same(t, db.SelectRange{Start: 1, Length: 3}, **query.GetRange())
+	range2 := query.GetRange()
+	(*range2).Start = 2
+	assertEquals(t, 2, (*rangeRef).Start)
+	names := fetchCol(t, execute(t, query))
+	expected := raw[2:min(len(raw), 2+3)]
+	assert.Same(t, expected, names)
 }
 
 // SelectGetRangeTest_testGetRangeReferenceOnSelectExtender ports:
@@ -76,5 +88,17 @@ func SelectGetRangeTest_testGetRangeReferenceOnSelect(t *testing.T) {
 //	  $this->assertSame($expected, $names);
 //	}
 func SelectGetRangeTest_testGetRangeReferenceOnSelectExtender(t *testing.T) {
-	testkit.TODO(t)
+	raw := fetchCol(t, execute(t, connection.Select("test", "t", nil).AddFields("t", "name").OrderBy("name", "")))
+	baseQuery := connection.Select("test", "t", nil).AddFields("t", "name").OrderBy("name", "")
+	extender := must(baseQuery.Extend(db.SelectExtenderClass))
+	rangeRef := extender.GetRange()
+	assert.True(t, *rangeRef == nil)
+	baseQuery.SetRange(2, 2)
+	assert.Same(t, db.SelectRange{Start: 2, Length: 2}, **extender.GetRange())
+	range2 := extender.GetRange()
+	(*range2).Length = 1
+	assertEquals(t, 1, (*rangeRef).Length)
+	names := fetchCol(t, execute(t, extender))
+	expected := raw[2:min(len(raw), 2+1)]
+	assert.Same(t, expected, names)
 }

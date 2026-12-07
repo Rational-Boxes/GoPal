@@ -5,7 +5,10 @@
 package kernel_test
 
 import (
+	"context"
 	"testing"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 )
 
 // DatabaseTestBase_setUp ports:
@@ -19,6 +22,7 @@ import (
 func DatabaseTestBase_setUp(t *testing.T) {
 	t.Helper()
 	KernelTestBase_setUp(t)
+	enableDatabaseTestModule(t)
 	installSampleSchema(t)
 	addSampleData(t)
 }
@@ -78,4 +82,118 @@ func addSampleData(t *testing.T) {
 	must(tasks.Execute(ctx))
 	insert("select", "id", int64(1), "update", "Update value 1")
 	insert("virtual", "id", int64(1), "function", "Function value 1")
+}
+
+// enableDatabaseTestModule is DatabaseTestBase's $modules = ['system', 'database_test'] for
+// what the database_test module adds to the kernel: its query alter hooks
+// (DatabaseTestHooks) and its event subscriber (DatabaseEventSubscriber).
+func enableDatabaseTestModule(t *testing.T) {
+	t.Helper()
+	database.QueryAlterer = databaseTestAlter
+	connection.QueryAlterer = databaseTestAlter
+	databaseEventSubscriber = &DatabaseEventSubscriber{StatementIDsInExecution: map[int64]bool{}}
+	s := databaseEventSubscriber
+	dispatcher.listen(db.ExecutionStart, func(_ context.Context, e any) error {
+		s.onStatementExecutionStart(e.(*db.StatementExecutionStartEvent))
+		return nil
+	})
+	dispatcher.listen(db.ExecutionEnd, func(_ context.Context, e any) error {
+		s.onStatementExecutionEnd(e.(*db.StatementExecutionEndEvent))
+		return nil
+	})
+	dispatcher.listen(db.ExecutionFailure, func(_ context.Context, e any) error {
+		s.onStatementExecutionFailure(e.(*db.StatementExecutionFailureEvent))
+		return nil
+	})
+}
+
+// databaseTestAlter is the module handler's alter() for the database_test module's
+// hooks: DatabaseTestHooks::queryAlter() for hook_query_alter() and
+// queryDatabaseTestAlterRemoveRangeAlter() for its tag.
+func databaseTestAlter(hooks []string, q *db.Select) {
+	for _, hook := range hooks {
+		switch hook {
+		case "query":
+			databaseTestQueryAlter(q)
+		case "query_database_test_alter_remove_range":
+			// $query->range();
+			q.ClearRange()
+		}
+	}
+}
+
+// databaseTestQueryAlter ports DatabaseTestHooks::queryAlter():
+//
+//	if ($query->hasTag('database_test_alter_add_range')) {
+//	  $query->range(0, 2);
+//	}
+//	if ($query->hasTag('database_test_alter_add_join')) {
+//	  $people_alias = $query->join('test', 'people', "[test_task].[pid] = [%alias].[id]");
+//	  $query->addField($people_alias, 'name', 'name');
+//	  $query->condition($people_alias . '.id', 2);
+//	}
+//	if ($query->hasTag('database_test_alter_change_conditional')) {
+//	  $conditions =& $query->conditions();
+//	  $conditions[0]['value'] = 2;
+//	}
+//	if ($query->hasTag('database_test_alter_change_fields')) {
+//	  $fields =& $query->getFields();
+//	  unset($fields['age']);
+//	}
+//	if ($query->hasTag('database_test_alter_change_expressions')) {
+//	  $expressions =& $query->getExpressions();
+//	  $expressions['double_age']['expression'] = '[age]*3';
+//	}
+func databaseTestQueryAlter(q *db.Select) {
+	if q.HasTag("database_test_alter_add_range") {
+		q.SetRange(0, 2)
+	}
+	if q.HasTag("database_test_alter_add_join") {
+		peopleAlias := q.Join("test", "people", "[test_task].[pid] = [%alias].[id]", nil)
+		q.AddField(peopleAlias, "name", "name")
+		_, _ = q.Condition(peopleAlias+".id", int64(2), "")
+	}
+	if q.HasTag("database_test_alter_change_conditional") {
+		q.WhereGroup.Items[0].Value = int64(2)
+	}
+	if q.HasTag("database_test_alter_change_fields") {
+		for i, f := range q.Fields {
+			if f.Alias == "age" {
+				q.Fields = append(q.Fields[:i], q.Fields[i+1:]...)
+				break
+			}
+		}
+	}
+	if q.HasTag("database_test_alter_change_expressions") {
+		for i, e := range q.Expressions {
+			if e.Key == "double_age" {
+				q.Expressions[i].Expression = "[age]*3"
+			}
+		}
+	}
+}
+
+// databaseEventSubscriber is the database_test module's DatabaseEventSubscriber service.
+var databaseEventSubscriber *DatabaseEventSubscriber
+
+// DatabaseEventSubscriber ports Drupal\database_test\EventSubscriber\DatabaseEventSubscriber:
+// it counts the statement events.
+type DatabaseEventSubscriber struct {
+	CountStatementStarts, CountStatementEnds, CountStatementFailures int64
+	StatementIDsInExecution                                          map[int64]bool
+}
+
+func (s *DatabaseEventSubscriber) onStatementExecutionStart(e *db.StatementExecutionStartEvent) {
+	s.StatementIDsInExecution[e.StatementObjectID] = true
+	s.CountStatementStarts++
+}
+
+func (s *DatabaseEventSubscriber) onStatementExecutionEnd(e *db.StatementExecutionEndEvent) {
+	delete(s.StatementIDsInExecution, e.StatementObjectID)
+	s.CountStatementEnds++
+}
+
+func (s *DatabaseEventSubscriber) onStatementExecutionFailure(e *db.StatementExecutionFailureEvent) {
+	delete(s.StatementIDsInExecution, e.StatementObjectID)
+	s.CountStatementFailures++
 }

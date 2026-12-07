@@ -7,7 +7,8 @@ package kernel_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // CaseSensitivityTest_testCaseSensitiveInsert ports:
@@ -30,5 +31,16 @@ import (
 //	  $this->assertSame('2', $saved_age, 'Can retrieve after inserting.');
 //	}
 func CaseSensitivityTest_testCaseSensitiveInsert(t *testing.T) {
-	testkit.TODO(t)
+	numRecordsBefore := fetchField(t, "SELECT COUNT(*) FROM {test}", nil)
+	must(connection.Insert("test", nil).Fields(arr(
+		// A record already exists with name 'John'.
+		"name", "john",
+		"age", int64(2),
+		"job", "Baby",
+	), nil).Execute(ctx))
+	numRecordsAfter := fetchField(t, "SELECT COUNT(*) FROM {test}", nil)
+	// adapt: $num_records_before + 1 is PHP arithmetic on the numeric string.
+	assert.Same(t, phparray.ToInt(numRecordsBefore)+1, phparray.ToInt(numRecordsAfter), "Record inserts correctly.")
+	savedAge := fetchField(t, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "john"))
+	assert.Same(t, "2", savedAge, "Can retrieve after inserting.")
 }

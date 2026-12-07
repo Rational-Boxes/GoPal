@@ -290,6 +290,11 @@ func DateTimePlusTest_testDateTimezone(t *testing.T, a testkit.Args) {
 			t.Fatal(err)
 		}
 		date = datetime.CreateFromDateTime(time.Now().In(loc), settings)
+	} else if n, ok := input.(testkit.New); ok && n.Class == `Drupal\Component\Datetime\DateTimePlus` {
+		// PHP passes the DateTimePlus object as $time; date_parse() and new \DateTime() read
+		// it through __toString() (render()).
+		inner := datetime.New(n.Args.Str(0), tzArg(t, n.Args.Get(1, nil)), settings)
+		date = datetime.New(inner.String(), timezone, settings)
 	} else {
 		date = datetime.New(testkit.ToStr(input), timezone, settings)
 	}

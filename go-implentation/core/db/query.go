@@ -111,7 +111,9 @@ type RangeQuerier interface {
 
 // QueryOptions are query()'s $options.
 type QueryOptions struct {
-	Fetch                 FetchAs
+	Fetch FetchAs
+	// FetchClass is the class of a 'fetch' option naming a class (FetchAs ClassObject).
+	FetchClass            ClassBuilder
 	AllowDelimiterInQuery bool
 	AllowSquareBrackets   bool
 }
@@ -157,6 +159,9 @@ func (c *Connection) PrepareStatement(ctx context.Context, query string, opts Qu
 	s := NewStatement(c, query, allowRowCount)
 	s.client = cs
 	s.fetchMode = opts.Fetch
+	if opts.FetchClass != nil {
+		s.SetFetchMode(FetchClassObject, opts.FetchClass, nil)
+	}
 	return s, nil
 }
 
@@ -165,12 +170,32 @@ func (s *Statement) Execute(ctx context.Context, args *phparray.Array) error {
 	if args == nil {
 		args = phparray.New()
 	}
-	r, err := s.client.Execute(ctx, args)
+	return s.execute(ctx, args, args)
+}
+
+// ExecuteBound is bindParam() of each argument and execute(NULL), as the pgsql write
+// queries run: the statement events carry no arguments.
+func (s *Statement) ExecuteBound(ctx context.Context, args *phparray.Array) error {
+	if args == nil {
+		args = phparray.New()
+	}
+	return s.execute(ctx, args, phparray.New())
+}
+
+func (s *Statement) execute(ctx context.Context, args, eventArgs *phparray.Array) error {
+	start, err := s.dispatchStart(ctx, eventArgs)
 	if err != nil {
 		return err
 	}
+	r, err := s.client.Execute(ctx, args)
+	if err != nil {
+		if ferr := s.dispatchFailure(ctx, start, err); ferr != nil {
+			return ferr
+		}
+		return err
+	}
 	s.SetResult(r)
-	return nil
+	return s.dispatchEnd(ctx, start)
 }
 
 // Query is query(): arguments with a trailing "[]" are expanded, the query is prepared

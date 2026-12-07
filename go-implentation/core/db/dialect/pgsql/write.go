@@ -170,7 +170,7 @@ func (Dialect) ExecuteInsert(ctx context.Context, q *db.Insert) (any, error) {
 	}
 	var lastInsertID any
 	err = executeInSavepoint(ctx, c, st, func(ctx context.Context) error {
-		if err := st.Execute(ctx, args); err != nil {
+		if err := st.ExecuteBound(ctx, args); err != nil {
 			return err
 		}
 		if len(info.SerialFields) > 0 {
@@ -253,7 +253,7 @@ func (d Dialect) ExecuteUpdate(ctx context.Context, q *db.Update) (int64, error)
 	}
 	var n int64
 	err = executeInSavepoint(ctx, c, st, func(ctx context.Context) error {
-		if err := st.Execute(ctx, args); err != nil {
+		if err := st.ExecuteBound(ctx, args); err != nil {
 			return err
 		}
 		n, err = st.RowCount()
@@ -322,7 +322,7 @@ func (d Dialect) ExecuteUpsert(ctx context.Context, q *db.Upsert) (any, error) {
 	q.InsertValues = nil
 	var n int64
 	err = executeInSavepoint(ctx, c, st, func(ctx context.Context) error {
-		if err := st.Execute(ctx, args); err != nil {
+		if err := st.ExecuteBound(ctx, args); err != nil {
 			return err
 		}
 		n, err = st.RowCount()

@@ -7,7 +7,9 @@ package kernel_test
 import (
 	"testing"
 
-	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // StatementTest_testRepeatedInsertStatementReuse ports:
@@ -41,7 +43,28 @@ import (
 //	  $this->assertSame('31', $this->connection->query('SELECT [age] FROM {test} WHERE [name] = :name', [':name' => 'Curly'])->fetchField());
 //	}
 func StatementTest_testRepeatedInsertStatementReuse(t *testing.T) {
-	testkit.TODO(t)
+	numRecordsBefore := fetchFieldOf(t, execute(t, connection.Select("test", "", nil).CountQuery()))
+	sql := "INSERT INTO {test} ([name], [age]) VALUES (:name, :age)"
+	args := arr(
+		":name", "Larry",
+		":age", "30",
+	)
+	options := db.QueryOptions{
+		AllowSquareBrackets: false,
+	}
+	stmt := must(connection.PrepareStatement(ctx, sql, options, false))
+	assert.True(t, stmt != nil)
+	assert.NoError(t, stmt.Execute(ctx, args))
+	// We should be able to specify values in any order if named.
+	args = arr(
+		":age", "31",
+		":name", "Curly",
+	)
+	assert.NoError(t, stmt.Execute(ctx, args))
+	numRecordsAfter := fetchFieldOf(t, execute(t, connection.Select("test", "", nil).CountQuery()))
+	assertEquals(t, phparray.ToInt(numRecordsBefore)+2, numRecordsAfter)
+	assert.Same(t, "30", fetchField(t, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "Larry")))
+	assert.Same(t, "31", fetchField(t, "SELECT [age] FROM {test} WHERE [name] = :name", arr(":name", "Curly")))
 }
 
 // StatementTest_testIteratedStatementFetch ports:
@@ -64,7 +87,20 @@ func StatementTest_testRepeatedInsertStatementReuse(t *testing.T) {
 //	  $this->assertFalse($statement->fetchField());
 //	}
 func StatementTest_testIteratedStatementFetch(t *testing.T) {
-	testkit.TODO(t)
+	statement := query(t, "SELECT * FROM {test}", nil)
+	for _, row := range rows(t, statement) {
+		assert.True(t, row != nil)
+	}
+	assert.Same(t, []any{}, fetchAll(t, statement))
+	assert.Same(t, arr(), must(statement.FetchAllKeyed(0, 1)))
+	assert.Same(t, arr(), must(statement.FetchAllAssoc("age", nil)))
+	assert.Same(t, []any{}, fetchCol(t, statement))
+	assert.Same(t, false, fetch(t, statement))
+	assert.Same(t, false, fetchObject(t, statement))
+	_, ok, err := statement.FetchAssoc()
+	assert.NoError(t, err)
+	assert.False(t, ok)
+	assert.Same(t, false, fetchFieldOf(t, statement))
 }
 
 // StatementTest_testPartiallyIteratedStatementFetchAll ports:
@@ -95,7 +131,26 @@ func StatementTest_testIteratedStatementFetch(t *testing.T) {
 //	  $this->assertSame([], $statement->fetchAll());
 //	}
 func StatementTest_testPartiallyIteratedStatementFetchAll(t *testing.T) {
-	testkit.TODO(t)
+	statement := query(t, "SELECT * FROM {test}", nil)
+	for i := 0; i < 2; i++ {
+		fetch(t, statement)
+	}
+	expected := []any{
+		arr(
+			"id", "3",
+			"name", "Ringo",
+			"age", "28",
+			"job", "Drummer",
+		),
+		arr(
+			"id", "4",
+			"name", "Paul",
+			"age", "26",
+			"job", "Songwriter",
+		),
+	}
+	assert.Equal(t, list(expected...), list(fetchAll(t, statement)...))
+	assert.Same(t, []any{}, fetchAll(t, statement))
 }
 
 // StatementTest_testPartiallyIteratedStatementFetchAllKeyed ports:
@@ -116,7 +171,16 @@ func StatementTest_testPartiallyIteratedStatementFetchAll(t *testing.T) {
 //	  $this->assertSame([], $statement->fetchAllKeyed());
 //	}
 func StatementTest_testPartiallyIteratedStatementFetchAllKeyed(t *testing.T) {
-	testkit.TODO(t)
+	statement := query(t, "SELECT * FROM {test}", nil)
+	for i := 0; i < 2; i++ {
+		fetch(t, statement)
+	}
+	expected := arr(
+		"3", "Ringo",
+		"4", "Paul",
+	)
+	assert.Same(t, expected, must(statement.FetchAllKeyed(0, 1)))
+	assert.Same(t, arr(), must(statement.FetchAllKeyed(0, 1)))
 }
 
 // StatementTest_testPartiallyIteratedStatementFetchAllAssoc ports:
@@ -147,7 +211,26 @@ func StatementTest_testPartiallyIteratedStatementFetchAllKeyed(t *testing.T) {
 //	  $this->assertSame([], $statement->fetchAllAssoc('age'));
 //	}
 func StatementTest_testPartiallyIteratedStatementFetchAllAssoc(t *testing.T) {
-	testkit.TODO(t)
+	statement := query(t, "SELECT * FROM {test}", nil)
+	for i := 0; i < 2; i++ {
+		fetch(t, statement)
+	}
+	expected := arr(
+		"28", arr(
+			"id", "3",
+			"name", "Ringo",
+			"age", "28",
+			"job", "Drummer",
+		),
+		"26", arr(
+			"id", "4",
+			"name", "Paul",
+			"age", "26",
+			"job", "Songwriter",
+		),
+	)
+	assert.Equal(t, expected, must(statement.FetchAllAssoc("age", nil)))
+	assert.Same(t, arr(), must(statement.FetchAllAssoc("age", nil)))
 }
 
 // StatementTest_testPartiallyIteratedStatementFetchCol ports:
@@ -165,7 +248,13 @@ func StatementTest_testPartiallyIteratedStatementFetchAllAssoc(t *testing.T) {
 //	  $this->assertSame([], $statement->fetchCol());
 //	}
 func StatementTest_testPartiallyIteratedStatementFetchCol(t *testing.T) {
-	testkit.TODO(t)
+	statement := query(t, "SELECT * FROM {test}", nil)
+	for i := 0; i < 2; i++ {
+		fetch(t, statement)
+	}
+	expected := []any{"3", "4"}
+	assert.Same(t, expected, fetchCol(t, statement))
+	assert.Same(t, []any{}, fetchCol(t, statement))
 }
 
 // StatementTest_testStatementRewind ports:
@@ -185,7 +274,17 @@ func StatementTest_testPartiallyIteratedStatementFetchCol(t *testing.T) {
 //	  }
 //	}
 func StatementTest_testStatementRewind(t *testing.T) {
-	testkit.TODO(t)
+	statement := query(t, "SELECT * FROM {test}", nil)
+	for _, row := range rows(t, statement) {
+		assert.True(t, row != nil)
+	}
+	// Trying to iterate through the same statement again should fail.
+	err := statement.Each(func(_ int, row any) bool {
+		assert.True(t, row != nil)
+		return true
+	})
+	assert.ErrorIs(t, err, db.ErrDatabase)
+	assert.ErrorContains(t, err, "Attempted rewinding a StatementInterface object when fetching has already started. Refactor your code to avoid rewinding statement objects.")
 }
 
 // StatementTest_testEmptyStatementRewind ports:
@@ -207,7 +306,11 @@ func StatementTest_testStatementRewind(t *testing.T) {
 //	  $this->assertEquals(0, $count);
 //	}
 func StatementTest_testEmptyStatementRewind(t *testing.T) {
-	testkit.TODO(t)
+	statement := query(t, "SELECT * FROM {test} WHERE 1 = 0", nil)
+	count := 0
+	count += len(rows(t, statement))
+	count += len(rows(t, statement))
+	assertEquals(t, 0, count)
 }
 
 // StatementTest_testStatementCountTwice ports:
@@ -222,7 +325,12 @@ func StatementTest_testEmptyStatementRewind(t *testing.T) {
 //	  iterator_count($statement);
 //	}
 func StatementTest_testStatementCountTwice(t *testing.T) {
-	testkit.TODO(t)
+	statement := query(t, "SELECT * FROM {test}", nil)
+	rowCount := len(rows(t, statement))
+	assert.Same(t, 4, rowCount)
+	err := statement.Each(func(int, any) bool { return true })
+	assert.ErrorIs(t, err, db.ErrDatabase)
+	assert.ErrorContains(t, err, "Attempted rewinding a StatementInterface object when fetching has already started. Refactor your code to avoid rewinding statement objects.")
 }
 
 // StatementTest_testEmptyStatementCountTwice ports:
@@ -235,7 +343,11 @@ func StatementTest_testStatementCountTwice(t *testing.T) {
 //	  $this->assertSame(0, $rowCount);
 //	}
 func StatementTest_testEmptyStatementCountTwice(t *testing.T) {
-	testkit.TODO(t)
+	statement := query(t, "SELECT * FROM {test} WHERE 1 = 0", nil)
+	rowCount := len(rows(t, statement))
+	assert.Same(t, 0, rowCount)
+	rowCount = len(rows(t, statement))
+	assert.Same(t, 0, rowCount)
 }
 
 // StatementTest_testStatementForeachTwice ports:
@@ -263,5 +375,18 @@ func StatementTest_testEmptyStatementCountTwice(t *testing.T) {
 //	  }
 //	}
 func StatementTest_testStatementForeachTwice(t *testing.T) {
-	testkit.TODO(t)
+	statement := query(t, "SELECT * FROM {test}", nil)
+	count := 0
+	must(0, statement.Each(func(_ int, row any) bool {
+		count++
+		assert.True(t, row != nil)
+		return count <= 2
+	}))
+	assert.Same(t, 3, count)
+	// Restart iterating through the same statement. The foreach loop will try
+	// rewinding the statement which should fail, and the counter should not be
+	// increased.
+	err := statement.Each(func(int, any) bool { return true })
+	assert.ErrorIs(t, err, db.ErrDatabase)
+	assert.ErrorContains(t, err, "Attempted rewinding a StatementInterface object when fetching has already started. Refactor your code to avoid rewinding statement objects.")
 }

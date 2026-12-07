@@ -7,25 +7,20 @@ package asset_test
 import (
 	"testing"
 
-	"os"
-	"regexp"
-
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
-var jsOptimizer asset.JSOptimizer
+var jsOptimizer *asset.JSOptimizer
 
-var jsTestFile = regexp.MustCompile(`\$path \. '([^']+)'`)
+// jsTestFilesVars are the providers' $path: __DIR__ . '/js_test_files/'.
+var jsTestFilesVars = map[string]string{"$path": assetTestDir + "/js_test_files/"}
 
-// jsTestFileContents is file_get_contents($path . 'NAME') of a provider value, $path being
-// js_test_files/.
+// jsTestFileContents evaluates a provider value: file_get_contents($path . 'NAME').
 func jsTestFileContents(t *testing.T, v any) string {
 	t.Helper()
-	m := jsTestFile.FindStringSubmatch(v.(testkit.PHP).Source)
-	data, err := os.ReadFile(testkit.DrupalRoot(t) + "/core/tests/Drupal/Tests/Core/Asset/js_test_files/" + m[1])
-	must(t, err)
-	return string(data)
+	return evalProviderExpr(t, v, jsTestFilesVars)
 }
 
 // JsOptimizerUnitTest_setUp ports:
@@ -36,7 +31,10 @@ func jsTestFileContents(t *testing.T, v any) string {
 //	  $this->optimizer = new JsOptimizer($logger);
 //	}
 func JsOptimizerUnitTest_setUp(t *testing.T) {
-	jsOptimizer = asset.JSOptimizer{}
+	testkit.UnitTestCaseSetUp(t)
+	// adapt: the logger mock is a no-op Log function; Root is the Drupal root that PHP
+	// reads the assets from.
+	jsOptimizer = &asset.JSOptimizer{Root: drupalRoot, Log: func(string, ...any) {}}
 }
 
 // JsOptimizerUnitTest_testClean ports:
@@ -56,5 +54,14 @@ func JsOptimizerUnitTest_testClean(t *testing.T, a testkit.Args) {
 //	  $this->assertEquals($expected, $this->optimizer->optimize($js_asset));
 //	}
 func JsOptimizerUnitTest_testOptimize(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	jsAsset := testkit.Map{}
+	for _, p := range a.Map(0) {
+		if _, ok := p.Value.(testkit.PHP); ok {
+			p.Value = evalProviderExpr(t, p.Value, jsTestFilesVars)
+		}
+		jsAsset = append(jsAsset, p)
+	}
+	got, err := jsOptimizer.Optimize(testkit.ToArray(jsAsset))
+	assert.NoError(t, err)
+	assertEquals(t, jsTestFileContents(t, a.Get(1, nil)), got)
 }

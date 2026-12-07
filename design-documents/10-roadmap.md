@@ -83,7 +83,7 @@ Each module's milestone is in `project-memory.db`, `modules.milestone`.
 
 - **Core modules:** system (runtime parts), user (including JSON endpoints), node, taxonomy, field, file, image, path/path_alias, text/link/options/datetime, filter, config (CLI and API), serialization, rest, jsonapi, basic_auth, language (negotiation and prefixes), menu_link_content, breakpoint, page_cache, dynamic_page_cache, dblog, automated_cron, phpass, and the DB dialects.
 - **Also:** the Views query engine for REST export displays, and `migrate:drupal` v1.
-- **The optional `multisite` middleware plugin** and `site:import-drupal` (doc 13 §5). It is built here because it shapes the settings, DB, cache-key and cron design.
+- **The first two middleware modules, in this order** (owner decision 2026-12-06): the optional `multisite` plugin with `site:import-drupal` (doc 13 §5), built here because it shapes the settings, DB, cache-key and cron design, and the pilot for loading middleware plugins; then the `prometheus` monitoring plugin (doc 13 §4), which serves `/metrics` from the Stage 2 `metrics` collector. Both load from `gopal.server.yaml` in static and plugin mode.
 - **Contrib Tier 1**, for the modules the site inventory confirms (§1a).
 
 **Exit:**
@@ -129,6 +129,12 @@ The goal is everything an editor or site builder does in Drupal's admin UI, rend
 ### Stage 7: Later modules
 
 The remaining "later" modules in doc 07, contrib Tier 3, a re-baseline on Drupal 12.x, and performance work.
+
+### Beyond parity (queued features)
+
+Features Drupal does not have, built only after the parity milestones. Each is a `requirements` row with status `queued` in `project-memory.db`.
+
+- **Prometheus monitoring** is scheduled in Stage 4 as the second middleware module, right after `multisite` (owner decision 2026-12-06; doc 13 §4). Listed here because it is not a Drupal feature.
 
 ## 1a. Contributed-module track (headless)
 

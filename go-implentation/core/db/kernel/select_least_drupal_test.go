@@ -18,5 +18,7 @@ import (
 //	  $this->assertEquals($expected, $least);
 //	}
 func SelectLeastTest_testSelectLeast(t *testing.T, a testkit.Args) {
-	testkit.TODO(t)
+	values, expected := testkit.ToArray(a.Get(0, nil)), a.Get(1, nil)
+	least := fetchField(t, "SELECT LEAST(:values[])", arr(":values[]", values))
+	assertEquals(t, expected, least)
 }

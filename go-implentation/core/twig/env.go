@@ -43,6 +43,8 @@ type Environment struct {
 	extCallables *extCallables
 	tags         map[string]TagParserFunc
 	visitors     []NodeVisitor
+	// sandbox is the SandboxExtension's policy (sandbox.go); nil: no sandbox.
+	sandbox SecurityPolicy
 }
 
 // NewEnvironment returns an environment with the core defaults.
