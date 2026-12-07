@@ -219,5 +219,53 @@
         "#title": null,
         "#type": "page_title",
         "#defaults_loaded": true
+    },
+    "table": {
+        "#header": [],
+        "#rows": [],
+        "#empty": "",
+        "#input": true,
+        "#tree": true,
+        "#tableselect": false,
+        "#sticky": false,
+        "#responsive": true,
+        "#multiple": true,
+        "#js_select": true,
+        "#process": [
+            "Drupal\\Core\\Render\\Element\\Table::processTable"
+        ],
+        "#element_validate": [
+            "Drupal\\Core\\Render\\Element\\Table::validateTable"
+        ],
+        "#tabledrag": [],
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\Table::preRenderTable"
+        ],
+        "#theme": "table",
+        "#value_callback": "Drupal\\Core\\Render\\Element\\Table::valueCallback",
+        "#type": "table",
+        "#defaults_loaded": true
+    },
+    "operations": {
+        "#theme": "links__dropbutton__operations",
+        "#pre_render": [
+            "Drupal\\claro\\ClaroPreRender::operations",
+            "Drupal\\Core\\Render\\Element\\Operations::preRenderDropbutton"
+        ],
+        "#type": "operations",
+        "#attached": {
+            "library": [
+                "core/drupal.dialog.ajax"
+            ]
+        },
+        "#defaults_loaded": true
+    },
+    "dropbutton": {
+        "#pre_render": [
+            "Drupal\\Core\\Render\\Element\\Dropbutton::preRenderDropbutton"
+        ],
+        "#theme": "links__dropbutton",
+        "#type": "dropbutton",
+        "#defaults_loaded": true
     }
 }

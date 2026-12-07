@@ -1,5 +1,5 @@
 // Package pathalias is Drupal's path_alias module (core/modules/path_alias). Ported so far:
-// the outbound alias path processor.
+// the alias path processor.
 package pathalias
 
 import (
@@ -19,7 +19,14 @@ type AliasManager interface {
 	AliasByPath(ctx context.Context, path, langcode string) string
 }
 
-// AliasPathProcessor is Drupal\path_alias\PathProcessor\AliasPathProcessor's outbound half.
+// InboundAliasManager is the part of AliasManagerInterface the inbound path processor uses.
+type InboundAliasManager interface {
+	// PathByAlias is getPathByAlias(): the system path of an alias, or the alias; langcode ""
+	// is NULL (the current language).
+	PathByAlias(ctx context.Context, alias, langcode string) string
+}
+
+// AliasPathProcessor is Drupal\path_alias\PathProcessor\AliasPathProcessor.
 type AliasPathProcessor struct {
 	AliasManager AliasManager
 }
@@ -46,4 +53,15 @@ func (p *AliasPathProcessor) ProcessOutbound(ctx context.Context, path string, o
 		}
 	}
 	return path
+}
+
+// ProcessInbound is processInbound(): the system path of the alias. An alias manager that is
+// not an InboundAliasManager leaves the path as it is.
+func (p *AliasPathProcessor) ProcessInbound(ctx context.Context, path string, _ *routing.Request) (string, error) {
+	// adapt: AliasManager only has getAliasByPath() (the outbound half Gopal ported first);
+	// getPathByAlias() is the optional InboundAliasManager.
+	if m, ok := p.AliasManager.(InboundAliasManager); ok {
+		path = m.PathByAlias(ctx, path, "")
+	}
+	return path, nil
 }

@@ -571,13 +571,25 @@ func generate(c *class, conv *converter, pkg string) ([]byte, stats) {
 			fmt.Fprintf(&b, "\tt.Run(%q, func(t *testing.T) {\n%s})\n", name, runBody(c, m, setUp, false))
 			continue
 		}
-		if m.produces || len(m.depends) > 0 {
-			fmt.Fprintf(&b, "\tt.Run(%q, func(t *testing.T) {\n\t\tt.Fatal(\"gopal-testport: #[Depends] together with a data provider is not supported yet\")\n\t})\n", name)
-			continue
+		// #[Depends] with a data provider: as in PHPUnit, the test runs (every data set) only
+		// when the tests it depends on passed, and the result of a test with a data provider
+		// cannot be injected, so it passes nil. A producer counts as passed when every data
+		// set passed.
+		deps := ""
+		for i, d := range m.depends {
+			deps += fmt.Sprintf("\t\tdep%d, ok := results[%q]\n\t\tif !ok {\n\t\t\tt.Skip(\"depends on %s, which did not pass\")\n\t\t}\n", i, d, d)
 		}
-		fmt.Fprintf(&b, "\tt.Run(%q, func(t *testing.T) {\n\t\tcases := %s()\n", name, providerFunc(c, m.provider))
+		fmt.Fprintf(&b, "\tt.Run(%q, func(t *testing.T) {\n%s\t\tcases := %s()\n", name, deps, providerFunc(c, m.provider))
 		fmt.Fprintf(&b, "\t\tif cases == nil {\n\t\t\tt.Fatal(\"data provider %s() is not translated yet\")\n\t\t}\n", m.provider)
-		fmt.Fprintf(&b, "\t\tfor _, c := range cases {\n\t\t\tt.Run(c.Name, func(t *testing.T) {\n%s%s\n})\n\t\t}\n\t})\n", setUp, call(c, m, true))
+		body := call(c, m, true)
+		if m.produces {
+			body = "_ = " + body
+		}
+		fmt.Fprintf(&b, "\t\tfor _, c := range cases {\n\t\t\tt.Run(c.Name, func(t *testing.T) {\n%s%s\n})\n\t\t}\n", setUp, body)
+		if m.produces {
+			fmt.Fprintf(&b, "\t\tif !t.Failed() {\n\t\t\tresults[%q] = nil\n\t\t}\n", m.name)
+		}
+		b.WriteString("\t})\n")
 		providers = append(providers, m.provider)
 	}
 	if st.tests == 0 {

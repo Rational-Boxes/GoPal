@@ -72,6 +72,19 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s.serveStatic(w, r) {
 		return
 	}
+	if s.serveAggregateFile(w, r) {
+		return
+	}
+	// Everything else goes through the site's middlewares to the kernel (serve).
+	s.handler.ServeHTTP(w, r)
+}
+
+// serve handles a request that has passed the middlewares: a page from a route (Drupal's
+// HttpKernel, with the session middleware's part).
+func (s *Site) serve(w http.ResponseWriter, r *http.Request) {
+	if s.serveAggregateRoute(w, r) {
+		return
+	}
 	ctx := r.Context()
 	if s.Sessions.CookieName == "" {
 		s.Sessions.CookieName = session.CookieNameFor(r.Host, r.TLS != nil)
@@ -236,6 +249,10 @@ func (s *Site) route(ctxp *context.Context, req *sdk.Request) (*response, error)
 
 // errorPage is the HTML page of a 4xx error (Http4xxController).
 func (s *Site) errorPage(ctx context.Context, status int, title, message string) (*response, error) {
+	if req := sdk.FromContext(ctx); req != nil && req.Error == nil {
+		// The exception request attribute, which blocks such as the help block check.
+		req.Error = &form.HTTPException{Status: status}
+	}
 	return &response{status: status, title: t(title, nil), main: phparray.Of("#markup", t(message, nil))}, nil
 }
 
@@ -292,6 +309,11 @@ func (s *Site) redirectTo(ctx context.Context, route string, params *phparray.Ar
 func (s *Site) formController(f form.Form) controller {
 	return func(ctx context.Context, m *routing.Match) (*response, error) {
 		built, err := s.Forms.GetForm(ctx, f)
+		if status, ok := httpErrorStatus(err); ok {
+			// A NotFoundHttpException (or another HTTP exception) from the form: the
+			// exception subscriber's error page.
+			return s.httpErrorPage(ctx, status)
+		}
 		if resp, ok := form.AsEnforcedResponse(err); ok {
 			if resp.Redirect != "" {
 				return &response{redirect: resp.Redirect}, nil

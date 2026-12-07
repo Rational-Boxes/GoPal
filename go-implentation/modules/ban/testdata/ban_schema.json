@@ -1,0 +1,28 @@
+{
+    "ban_ip": {
+        "description": "Stores banned IP addresses.",
+        "fields": {
+            "iid": {
+                "description": "Primary Key: unique ID for IP addresses.",
+                "type": "serial",
+                "unsigned": true,
+                "not null": true
+            },
+            "ip": {
+                "description": "IP address",
+                "type": "varchar_ascii",
+                "length": 40,
+                "not null": true,
+                "default": ""
+            }
+        },
+        "indexes": {
+            "ip": [
+                "ip"
+            ]
+        },
+        "primary key": [
+            "iid"
+        ]
+    }
+}

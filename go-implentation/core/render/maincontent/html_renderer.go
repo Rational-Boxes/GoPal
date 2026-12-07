@@ -18,8 +18,8 @@ import (
 type HookFunc func(ctx context.Context, build *phparray.Array) error
 
 // HTMLRenderer is HtmlRenderer with HtmlResponseAttachmentsProcessor. Not ported yet: the
-// SELECT_PAGE_DISPLAY_VARIANT event (the variant is given), feeds, HTTP headers from
-// #attached and CSS/JS aggregation.
+// SELECT_PAGE_DISPLAY_VARIANT event (the variant is given), feeds and HTTP headers from
+// #attached.
 type HTMLRenderer struct {
 	Renderer *render.Renderer
 	// Regions are the active theme's regions.
@@ -34,6 +34,9 @@ type HTMLRenderer struct {
 	Assets *asset.AssetResolver
 	CSS    *asset.CSSCollectionRenderer
 	JS     *asset.JSCollectionRenderer
+	// OptimizeCSS and OptimizeJS are system.performance css.preprocess and js.preprocess
+	// (aggregation; the maintenance mode, which turns it off, is not ported).
+	OptimizeCSS, OptimizeJS bool
 }
 
 // Render is renderResponse() and processAttachments(): the HTML document for the main
@@ -184,7 +187,7 @@ func (h *HTMLRenderer) processAttachments(ctx context.Context, content string, a
 	assets.SetAlreadyLoadedLibraries([]string{})
 	variables := map[string]*phparray.Array{}
 	if placeholders.Has("styles") {
-		css, err := h.Assets.CSSAssets(ctx, assets, false)
+		css, err := h.Assets.CSSAssets(ctx, assets, h.OptimizeCSS)
 		if err != nil {
 			return "", err
 		}
@@ -193,7 +196,7 @@ func (h *HTMLRenderer) processAttachments(ctx context.Context, content string, a
 		}
 	}
 	if placeholders.Has("scripts") || placeholders.Has("scripts_bottom") {
-		header, footer, err := h.Assets.JSAssets(ctx, assets, false)
+		header, footer, err := h.Assets.JSAssets(ctx, assets, h.OptimizeJS)
 		if err != nil {
 			return "", err
 		}

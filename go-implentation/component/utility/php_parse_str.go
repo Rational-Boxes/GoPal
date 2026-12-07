@@ -17,6 +17,9 @@ const (
 	phpMaxInputNestingLevel = 64
 )
 
+// ParseStr is PHP's parse_str($query, $result): the result array.
+func ParseStr(query string) *phparray.Array { return parseStr(query) }
+
 // parseStr is parse_str($query, $result): the result array.
 func parseStr(query string) *phparray.Array {
 	out := phparray.New()

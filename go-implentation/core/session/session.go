@@ -8,13 +8,11 @@ package session
 
 import (
 	"context"
-	"crypto/sha256"
 	"crypto/subtle"
-	"encoding/hex"
 	"encoding/json"
 	"net"
 	"net/http"
-	"strings"
+	"net/url"
 	"sync"
 	"time"
 
@@ -114,18 +112,15 @@ type Manager struct {
 	Now      func() time.Time
 }
 
-// CookieNameFor is SessionConfiguration::getName() for a host: "SESS" (or "SSESS" on
-// HTTPS) and the first 32 characters of the SHA-256 of the cookie domain.
+// CookieNameFor is SessionConfiguration::getName() for a host with the default options:
+// "SESS" (or "SSESS" on HTTPS) and the first 32 hex characters of the SHA-256 of the host
+// without its port (Symfony's getHost(), which keeps an IPv6 address's brackets).
 func CookieNameFor(host string, https bool) string {
-	if h, _, err := net.SplitHostPort(host); err == nil {
-		host = h
-	}
-	sum := sha256.Sum256([]byte("." + strings.TrimPrefix(host, ".")))
-	prefix := "SESS"
+	r := &http.Request{Host: host}
 	if https {
-		prefix = "SSESS"
+		r.URL = &url.URL{Scheme: "https"}
 	}
-	return prefix + hex.EncodeToString(sum[:])[:32]
+	return NewSessionConfiguration(nil).Name(r)
 }
 
 // Schema is SessionHandler::schemaDefinition().
@@ -233,7 +228,7 @@ func (m *Manager) Save(ctx context.Context, w http.ResponseWriter, r *http.Reque
 		return err
 	}
 	if _, err := m.DB.Query(ctx, "INSERT INTO {sessions} (uid, sid, hostname, timestamp, session) VALUES (:uid, :sid, :host, :ts, :session)",
-		phparray.Of(":uid", uid, ":sid", sid, ":host", host, ":ts", m.now().Unix(), ":session", string(encoded)), nil); err != nil {
+		phparray.Of(":uid", uid, ":sid", sid, ":host", host, ":ts", m.now().Unix(), ":session", db.LOB(encoded)), nil); err != nil { // a blob column: bound as bytea, like PDO::PARAM_LOB
 		return err
 	}
 	if newCookie {
@@ -290,4 +285,25 @@ func (g *CSRFTokenGenerator) Validate(ctx context.Context, token, value string) 
 	}
 	want := utility.HmacBase64(value, seed+g.PrivateKey+g.HashSalt)
 	return subtle.ConstantTimeCompare([]byte(want), []byte(token)) == 1
+}
+
+// SeedStore is a session's CSRF token seed, as MetadataBag's getCsrfTokenSeed() and
+// setCsrfTokenSeed() see it, stored under the key CSRFTokenGenerator has always used, so
+// tokens of existing sessions stay valid. A nil session has no seed.
+type SeedStore struct{ Session *Session }
+
+// CSRFTokenSeed is getCsrfTokenSeed(): "" when the session has no seed.
+func (m SeedStore) CSRFTokenSeed() string {
+	var seed string
+	if m.Session != nil {
+		m.Session.Get(seedKey, &seed)
+	}
+	return seed
+}
+
+// SetCSRFTokenSeed is setCsrfTokenSeed().
+func (m SeedStore) SetCSRFTokenSeed(seed string) {
+	if m.Session != nil {
+		_ = m.Session.Set(seedKey, seed)
+	}
 }

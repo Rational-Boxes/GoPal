@@ -86,7 +86,7 @@ func preRenderLink(ctx context.Context, links *routing.LinkGenerator, element *p
 	} else if isset(element, "#id") {
 		ensure(options, "attributes").Set("id", element.Value("#id"))
 	}
-	if element.Has("#ajax") {
+	if v, ok := element.Get("#ajax"); ok && v != nil { // isset(): preprocessLinks() sets #ajax to NULL
 		return nil, errNotPorted("#ajax")
 	}
 	u, ok := element.Value("#url").(*routing.URL)

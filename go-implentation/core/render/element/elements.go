@@ -3,8 +3,8 @@
 // names (Drupal\Core\Render\Element\Textfield::preRenderTextfield), which render arrays use.
 //
 // Ported so far: the types the login form uses (form, textfield, password, hidden, token,
-// value, item, actions, submit, button, container) and the page's (html, page, page_title,
-// status_messages, link).
+// value, item, actions, submit, button, container), the page's (html, page, page_title,
+// status_messages, link) and the ban admin form's (table, dropbutton, operations).
 package element
 
 import (
@@ -22,6 +22,9 @@ const ns = `Drupal\Core\Render\Element\`
 func Types() map[string]render.ElementType {
 	types := formTypes()
 	for k, v := range pageTypes() {
+		types[k] = v
+	}
+	for k, v := range tableTypes() {
 		types[k] = v
 	}
 	return types
@@ -177,6 +180,7 @@ func Callbacks() map[string]any {
 		add(class, "processContainer", form.ProcessFunc(processContainer))
 		add(class, "preRenderContainer", render.PreRenderFunc(preRenderContainer))
 	}
+	tableCallbacks(add)
 	return out
 }
 

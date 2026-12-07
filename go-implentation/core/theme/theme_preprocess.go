@@ -2,6 +2,7 @@ package theme
 
 import (
 	"context"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/routing"
 	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
@@ -37,6 +38,9 @@ type ThemePreprocess struct {
 	Language func(ctx context.Context) (langcode, direction string)
 	// Translation translates t('Home').
 	Translation stringtranslation.Translation
+	// InternalPath is Url::getInternalPath() of a routed URL, for links with
+	// set_active_class (preprocessLinks()); nil leaves data-drupal-link-system-path out.
+	InternalPath func(ctx context.Context, url *routing.URL) (string, error)
 }
 
 // Callables are ThemePreprocess's initial preprocess callbacks by their PHP names.
@@ -47,6 +51,8 @@ func (p *ThemePreprocess) Callables() map[string]PreprocessFunc {
 		class + "preprocessPage":      p.PreprocessPage,
 		class + "preprocessRegion":    p.PreprocessRegion,
 		class + "preprocessContainer": p.PreprocessContainer,
+		class + "preprocessTable":     p.PreprocessTable,
+		class + "preprocessLinks":     p.PreprocessLinks,
 	}
 }
 

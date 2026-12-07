@@ -91,6 +91,16 @@ type AssetResolver struct {
 	// theme's hook_js_settings_alter().
 	JSSettingsBuild []SettingsFunc
 	JSSettingsAlter []SettingsFunc
+	// CSSOptimizer and JSOptimizer are the asset.css.collection_optimizer and
+	// asset.js.collection_optimizer services, used when optimize is TRUE.
+	CSSOptimizer, JSOptimizer AssetCollectionOptimizer
+}
+
+// AssetCollectionOptimizer is AssetCollectionOptimizerInterface::optimize(): the assets
+// (keyed by data, sorted) replaced by their groups, aggregated groups pointing at their
+// aggregate's URL. libraries are the libraries the assets come from.
+type AssetCollectionOptimizer interface {
+	Optimize(ctx context.Context, assets *phparray.Array, libraries []string) (*phparray.Array, error)
 }
 
 // NewAssetResolver is an AssetResolver over a library discovery, with its own dependency
@@ -178,8 +188,9 @@ func (r *AssetResolver) FontAssets(ctx context.Context, assets *AttachedAssets) 
 	return fonts, nil
 }
 
-// ErrOptimizeUnsupported is returned for optimize=TRUE: Gopal has no asset aggregation yet.
-var ErrOptimizeUnsupported = fmt.Errorf("asset aggregation (optimize=TRUE) is not implemented")
+// ErrOptimizeUnsupported is returned for optimize=TRUE when the resolver has no collection
+// optimizer for the asset type.
+var ErrOptimizeUnsupported = fmt.Errorf("asset aggregation (optimize=TRUE) needs a collection optimizer")
 
 // CSSAssets is getCssAssets(): the CSS assets keyed by data, sorted by group and weight.
 func (r *AssetResolver) CSSAssets(ctx context.Context, assets *AttachedAssets, optimize bool) (*phparray.Array, error) {
@@ -187,7 +198,7 @@ func (r *AssetResolver) CSSAssets(ctx context.Context, assets *AttachedAssets, o
 	if len(assets.Libraries) == 0 {
 		return css, nil
 	}
-	if optimize {
+	if optimize && r.CSSOptimizer == nil {
 		return nil, ErrOptimizeUnsupported
 	}
 	toLoad, err := r.librariesToLoad(ctx, assets, "css")
@@ -225,7 +236,14 @@ func (r *AssetResolver) CSSAssets(ctx context.Context, assets *AttachedAssets, o
 			return nil, err
 		}
 	}
-	return sortAssets(css), nil
+	if css.Len() == 0 {
+		return css, nil
+	}
+	css = sortAssets(css)
+	if optimize {
+		return r.CSSOptimizer.Optimize(ctx, css, toLoad)
+	}
+	return css, nil
 }
 
 // jsSettingsAssets is getJsSettingsAssets(): the libraries' drupalSettings, merged.
@@ -258,7 +276,7 @@ func (r *AssetResolver) JSAssets(ctx context.Context, assets *AttachedAssets, op
 	if len(assets.Libraries) == 0 && assetSettings.Len() == 0 {
 		return phparray.New(), phparray.New(), nil
 	}
-	if optimize {
+	if optimize && r.JSOptimizer == nil {
 		return nil, nil, ErrOptimizeUnsupported
 	}
 	toLoad, err := r.librariesToLoad(ctx, assets, "js")
@@ -327,6 +345,14 @@ func (r *AssetResolver) JSAssets(ctx context.Context, assets *AttachedAssets, op
 			footer.Set(key, item)
 		}
 	}
+	if optimize {
+		if header, err = r.JSOptimizer.Optimize(ctx, header, toLoad); err != nil {
+			return nil, nil, err
+		}
+		if footer, err = r.JSOptimizer.Optimize(ctx, footer, toLoad); err != nil {
+			return nil, nil, err
+		}
+	}
 	settings, err := r.jsSettingsAssets(ctx, assets)
 	if err != nil {
 		return nil, nil, err
@@ -357,7 +383,7 @@ func (r *AssetResolver) JSAssets(ctx context.Context, assets *AttachedAssets, op
 		// The compressed copy goes to the page only; assets keeps the uncompressed list.
 		settings = settings.Copy()
 		if aps, ok := settings.Value("ajaxPageState").(*phparray.Array); ok && isset(aps, "libraries") {
-			aps.Set("libraries", compressQueryParameter(phparray.ScalarString(aps.Value("libraries"))))
+			aps.Set("libraries", utility.CompressQueryParameter(phparray.ScalarString(aps.Value("libraries"))))
 		}
 		settingsAsset := phparray.Of("drupalSettings", phparray.Of(
 			"type", "setting",

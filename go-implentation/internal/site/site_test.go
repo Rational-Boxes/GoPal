@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/password"
-	"github.com/Rational-Boxes/GoPal/go-implentation/core/session"
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/site"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/user"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
@@ -25,24 +24,30 @@ func TestMain(m *testing.M) { os.Exit(pgtest.Main(m)) }
 
 const adminPass = "correct horse battery staple"
 
-// newSite installs a site in a fresh database, with an administrator, and serves it.
+// newSite installs a site in a fresh database, with an administrator, and serves it, with
+// CSS/JS aggregation off (the reference pages were captured that way).
 func newSite(t *testing.T) (*httptest.Server, *http.Client) {
+	t.Helper()
+	return newSiteWith(t, func(c *site.Config) { c.Performance = &site.Performance{} })
+}
+
+// newSiteWith is newSite with the configuration changed by configure.
+func newSiteWith(t *testing.T, configure func(*site.Config)) (*httptest.Server, *http.Client) {
 	t.Helper()
 	root := testkit.DrupalRoot(t)
 	conn := pgtest.Open(t)
 	ctx := context.Background()
+	if err := site.Install(ctx, conn); err != nil {
+		t.Fatal(err)
+	}
 	users := &user.DBStorage{DB: conn}
-	if err := users.Install(ctx); err != nil {
-		t.Fatal(err)
-	}
-	if err := (&session.Manager{DB: conn}).Install(ctx); err != nil {
-		t.Fatal(err)
-	}
 	hash, _ := password.PHPPassword{}.Hash(adminPass)
 	if _, err := users.Create(ctx, &user.Account{Name: "admin", Mail: "admin@example.com", Pass: hash, Status: true, RoleIDs: []string{user.AdminRole}}, time.Now().Unix()); err != nil {
 		t.Fatal(err)
 	}
-	s, err := site.New(site.Config{DrupalRoot: root, SiteName: "GoPal reference", HashSalt: "salt", PrivateKey: "key", DB: conn})
+	cfg := site.Config{DrupalRoot: root, SiteName: "GoPal reference", HashSalt: "salt", PrivateKey: "key", DB: conn, PublicFiles: t.TempDir()}
+	configure(&cfg)
+	s, err := site.New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

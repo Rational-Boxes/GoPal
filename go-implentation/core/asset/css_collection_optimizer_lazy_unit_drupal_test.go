@@ -117,7 +117,7 @@ func CssCollectionOptimizerLazyUnitTest_testCssImport(t *testing.T) {
 	// adapt: optimizeGroup() uses only the optimizer (and file_get_contents() for external
 	// minified assets, here the Drupal root); the grouper, theme manager, dependency
 	// resolver, request stack, file system, config factory, file URL generator, time and
-	// language mocks are for optimize(), which is not ported, and are dropped.
+	// language mocks are for optimize(), which these tests do not call, and are dropped.
 	mockOptimizer := &mockAssetOptimizer{returns: []string{
 		fileGetContents(t, cssTestFiles+"/css_input_with_import.css.optimized.css"),
 		fileGetContents(t, cssTestFiles+"/css_subfolder/css_input_with_import.css.optimized.css"),

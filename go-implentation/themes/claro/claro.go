@@ -1,8 +1,9 @@
 // Package claro is the Go part of the Claro administration theme (core/themes/claro): the
 // hooks of ClaroHooks. The templates, CSS and JavaScript are Drupal's own files.
 //
-// Ported so far: what the login and front pages use (block, form element, input, local tasks,
-// status messages, the container part of element_info_alter). Not ported yet: the other
+// Ported so far: what the login, front and ban admin pages use (block, form element, input,
+// local tasks, status messages, table, links and dropbuttons, the container and operations
+// parts of element_info_alter). Not ported yet: the other
 // ClaroHooks preprocess and form alter hooks, and page_attachments_alter.
 package claro
 
@@ -33,6 +34,9 @@ func ThemeExtension() *theme.Extension {
 			"preprocess_form_element__password": preprocessFormElementPassword,
 			"preprocess_input":                  preprocessInput,
 			"preprocess_status_messages":        preprocessStatusMessages,
+			"preprocess_table":                  preprocessTable,
+			"preprocess_links":                  preprocessLinks,
+			"preprocess_links__dropbutton":      preprocessLinksDropbutton,
 		},
 		SuggestionsAlter: map[string]theme.SuggestionsAlterFunc{
 			"form_element": suggestionsFormElementAlter,
@@ -233,6 +237,17 @@ func ElementInfoAlter(types *phparray.Array) {
 		}
 		container.Set("#pre_render", preRenders)
 	}
+	if operations, ok := types.Value("operations").(*phparray.Array); ok {
+		// In Claro, Operations always use the extrasmall dropbutton variant.
+		preRenders := phparray.List(preRenderClass + "::operations")
+		if existing, ok := operations.Value("#pre_render").(*phparray.Array); ok {
+			for _, v := range existing.Values() {
+				preRenders.Append(v)
+			}
+		}
+		operations.Set("#pre_render", preRenders)
+		path(operations, "#attached", "library").Append("core/drupal.dialog.ajax")
+	}
 	if messages, ok := types.Value("status_messages").(*phparray.Array); ok {
 		preRenders, ok := messages.Value("#pre_render").(*phparray.Array)
 		if !ok {
@@ -248,6 +263,7 @@ func Callbacks() map[string]any {
 	return map[string]any{
 		preRenderClass + "::container":          render.PreRenderFunc(preRenderContainer),
 		preRenderClass + "::messagePlaceholder": render.PreRenderFunc(messagePlaceholder),
+		preRenderClass + "::operations":         render.PreRenderFunc(preRenderOperations),
 	}
 }
 
@@ -268,6 +284,14 @@ func preRenderContainer(ctx context.Context, element *phparray.Array) (*phparray
 		if item.Value("#type") == "details" {
 			item.Set("#accordion_item", true)
 		}
+	}
+	return element, nil
+}
+
+// preRenderOperations is ClaroPreRender::operations().
+func preRenderOperations(ctx context.Context, element *phparray.Array) (*phparray.Array, error) {
+	if !phparray.ToBool(element.Value("#dropbutton_type")) {
+		element.Set("#dropbutton_type", "extrasmall")
 	}
 	return element, nil
 }

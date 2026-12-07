@@ -8,11 +8,11 @@ import (
 	"testing"
 
 	"context"
-	"slices"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
+	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
 )
 
 // mapLibraryFinder is the mocked LibraryDiscovery: getLibraryByName() returns
@@ -249,12 +249,10 @@ func AssetResolverTest_testJsAssetsOrder(t *testing.T) {
 	must(t, err)
 	_, footerB, err := assetResolver.JSAssets(context.Background(), assetsB, false)
 	must(t, err)
-	// JsCollectionGrouper is not ported; the groups' items are the same when the footers hold
-	// the same assets in the same order.
-	if !slices.Equal(footerA.Keys(), footerB.Keys()) {
-		t.Errorf("footer order differs:\n%v\n%v", footerA.Keys(), footerB.Keys())
-	}
-	if footerA.Len() != 3 {
-		t.Errorf("footer has %d assets, want 3: %v", footerA.Len(), footerA.Keys())
+	grouper := asset.JSCollectionGrouper{}
+	groupA := grouper.Group(footerA)
+	groupB := grouper.Group(footerB)
+	for key, value := range groupA.All() {
+		assert.Same(t, at(value, "items"), at(groupB.Value(key), "items"))
 	}
 }

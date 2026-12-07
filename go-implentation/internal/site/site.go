@@ -1,6 +1,6 @@
 // Package site assembles a Gopal site: the services Drupal's container would hold (theme,
 // renderer, forms, routing, blocks, assets, sessions, users) wired for the ported modules
-// (system, user, block, help) and the Claro theme, and the HTTP handler that serves it.
+// (system, user, block, help, ban) and the Claro theme, and the HTTP handler that serves it.
 package site
 
 import (
@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net/http"
 	"os"
 	"sort"
 	"strconv"
@@ -35,6 +36,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/session"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/template/loader"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/theme"
+	"github.com/Rational-Boxes/GoPal/go-implentation/modules/ban"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/block"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/help"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/system"
@@ -56,6 +58,11 @@ type Config struct {
 	Logger               *slog.Logger
 	// AssetQueryString is the asset.css_js_query_string state value; empty makes one.
 	AssetQueryString string
+	// Performance is system.performance (CSS/JS aggregation); nil is Drupal's default,
+	// aggregation on. PublicFiles is the public files directory aggregates are written to
+	// (DefaultPublicFiles when empty). See assets.go.
+	Performance *Performance
+	PublicFiles string
 }
 
 // Site is a running Gopal site.
@@ -77,11 +84,22 @@ type Site struct {
 	Login       *user.LoginForm
 	Logout      *user.LogoutConfirmForm
 	controllers map[string]controller
+	aggregation *aggregation
+
+	// Bans is the ban.ip_manager service; BanAdmin and BanDelete are the ban module's forms
+	// (see ban.go).
+	Bans      ban.IPManager
+	BanAdmin  *ban.AdminForm
+	BanDelete *ban.DeleteForm
+	// handler is the request handling wrapped in the site-tier middlewares (middleware.go);
+	// banMiddleware is ban.middleware.
+	handler       http.Handler
+	banMiddleware *ban.Middleware
 }
 
 // modules are the enabled modules Gopal has, in module order, with their paths.
 var modules = []struct{ name, path string }{
-	{"block", block.Path}, {"help", "core/modules/help"}, {"system", system.Path}, {"user", user.Path},
+	{"ban", ban.Path}, {"block", block.Path}, {"help", help.Path}, {"system", system.Path}, {"user", user.Path},
 }
 
 // New builds the site.
@@ -123,6 +141,8 @@ func New(cfg Config) (*Site, error) {
 	}
 	s.Logout = &user.LogoutConfirmForm{Logout: s.logout}
 	s.controllers = s.buildControllers()
+	s.setUpBan()
+	s.handler = s.buildHandler()
 	return s, nil
 }
 
@@ -201,7 +221,7 @@ func (s *Site) buildRouting() error {
 // buildRendering wires the theme layer, renderer, forms, blocks and assets.
 func (s *Site) buildRendering(claroInfo *phparray.Array) error {
 	root := s.cfg.DrupalRoot
-	themeModules := []*theme.Extension{block.ThemeExtension(), system.ThemeExtension(), user.ThemeExtension()}
+	themeModules := []*theme.Extension{block.ThemeExtension(), help.ThemeExtension(), system.ThemeExtension(), user.ThemeExtension()}
 	var regions []string
 	regionArray := phparray.New()
 	if r, ok := claroInfo.Value("regions").(*phparray.Array); ok {
@@ -245,6 +265,9 @@ func (s *Site) buildRendering(claroInfo *phparray.Array) error {
 		Site: func(ctx context.Context) (theme.SiteInfo, error) {
 			return theme.SiteInfo{Name: s.cfg.SiteName}, nil
 		},
+		InternalPath: func(ctx context.Context, u *routing.URL) (string, error) {
+			return s.URLs.InternalPath(ctx, u.RouteName(), u.RouteParameters())
+		},
 		FrontURL: func(ctx context.Context) (string, error) {
 			return s.URLs.GenerateFromRoute(ctx, "<front>", nil, nil)
 		},
@@ -283,7 +306,7 @@ func (s *Site) buildRendering(claroInfo *phparray.Array) error {
 	}
 	crumbs := &breadcrumb.PathBasedBuilder{Router: s.Router, Access: s.Access, Titles: s.Titles, URLs: s.URLs, FrontPath: "/"}
 	plugins := map[string]*block.Plugin{}
-	for _, set := range []map[string]*block.Plugin{block.CorePlugins(tasks), system.BlockPlugins(crumbs), help.BlockPlugins()} {
+	for _, set := range []map[string]*block.Plugin{block.CorePlugins(tasks), system.BlockPlugins(crumbs), help.BlockPlugins(s.helpHooks()...)} {
 		for k, v := range set {
 			plugins[k] = v
 		}
@@ -331,6 +354,7 @@ func (s *Site) buildRendering(claroInfo *phparray.Array) error {
 		CSS:                  &asset.CSSCollectionRenderer{QueryString: s.cfg.AssetQueryString, FileURL: fileURL},
 		JS:                   &asset.JSCollectionRenderer{QueryString: s.cfg.AssetQueryString, FileURL: fileURL, RequestTime: time.Now().Unix()},
 	}
+	s.setUpAggregation(resolver, extensions, "claro")
 	return nil
 }
 

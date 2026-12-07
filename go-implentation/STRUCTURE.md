@@ -1,0 +1,168 @@
+# Project structure
+
+A guide to the Go source of GoPal: where things live, and which files to read first. The
+design behind it is in `../design-documents/` (start with `02-architecture.md`). This page
+describes the tree as of 2026-12-06.
+
+## Naming rule
+
+Almost every package mirrors a Drupal 11.4.14 namespace, and says so in its doc comment:
+
+| Drupal (PHP) | Go |
+|---|---|
+| `Drupal\Component\X` (`core/lib/Drupal/Component/X`) | `component/x` |
+| `Drupal\Core\X` (`core/lib/Drupal/Core/X`) | `core/x` |
+| core module `core/modules/x` | `modules/x` |
+| core theme `core/themes/claro` | `themes/claro` |
+
+Like Drupal's, components never import `core` (a test in `component/` enforces it). Where a
+PHP class has a Go counterpart, the Go type keeps the class name (`FormBuilder`,
+`RenderCache`, `UrlGenerator`, …), so a PHP file can be found from its Go port and back.
+
+## Where to start reading
+
+How a request is served, in order:
+
+1. **`cmd/gopal/main.go`**: the binary. `gopal install` creates the tables and the
+   administrator account; `gopal serve` reads the site's state, calls `site.New` and listens
+   on HTTP. `-css-preprocess`/`-js-preprocess` (default on) control aggregation and
+   `-public-files` where aggregates are written.
+2. **`internal/site/site.go`**: `site.New` wires the services that Drupal's container would
+   hold: database, theme and Twig, renderer, Form API, routing, blocks, assets, sessions and
+   users.
+3. **`internal/site/handler.go`**: `ServeHTTP`, the request pipeline. It serves static files
+   under `/core`, loads the session and the current user, matches the route, checks access
+   and CSRF, runs the controller (a form, a page, a redirect), renders the HTML page and saves
+   the session. `internal/site/assets.go` wires CSS/JS aggregation, `internal/site/middleware.go` the site-tier middleware list (doc 13), and `internal/site/ban.go` the ban module.
+4. **`core/routing/router.go`** matches the route; **`core/render/renderer.go`** turns
+   render arrays into HTML; **`core/theme/twig_environment.go`** renders Claro's Twig
+   templates.
+
+Templates, CSS, JavaScript and YAML (routes, libraries, theme info) are not copied into this
+tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by default
+`../drupal-latest`).
+
+## Top level
+
+| Path | What it is |
+|---|---|
+| `cmd/gopal` | The host binary (`install`, `serve`, `version`). |
+| `cmd/gopal-testport` | Turns a Drupal PHPUnit class into a Go test skeleton (doc 12). |
+| `cmd/gopal-testgate` | The CI gate over ported tests; `-record` writes `testkit/expect.yaml`. |
+| `internal/site` | Site assembly and the HTTP handler. |
+| `internal/buildinfo` | Version values stamped at build time. |
+| `component/` | `Drupal\Component` ports. |
+| `core/` | `Drupal\Core` ports. |
+| `modules/` | Core modules ported so far. |
+| `themes/claro` | The PHP part of Claro (its hooks); its templates come from the checkout. |
+| `sdk/` | The contract between the host and modules (doc 03). |
+| `testkit/` | Harness for ported Drupal tests. |
+| `spikes/` | Stage 0 experiments (plugin ABI, Twig engine, JSON:API), with results. |
+| `go.mod`, `go.work` | The module; the workspace adds the spikes. |
+
+## component/ (Drupal\Component)
+
+| Package | Contents |
+|---|---|
+| **`phparray`** | PHP's ordered array (`*phparray.Array`): int/string keys with PHP's normalisation. The data type of render arrays, form state and config; used everywhere. |
+| **`utility`** | `Html` (load/serialize on `x/net/html`), `Xss`, `Unicode`, `UrlHelper`, `Crypt`, `NestedArray`, `SortArray`, `Bytes`, `Color`, `Number`, the email validator and an iconv port. |
+| `serialization` | YAML and JSON as Drupal reads and writes them. |
+| `render` | `MarkupInterface`, `FormattableMarkup`, `HtmlEscapedText`. |
+| `datetime` | `DateTimePlus` on a port of PHP's timelib (`timelib_*.go`). |
+| `plugin`, `plugin/…` | Plugin managers, discovery, context, exceptions. |
+| `discovery`, `filesystem`, `filesecurity`, `frontmatter` | YAML discovery, directory scanning, `.htaccess` protection, front matter. |
+| `gettext`, `transliteration`, `diff` | `.po` files, transliteration tables, sebastian/diff. |
+| `graph`, `semver`, `version`, `uuid` | Dependency ordering, Composer constraints, module versions, UUIDs. |
+
+## core/ (Drupal\Core)
+
+**Request and response**
+
+| Package | Contents |
+|---|---|
+| **`routing`** | Routes from `*.routing.yml` (`route_builder.go`), Symfony's `Route` and route compiler, matching (`router.go`, and Drupal's `CoreRouter` in `core_router.go`), route matches, `UrlGenerator`, `Url` (`url_object.go`), request filters, redirects. |
+| **`session`** | Sessions in the `sessions` table with Drupal's cookie (`session_configuration.go`), user and anonymous accounts, access policies and the permission checker. |
+| `access` | `AccessResult`, the access manager and checks, the CSRF token generator and access check. Not yet used by `internal/site`, which still has its own checks. |
+| `authentication`, `corehttp`, `security`, `tempstore`, `logger` | Authentication providers, cacheable HTTP errors and the HTTP client, the request sanitizer and trusted callbacks, shared and private temp stores, logger channels. |
+| `paramconverter`, `enhancer`, `routeprocessor`, `pathprocessor` | Route parameter conversion (entities, revisions), route enhancers, outbound route processors, inbound/outbound path processors (front page). |
+| `password`, `flood` | Drupal's password hashes (`PhpPassword`), flood control. |
+
+**Rendering**
+
+| Package | Contents |
+|---|---|
+| **`render`** | Render arrays and the `Renderer` (`renderer.go`), bubbleable metadata (`bubbleable_metadata.go`, `attachments.go`), placeholders (`placeholder_generator.go`), the render cache (`render_cache.go`), element info. |
+| `render/element` | Render and form elements (`elements.go`, `form_elements.go`, `page_elements.go`, `table.go`). |
+| `render/maincontent` | The HTML page: a controller's render array into `html.html.twig` with attachments. |
+| `render/placeholder`, `render/plugin/…` | Placeholder strategies, the simple page display variant. |
+| **`theme`** | The theme registry (`registry.go`), theme manager, preprocess functions, the Twig engine and environment. |
+| **`twig`** | A fork of a Go Twig engine (lexer, parser, compiler, executor, sandbox). Every change is logged in `FORK.md`. `twig/php` reproduces PHP's value semantics as Twig sees them. |
+| `coretemplate` | Drupal's Twig extension: `Attribute`, filters and functions, the sandbox policy. |
+| `template/loader` | Template loaders (theme registry, file system). |
+| `asset` | Library discovery and dependency resolution, CSS/JS grouping, the CSS optimizer (byte-identical to Drupal's), JS minification (`js_minify.go`, tdewolff/minify), aggregation and file dumping, the collection renderers. |
+| `ajax` | Ajax responses and commands. |
+| `messenger`, `breadcrumb`, `menu` | Status messages, breadcrumbs, menu links and local tasks. |
+| `stringtranslation` | `t()`, `TranslatableMarkup`, plural formatting. |
+| `datetime` | Core date formatting (`format_diff.go`: "3 hours ago"). |
+
+**Forms**
+
+| Package | Contents |
+|---|---|
+| **`form`** | The Form API: `FormBuilder` (`builder.go`), form state (`state.go`, `state_interface.go`), validation and submission (`validate_submit.go`), the form cache, the error handler, Ajax. |
+| `form/eventsubscriber` | Form Ajax exception handling. |
+
+**Data and storage**
+
+| Package | Contents |
+|---|---|
+| **`db`** | The Database API: `Connection` (`connection.go`), select/insert/update/delete/merge builders, conditions, schema, transactions, events, the query log (`database.go`). |
+| `db/dialect/pgsql` | The PostgreSQL driver (PostgreSQL is the first and, until R1, only database). |
+| `db/kernel` | The database kernel tests, run against a throwaway PostgreSQL. |
+| `cache`, `cache/cachecontext` | Cache backends and tags, cacheable metadata, `VariationCache`, cache contexts. |
+| `config`, `config/…` | Configuration storage, schema and typed casting, config actions, checkpoints, config entities (entities *in progress*). |
+| `kv`, `state`, `lock`, `queue` | Key/value stores, state, locks, queues. |
+| `extension` | Module and theme discovery, `.info.yml` parsing, the module handler. |
+| `hook` | Hook implementation lists and ordering. |
+| `site` | `Settings`. |
+
+## modules/
+
+| Package | Contents |
+|---|---|
+| **`user`** | Accounts and their storage (`storage.go`), the login and logout forms, the account page. |
+| `system` | The system module: its hooks and the CSS/JS aggregate controllers (`asset_controller.go`). |
+| `block` | Block placement and rendering in theme regions. |
+| `help`, `path_alias` | Help blocks; path aliases. |
+| `ban` | The pilot module for the porting procedure (doc 09): the `ban_ip` table, the middleware (priority 250) and the admin and delete forms. Static mode only; plugin mode is still to do. |
+
+Modules that declare theme hooks (system, user, block) have `theme_hooks_gen.go`, generated from the PHP `hook_theme()`
+(`../scripts/reference-fixtures/gen_hook_theme.py`).
+
+## Tests
+
+Tests are Drupal's own, ported first (doc 12):
+
+- `*_drupal_gen_test.go`: generated from a PHPUnit class (data providers, test names). **Do
+  not edit**; regenerate with `../scripts/port-tests.sh`.
+- `*_drupal_test.go`: the hand translation of each test body, under its PHP source in
+  comments. Deviations are marked `// adapt:`; tests without a Go counterpart use
+  `testkit.Skip` with a reason. Every translation needs a person's review.
+- `*_compat_test.go`: Gopal's output compared with output recorded from the reference PHP site
+  (`testdata/*_php.json`, recorded by `../scripts/reference-fixtures/`).
+- `testkit/`: assertions (`testkit/assert`), PHP-like helpers, `pgtest` (a throwaway
+  PostgreSQL per test binary) and `expect.yaml`, the list of ported classes that are still
+  red. The gate fails if a passing class turns red or a red one turns green unrecorded.
+
+```sh
+go test ./...                                                # everything
+.bin/gopal-testgate check -db ../project-memory.db ./...     # the gate
+go test ./internal/site                                      # the login demo, end to end
+```
+
+## Related records
+
+- `../project-memory.db`: requirements, decisions, module status and every Drupal test
+  class with its port status (SQLite).
+- `core/twig/FORK.md`: changes to the Twig engine fork.
+- `../design-documents/drupal-bug-log.md`: Drupal defects found while porting.

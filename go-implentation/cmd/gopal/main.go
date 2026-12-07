@@ -27,7 +27,6 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db/dialect/pgsql"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/password"
-	"github.com/Rational-Boxes/GoPal/go-implentation/core/session"
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/buildinfo"
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/site"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/user"
@@ -169,13 +168,11 @@ func install(args []string) error {
 	if err := setState(ctx, conn, "gopal.site_name", o.siteName); err != nil {
 		return err
 	}
+	// The modules' tables: users, sessions, ban_ip (existing tables are kept).
+	if err := site.Install(ctx, conn); err != nil {
+		return err
+	}
 	users := &user.DBStorage{DB: conn}
-	if err := users.Install(ctx); err != nil {
-		return err
-	}
-	if err := (&session.Manager{DB: conn}).Install(ctx); err != nil {
-		return err
-	}
 	if existing, err := users.LoadByName(ctx, *adminName); err != nil {
 		return err
 	} else if existing != nil {
@@ -206,6 +203,10 @@ func serve(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	o := commonFlags(fs)
 	addr := fs.String("addr", env("GOPAL_ADDR", "127.0.0.1:8080"), "address to listen on")
+	// system.performance css.preprocess / js.preprocess (Drupal's default: on).
+	cssPreprocess := fs.Bool("css-preprocess", env("GOPAL_CSS_PREPROCESS", "true") == "true", "aggregate and minify CSS (system.performance css.preprocess)")
+	jsPreprocess := fs.Bool("js-preprocess", env("GOPAL_JS_PREPROCESS", "true") == "true", "aggregate and minify JavaScript (system.performance js.preprocess)")
+	publicFiles := fs.String("public-files", env("GOPAL_PUBLIC_FILES", site.DefaultPublicFiles), "public files directory, where CSS/JS aggregates are written")
 	_ = fs.Parse(args)
 	ctx := context.Background()
 	conn, err := o.connect(ctx)
@@ -228,10 +229,17 @@ func serve(args []string) error {
 	if name == "" {
 		name = o.siteName
 	}
+	if exists, err := conn.Schema().TableExists(ctx, "ban_ip", true); err != nil {
+		return err
+	} else if !exists {
+		return errors.New("the ban module's table is missing: run `gopal install` again (it keeps existing data)")
+	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	s, err := site.New(site.Config{
 		DrupalRoot: o.drupalRoot, SiteName: name, HashSalt: hashSalt, PrivateKey: privateKey,
 		DB: conn, Logger: logger,
+		Performance: &site.Performance{CSSPreprocess: *cssPreprocess, JSPreprocess: *jsPreprocess, CSSCompress: true, JSCompress: true},
+		PublicFiles: *publicFiles,
 	})
 	if err != nil {
 		return err

@@ -323,17 +323,9 @@ func IsValidURL(url string, absolute bool) bool {
 const gzuncompressLimit = 10000
 
 // CompressQueryParameter is UrlHelper::compressQueryParameter(): gzcompress() (zlib format,
-// default level) in base64url without padding.
-//
-// adapt: Go's compress/zlib produces a valid zlib stream that zlib (and so PHP) decompresses,
-// but its deflate encoder does not emit the same bytes as zlib's, so the string can differ
-// from PHP's. Both sides decode either.
+// default level) in base64url without padding. GzCompress gives PHP's exact bytes.
 func CompressQueryParameter(data string) string {
-	var buf bytes.Buffer
-	w := zlib.NewWriter(&buf)
-	w.Write([]byte(data)) // writes to a bytes.Buffer cannot fail
-	w.Close()
-	return strings.NewReplacer("+", "-", "/", "_", "=", "").Replace(base64.StdEncoding.EncodeToString(buf.Bytes()))
+	return strings.NewReplacer("+", "-", "/", "_", "=", "").Replace(base64.StdEncoding.EncodeToString(GzCompress([]byte(data), -1)))
 }
 
 // UncompressQueryParameter is UrlHelper::uncompressQueryParameter(): returns compressed

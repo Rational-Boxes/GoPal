@@ -1,6 +1,6 @@
 # go-implentation
 
-Go source for GoPal. Layout and rules: `../design-documents/02-architecture.md` §3.
+Go source for GoPal. Layout and rules: `../design-documents/02-architecture.md` §3. A guide to the packages and the files to read first: [STRUCTURE.md](STRUCTURE.md).
 
 | Path | Contents | Stage |
 |---|---|---|

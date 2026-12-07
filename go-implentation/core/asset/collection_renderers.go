@@ -1,10 +1,7 @@
 package asset
 
 import (
-	"bytes"
-	"compress/zlib"
 	"context"
-	"encoding/base64"
 	"errors"
 	"strconv"
 	"strings"
@@ -145,17 +142,4 @@ func (r *JSCollectionRenderer) Render(js *phparray.Array) (*phparray.Array, erro
 		elements.Append(element)
 	}
 	return elements, nil
-}
-
-// compressQueryParameter is UrlHelper::compressQueryParameter() (the component/utility port
-// is still a stub): base64url of gzcompress(). Deviation: Go's zlib writer does not produce
-// zlib's exact bytes, so the string differs from PHP's, though it decompresses to the same
-// data (UrlHelper::uncompressQueryParameter() accepts it).
-func compressQueryParameter(data string) string {
-	var b bytes.Buffer
-	w := zlib.NewWriter(&b)
-	_, _ = w.Write([]byte(data))
-	_ = w.Close()
-	s := base64.StdEncoding.EncodeToString(b.Bytes())
-	return strings.NewReplacer("+", "-", "/", "_", "=", "").Replace(s)
 }

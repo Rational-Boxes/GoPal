@@ -1,0 +1,3 @@
+// Package security is Drupal\Core\Security (Drupal 11.4.14).
+// Its tests are ported from core/tests/Drupal/Tests/Core/Security.
+package security

@@ -36,9 +36,14 @@ type Route struct {
 	Module string
 	// Schemes are the allowed URI schemes (routing.yml "schemes"); empty allows any.
 	Schemes []string
+	// Host is the host pattern (routing.yml "host"); "" matches any host.
+	Host string
+	// Condition is the route condition (an expression Gopal does not evaluate).
+	Condition string
 
 	pattern   *regexp.Regexp
 	variables []string
+	compiled  *CompiledRoute
 }
 
 // Default is a route default, such as _title or _form; "" when unset.
@@ -66,22 +71,59 @@ func (r *Route) compile() {
 	var pattern strings.Builder
 	pattern.WriteString("^")
 	last := 0
-	for _, m := range placeholder.FindAllStringSubmatchIndex(r.Path, -1) {
-		pattern.WriteString(regexp.QuoteMeta(r.Path[last:m[0]]))
+	matches := placeholder.FindAllStringSubmatchIndex(r.Path, -1)
+	firstOptional := r.firstOptional(matches)
+	for i, m := range matches {
+		prefix := r.Path[last:m[0]]
+		if i >= firstOptional {
+			// The separator before an optional variable is optional with it.
+			prefix = prefix[:len(prefix)-1]
+		}
+		pattern.WriteString(regexp.QuoteMeta(prefix))
 		name := r.Path[m[2]:m[3]]
 		r.variables = append(r.variables, name)
 		req := "[^/]+"
 		if v, ok := r.Requirement(name); ok && v != "" {
 			req = v
 		}
+		if i >= firstOptional {
+			pattern.WriteString("(?:/")
+		}
 		pattern.WriteString("(" + req + ")")
 		last = m[1]
 	}
 	pattern.WriteString(regexp.QuoteMeta(r.Path[last:]))
+	pattern.WriteString(strings.Repeat(")?", len(matches)-firstOptional))
 	pattern.WriteString("$")
 	// A requirement Go's regexp cannot compile (PCRE lookarounds) leaves the route usable for
 	// URL generation only: it matches no request.
 	r.pattern, _ = regexp.Compile(pattern.String())
+}
+
+// firstOptional is the index of the first optional variable, as Symfony's RouteCompiler
+// decides: the trailing variables that have a default, each right after a "/", with nothing
+// after the last one (/admin/config/people/ban/{default_ip} matches
+// /admin/config/people/ban). len(matches) when no variable is optional.
+func (r *Route) firstOptional(matches [][]int) int {
+	first := len(matches)
+	if first == 0 || matches[first-1][1] != len(r.Path) {
+		return first
+	}
+	for i := len(matches) - 1; i >= 0; i-- {
+		name := r.Path[matches[i][2]:matches[i][3]]
+		if r.Defaults == nil || !r.Defaults.Has(name) {
+			break
+		}
+		start := matches[i][0]
+		if start == 0 || r.Path[start-1] != '/' {
+			break
+		}
+		if i < len(matches)-1 && matches[i][1]+1 != matches[i+1][0] {
+			break
+		}
+		first = i
+	}
+	return first
 }
 
 // Router holds the routes: RouteProvider, the matcher and the URL generator.
@@ -226,6 +268,10 @@ func (r *Router) Match(method, path string) (*Match, error) {
 		params := map[string]string{}
 		for i, name := range route.variables {
 			params[name] = m[i+1]
+			if m[i+1] == "" && route.Defaults != nil && route.Defaults.Has(name) {
+				// An optional variable left out takes its default.
+				params[name] = route.Default(name)
+			}
 		}
 		return &Match{Route: route, Parameters: params}, nil
 	}
