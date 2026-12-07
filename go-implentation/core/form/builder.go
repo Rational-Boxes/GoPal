@@ -31,6 +31,11 @@ type HandlerProvider interface {
 	Handlers() map[string]Handler
 }
 
+// ProcessProvider is a form with "::name" #process or #after_build callbacks.
+type ProcessProvider interface {
+	ProcessCallbacks() map[string]ProcessFunc
+}
+
 // Handler is a form validate or submit handler.
 type Handler func(ctx context.Context, form *phparray.Array, state *State) error
 
@@ -934,6 +939,14 @@ func (b *Builder) lookup(cb any) any {
 }
 
 func (b *Builder) processFunc(cb any, state *State) (ProcessFunc, error) {
+	// "::name" is the form object's method (FormState::prepareCallback()).
+	if name, ok := cb.(string); ok && strings.HasPrefix(name, "::") && state != nil {
+		if pp, ok := state.FormObject().(ProcessProvider); ok {
+			if fn, ok := pp.ProcessCallbacks()[name[2:]]; ok {
+				return fn, nil
+			}
+		}
+	}
 	switch fn := b.lookup(cb).(type) {
 	case ProcessFunc:
 		return fn, nil

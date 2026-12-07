@@ -12,6 +12,7 @@ import (
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/render"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
@@ -394,6 +395,12 @@ func (k *installerKernel) Invoke(ctx context.Context, module, hook string, args 
 			h = sdk.HookUninstall
 		}
 		syncing, _ := args[0].(bool)
+		if hook == "install" && module == "system" {
+			// system_install(): populate the cron key state variable.
+			if err := (stateService{conn: k.x.conn}).Set(ctx, "system.cron_key", utility.RandomBytesBase64(55)); err != nil {
+				return nil, err
+			}
+		}
 		for _, impl := range sdk.Implementations(k.regs, h) {
 			if impl.Module == module {
 				return nil, callHook(module, func() error { return impl.Fn(ctx, syncing) })

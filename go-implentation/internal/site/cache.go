@@ -2,6 +2,9 @@ package site
 
 import (
 	"errors"
+	"maps"
+	"slices"
+	"sync"
 	"time"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
@@ -23,6 +26,9 @@ type siteCaches struct {
 	checksum    *cache.DatabaseCacheTagsChecksum
 	invalidator *cache.TagsInvalidatorService
 	factory     *cache.CacheFactory
+	// bins are the bins made, for Cache::getBins().
+	mu   sync.Mutex
+	bins map[string]cache.Backend
 }
 
 // cacheClock is datetime.time's getRequestTime() for the cache bins.
@@ -51,7 +57,25 @@ func (c *siteCaches) bin(name string) cache.Backend {
 		panic(err) // the factory only knows cache.backend.database, which cannot fail
 	}
 	c.invalidator.AddBin(b)
+	c.mu.Lock()
+	if c.bins == nil {
+		c.bins = map[string]cache.Backend{}
+	}
+	c.bins[name] = b
+	c.mu.Unlock()
 	return b
+}
+
+// allBins is Cache::getBins(): the bins made so far, by name.
+func (c *siteCaches) allBins() []cache.Backend {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	names := slices.Sorted(maps.Keys(c.bins))
+	out := make([]cache.Backend, 0, len(names))
+	for _, n := range names {
+		out = append(out, c.bins[n])
+	}
+	return out
 }
 
 // buildCaches wires the cache services (nothing without a database).

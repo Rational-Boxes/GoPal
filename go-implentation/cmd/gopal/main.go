@@ -69,6 +69,8 @@ func main() {
 		err = install(os.Args[2:])
 	case "serve":
 		err = serve(os.Args[2:])
+	case "cron":
+		err = cronCommand(os.Args[2:], os.Stdout)
 	case "module":
 		err = module(os.Args[2:])
 	case "theme":
@@ -87,7 +89,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: gopal version | install [flags] | serve [flags] | module list|install|uninstall [flags] [NAME] | theme list|install|uninstall [flags] [NAME] | config:export|config:import -dir DIR | config:get NAME [KEY] | config:set NAME KEY VALUE | mw:list [-config FILE]   (gopal <command> -h for flags)")
+	fmt.Fprintln(os.Stderr, "usage: gopal version | install [flags] | serve [flags] | cron [flags] | module list|install|uninstall [flags] [NAME] | theme list|install|uninstall [flags] [NAME] | config:export|config:import -dir DIR | config:get NAME [KEY] | config:set NAME KEY VALUE | mw:list [-config FILE]   (gopal <command> -h for flags)")
 	os.Exit(2)
 }
 
@@ -180,7 +182,8 @@ func install(args []string) error {
 	if err := site.InstallKeyValue(ctx, conn); err != nil {
 		return err
 	}
-	for _, name := range []string{"system.private_key", "gopal.hash_salt"} {
+	// system.cron_key is system_install()'s.
+	for _, name := range []string{"system.private_key", "gopal.hash_salt", "system.cron_key"} {
 		if v, err := getState(ctx, conn, name); err != nil {
 			return err
 		} else if v == "" {
@@ -239,6 +242,45 @@ func install(args []string) error {
 	if generated {
 		fmt.Printf("Generated password: %s\n", pass)
 	}
+	return nil
+}
+
+// cronCommand is `gopal cron` (drush cron): one run of the cron service, as the anonymous
+// user, from the command line.
+func cronCommand(args []string, out io.Writer) error {
+	fs := flag.NewFlagSet("cron", flag.ExitOnError)
+	o := commonFlags(fs)
+	_ = fs.Parse(args)
+	ctx := context.Background()
+	conn, err := o.connect(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	privateKey, err := getState(ctx, conn, "system.private_key")
+	if err != nil {
+		return fmt.Errorf("reading state (has `gopal install` run?): %w", err)
+	}
+	hashSalt, err := getState(ctx, conn, "gopal.hash_salt")
+	if err != nil {
+		return err
+	}
+	s, err := site.New(site.Config{
+		DrupalRoot: o.drupalRoot, SiteName: o.siteName, HashSalt: hashSalt, PrivateKey: privateKey,
+		DB: conn, Logger: slog.New(slog.NewTextHandler(os.Stderr, nil)),
+		PluginDir: o.pluginDir, HostABI: buildinfo.ABI,
+	})
+	if err != nil {
+		return err
+	}
+	ran, err := s.RunCron(ctx)
+	if err != nil {
+		return err
+	}
+	if !ran {
+		return errors.New("cron did not run: it is running already")
+	}
+	fmt.Fprintln(out, "Cron run completed.")
 	return nil
 }
 

@@ -1,0 +1,15 @@
+HTTP/1.1 403 Forbidden
+Date: Mon, 07 Dec 2026 17:11:41 GMT
+Server: Apache/2.4.71 (Debian)
+X-Powered-By: PHP/8.4.28
+Cache-Control: must-revalidate, no-cache, private
+X-Drupal-Dynamic-Cache: UNCACHEABLE (403, sub-request: MISS)
+Content-Length: 10032
+X-Drupal-Cache: UNCACHEABLE (response policy)
+Content-language: en
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Expires: Sun, 19 Nov 1978 05:00:00 GMT
+X-Generator: Drupal 11 (https://www.drupal.org)
+Content-Type: text/html; charset=utf-8
+

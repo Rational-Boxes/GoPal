@@ -48,6 +48,8 @@ type response struct {
 	// ctx is the context to render the page in when it is not the request's: the
 	// subrequest of an exception page.
 	ctx context.Context
+	// raw is a Response object the controller returned (CronController::run()'s 204).
+	raw httpfoundation.ResponseInterface
 }
 
 type controller func(ctx context.Context, m *routing.Match) (*response, error)
@@ -118,6 +120,10 @@ func (s *Site) serve(w http.ResponseWriter, r *http.Request) {
 	// The current user (current_user) is anonymous until authentication sets the account.
 	req := &sdk.Request{HTTP: r, Session: sess, CurrentPath: r.URL.Path, FrontPage: r.URL.Path == "/"}
 	ctx = sdk.NewContext(ctx, req)
+	// REQUEST_TIME, and the session handler's write switch (cron.go).
+	ctx = withRequestTime(ctx, time.Now().Unix())
+	writable := &session.WritableFlag{}
+	ctx = withSessionWritable(ctx, writable)
 	current := s.newCurrentUser(ctx)
 	req.User = current
 	ctx = render.WithHTMLIDs(ctx, utility.NewHTMLIDs())
@@ -167,13 +173,18 @@ func (s *Site) serve(w http.ResponseWriter, r *http.Request) {
 	} else {
 		sess.Remove("messages")
 	}
-	if err := s.Sessions.Save(ctx, w, r, sess); err != nil {
-		s.fail(w, err)
-		return
+	// WriteSafeSessionHandler: no write while the account switcher has turned it off.
+	if writable.IsSessionWritable() {
+		if err := s.Sessions.Save(ctx, w, r, sess); err != nil {
+			s.fail(w, err)
+			return
+		}
 	}
 	final := event.Response().HTTPResponse()
 	final.Prepare(r)
 	final.Send(w, r)
+	// HttpKernel::terminate(): kernel.terminate once the response is sent.
+	s.terminate(ctx, w, r, event.Response())
 }
 
 // buildResponse is the Response object of a controller's result: a RedirectResponse, a
@@ -182,6 +193,8 @@ func (s *Site) serve(w http.ResponseWriter, r *http.Request) {
 func (s *Site) buildResponse(ctx context.Context, resp *response) (httpfoundation.ResponseInterface, error) {
 	var response httpfoundation.ResponseInterface
 	switch {
+	case resp.raw != nil:
+		response = resp.raw
 	case resp.redirect != "":
 		status := resp.redirectStatus
 		if status == 0 {
@@ -387,7 +400,7 @@ func (s *Site) callController(ctx context.Context, match *routing.Match) (*respo
 			"Gopal does not implement this page yet.")
 	}
 	resp, err := c(ctx, match)
-	if err != nil || resp.redirect != "" || resp.plain != "" {
+	if err != nil || resp.redirect != "" || resp.plain != "" || resp.raw != nil {
 		return resp, err
 	}
 	if resp.title == nil {

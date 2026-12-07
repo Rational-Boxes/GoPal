@@ -39,9 +39,12 @@ func ThemeExtension() *theme.Extension {
 			"preprocess_table":                  preprocessTable,
 			"preprocess_links":                  preprocessLinks,
 			"preprocess_links__dropbutton":      preprocessLinksDropbutton,
+			"preprocess_details":                preprocessDetails,
+			"preprocess_select":                 preprocessSelect,
 		},
 		SuggestionsAlter: map[string]theme.SuggestionsAlterFunc{
 			"form_element": suggestionsFormElementAlter,
+			"details":      suggestionsDetailsAlter,
 		},
 		RegistryAlter: registryAlter,
 	}
@@ -304,4 +307,64 @@ func messagePlaceholder(ctx context.Context, element *phparray.Array) (*phparray
 		fallback.Set("#markup", `<div data-drupal-messages-fallback class="hidden messages-list"></div>`)
 	}
 	return element, nil
+}
+
+// suggestionsDetailsAlter is themeSuggestionsDetailsAlter().
+func suggestionsDetailsAlter(ctx context.Context, suggestions *[]string, variables *phparray.Array, hook string) error {
+	if phparray.ToBool(arrayOf(variables.Value("element")).Value("#vertical_tab_item")) {
+		*suggestions = append(*suggestions, "details__vertical_tabs")
+	}
+	return nil
+}
+
+// preprocessDetails is preprocessDetails().
+func preprocessDetails(ctx context.Context, variables *phparray.Array, hook string, info *phparray.Array) error {
+	element := arrayOf(variables.Value("element"))
+	if phparray.ToBool(element.Value("#accordion_item")) {
+		// Details should appear as an accordion item.
+		variables.Set("accordion_item", true)
+	}
+	if phparray.ToBool(element.Value("#accordion")) {
+		// Details should appear as a standalone accordion.
+		variables.Set("accordion", true)
+	}
+	if element.Value("#theme") == "file_widget_multiple" {
+		// Mark the details required if needed: the state of the first child.
+		if first, ok := element.Value(int64(0)).(*phparray.Array); ok && first.Value("#required") != nil {
+			variables.Set("required", first.Value("#required"))
+		} else {
+			variables.Set("required", phparray.ToBool(element.Value("#required")))
+		}
+		if e, ok := element.Get("#errors"); ok && e != nil && variables.Value("errors") != nil && phparray.LooseEqual(e, variables.Value("errors")) {
+			variables.Delete("errors")
+		}
+	}
+	variables.Set("disabled", phparray.ToBool(element.Value("#disabled")))
+	return nil
+}
+
+// preprocessSelect is preprocessSelect().
+func preprocessSelect(ctx context.Context, variables *phparray.Array, hook string, info *phparray.Array) error {
+	element := arrayOf(variables.Value("element"))
+	if element.Value("#title_display") == "attribute" {
+		if title := stringOf(element.Value("#title")); title != "" {
+			theme.SetAttribute(variables, "attributes", "title", title)
+		}
+	}
+	if phparray.ToBool(element.Value("#multiple")) {
+		theme.AddClass(variables, "attributes", "form-element", "form-element--type-select-multiple")
+	} else {
+		theme.AddClass(variables, "attributes", "form-element", "form-element--type-select")
+	}
+	if class, ok := theme.AttributeValue(variables, "attributes", "class"); ok {
+		if list, ok := class.(*phparray.Array); ok {
+			for _, c := range list.Values() {
+				if c == "block-region-select" {
+					theme.AddClass(variables, "attributes", "form-element--extrasmall")
+					break
+				}
+			}
+		}
+	}
+	return nil
 }

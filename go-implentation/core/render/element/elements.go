@@ -4,7 +4,8 @@
 //
 // Ported so far: the types the login form uses (form, textfield, password, hidden, token,
 // value, item, actions, submit, button, container), the page's (html, page, page_title,
-// status_messages, link) and the ban admin form's (table, dropbutton, operations).
+// status_messages, link), the ban admin form's (table, dropbutton, operations) and the cron
+// settings form's (checkbox, select, details).
 package element
 
 import (
@@ -25,6 +26,9 @@ func Types() map[string]render.ElementType {
 		types[k] = v
 	}
 	for k, v := range tableTypes() {
+		types[k] = v
+	}
+	for k, v := range choiceTypes() {
 		types[k] = v
 	}
 	return types
@@ -181,6 +185,7 @@ func Callbacks() map[string]any {
 		add(class, "preRenderContainer", render.PreRenderFunc(preRenderContainer))
 	}
 	tableCallbacks(add)
+	choiceCallbacks(add)
 	return out
 }
 

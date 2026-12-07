@@ -149,6 +149,8 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestAttributeH
 github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestAttributeTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestTwigExtensionTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestTwigSandboxTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/cron.TestCronSuspendQueueDelayTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/cron.TestCronTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/datetime.TestDateTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConditionTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConnectionTest: passing
@@ -291,6 +293,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/password.TestPhpPasswordTes
 github.com/Rational-Boxes/GoPal/go-implentation/core/pathprocessor.TestPathProcessorFrontTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/pathprocessor.TestPathProcessorTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/queue.TestQueueExceptionsTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/queue/kernel.TestQueueTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/render.TestBubbleableMetadataTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/render.TestElementInfoManagerTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/render.TestElementTest: passing
@@ -377,9 +380,11 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/validation/kernel.TestSeque
 github.com/Rational-Boxes/GoPal/go-implentation/core/validation/kernel.TestStringEqualsConcatenatedValuesConstraintValidatorTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/validation/kernel.TestUriHostValidatorTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/validation/kernel.TestUuidValidatorTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/automated_cron.TestAutomatedCronTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanAdminTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanIpTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanMiddlewareTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/system.TestCronQueueTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/system.TestMenuLinkTreeTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestOneTimeAuthenticationTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestPermissionAccessCheckTest: passing

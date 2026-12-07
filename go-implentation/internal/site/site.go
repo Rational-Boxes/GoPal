@@ -27,6 +27,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/breadcrumb"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/cache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/cron"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/datetime"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/enhancer"
@@ -39,6 +40,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/pagecache"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/paramconverter"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/password"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/queue"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/render/element"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/render/maincontent"
@@ -148,6 +150,14 @@ type Site struct {
 	// caches are the cache services (cache.go).
 	caches          *siteCaches
 	adminPreprocess *system.AdminPreprocess
+
+	// Cron (cron.go): the state service, the configuration services at run time, the
+	// queue service, plugin.manager.queue_worker and the cron service.
+	state        stateService
+	configs      *ConfigServices
+	queues       *queue.Factory
+	queueWorkers *queue.WorkerManager
+	cron         cron.Interface
 }
 
 // New builds the site.
@@ -159,6 +169,7 @@ func New(cfg Config) (*Site, error) {
 		cfg.AssetQueryString = strconv.FormatInt(time.Now().Unix(), 36)
 	}
 	s := &Site{cfg: cfg, root: os.DirFS(cfg.DrupalRoot), pageCacheKillSwitch: &pagecache.KillSwitch{}}
+	s.state = stateService{conn: cfg.DB}
 	s.buildLoggers()
 	s.buildCSRF()
 	if err := s.setUpModules(context.Background()); err != nil {
@@ -210,6 +221,10 @@ func New(cfg Config) (*Site, error) {
 		return nil, err
 	}
 	s.controllers = s.buildControllers()
+	if err := s.buildCron(); err != nil {
+		return nil, err
+	}
+	s.Forms.FormAlter = append(s.Forms.FormAlter, s.formAlters()...)
 	if err := s.wireModules(); err != nil {
 		return nil, err
 	}

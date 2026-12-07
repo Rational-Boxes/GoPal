@@ -10,9 +10,11 @@ package staticmodules
 
 import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/ext"
+	"github.com/Rational-Boxes/GoPal/go-implentation/modules/automated_cron"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/ban"
 )
 
 func init() {
+	ext.RegisterStatic("automated_cron", automated_cron.New)
 	ext.RegisterStatic("ban", ban.New)
 }

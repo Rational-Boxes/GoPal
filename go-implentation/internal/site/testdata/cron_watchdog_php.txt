@@ -1,0 +1,10 @@
+cron	6	Starting execution of @module_cron().	a:1:{s:7:"@module";s:18:"announcements_feed";}
+cron	6	Starting execution of @module_cron(), execution of @module_previous_cron() took @time.	a:3:{s:7:"@module";s:7:"comment";s:16:"@module_previous";s:18:"announcements_feed";s:5:"@time";s:6:"0.07ms";}
+cron	6	Starting execution of @module_cron(), execution of @module_previous_cron() took @time.	a:3:{s:7:"@module";s:5:"dblog";s:16:"@module_previous";s:7:"comment";s:5:"@time";s:6:"1.65ms";}
+cron	6	Starting execution of @module_cron(), execution of @module_previous_cron() took @time.	a:3:{s:7:"@module";s:4:"file";s:16:"@module_previous";s:5:"dblog";s:5:"@time";s:6:"0.72ms";}
+cron	6	Starting execution of @module_cron(), execution of @module_previous_cron() took @time.	a:3:{s:7:"@module";s:14:"layout_builder";s:16:"@module_previous";s:4:"file";s:5:"@time";s:6:"6.21ms";}
+cron	6	Starting execution of @module_cron(), execution of @module_previous_cron() took @time.	a:3:{s:7:"@module";s:6:"system";s:16:"@module_previous";s:14:"layout_builder";s:5:"@time";s:6:"1.37ms";}
+cron	6	Starting execution of @module_cron(), execution of @module_previous_cron() took @time.	a:3:{s:7:"@module";s:6:"update";s:16:"@module_previous";s:6:"system";s:5:"@time";s:6:"8.44ms";}
+cron	6	Execution of @module_previous_cron() took @time.	a:2:{s:16:"@module_previous";s:6:"update";s:5:"@time";s:6:"8.27ms";}
+cron	6	Cron run completed.	a:0:{}
+

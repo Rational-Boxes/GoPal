@@ -62,7 +62,8 @@ Each stage has exit criteria. Durations are deliberately not estimated yet. Stag
 
 **Status on 2026-12-07 (Stage 2 in progress):**
 - **Done:** the two-tier middleware framework (doc 13 §7): `sdk/mw`, the server tier with its built-in middleware and the exporter-neutral `metrics` collector, the `singlesite` resolver, `gopal.server.yaml`, and server-tier plugins compiled in or loaded as `.so` through `core/ext` (proved with a test-only plugin). The plugin loader and `ban` in both modes (doc 03 §11).
-- **Not built yet:** cron; DI beyond the sdk container; the other items are tracked in `project-memory.db`.
+- **Done (cron, 2026-12-07):** `core/cron` (Drupal\Core\Cron: the `cron` lock, the anonymous account switch with session saving off, hook_cron() per module with Drupal's log lines, queue processing with lease, suspend, delay and requeue, `system.cron_last`); `core/queue` (Memory, DatabaseQueue, QueueFactory, QueueWorkerManager with derivers); `lock.Database`; the system module's `system_cron()` (flood, cache bins, queue garbage collection), `/cron/{key}`, `/admin/reports/status/run-cron` and the cron settings form (byte-identical to the reference site); the kernel.terminate stage and the `automated_cron` sdk module; `gopal cron`. CronTest, CronSuspendQueueDelayTest, QueueTest, CronQueueTest and AutomatedCronTest pass. Not ported: the expirable key/value store's garbage collection, the .htaccess writer, security advisories, field purging, and `file_cron()` (no file module).
+- **Not built yet:** DI beyond the sdk container; the other items are tracked in `project-memory.db`.
 
 ### Stage 3: Entity, field and configuration completeness
 

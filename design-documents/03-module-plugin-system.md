@@ -112,7 +112,7 @@ A Go interface cannot have generic methods. So typed registration uses package-l
 | `hook_update_N` / post_update | `r.Update(n, fn)` / `r.PostUpdate(name, fn)` | Numbering starts fresh in Gopal (doc 09 §4.11) |
 | `permission_callbacks` | `r.PermissionCallback(name, fn)` | Static permissions come from YAML |
 | `hook_theme`, preprocess, suggestions | `r.ThemeHook(name, def)`, `sdk.Implement(r, theme.Preprocess.For("node"), fn)` | |
-| Queue worker, cron, mail, config action | `r.QueueWorker`, `sdk.Implement(r, system.HookCron, fn)`, `r.Mail(key, fn)`, `r.ConfigAction` | |
+| Queue worker, cron, mail, config action | `r.QueueWorker`, `sdk.Implement(r, sdk.HookCron, fn)`, `r.Mail(key, fn)`, `r.ConfigAction` | Built: `r.QueueWorker` and `sdk.HookCron` (§11) |
 | Migration from Drupal | `r.DrupalMigration(mapper)` | Doc 08 |
 
 **Dispatch and safety.** The host invokes implementations with `hook.Each(ctx, func(fn F) error)`. It wraps every call in `recover()`. A panic is turned into an error that names the module.
@@ -227,12 +227,15 @@ A theme with PHP logic (`*.theme` file, `src/Hook`, theme settings form) gets th
 | Built | Departure from §4 |
 |---|---|
 | `sdk.Module` (`Name()`, `Path()`, `Register(*sdk.Registrar) error`), `sdk.BaseModule{ModName, ModPath}` | `Path()` is the module's directory **in the Drupal checkout**. The host reads the module's YAML from there, like the host modules' YAML, so there is no `embed.go` and no `Files` FS yet. |
-| `sdk.Provide[T](r, id, ctor func(*Container) (T, error), opts...)`, options `Tag(name, prio)` and `BackendOverridable()`; `sdk.Get[T](c, id) (T, error)` | `Get` returns an error instead of panicking. All services are lazy; `As`, `Decorates`, `RequestScoped`, `Tagged`, `Param` are not built. The host's own services in the container: `database` (`*db.Connection`), `logger` (`*slog.Logger`), `url_generator` (`*routing.Generator`). |
+| `sdk.Provide[T](r, id, ctor func(*Container) (T, error), opts...)`, options `Tag(name, prio)` and `BackendOverridable()`; `sdk.Get[T](c, id) (T, error)` | `Get` returns an error instead of panicking. All services are lazy; `As`, `Decorates`, `RequestScoped`, `Tagged`, `Param` are not built. The host's own services in the container: `database` (`*db.Connection`), `logger` (`*slog.Logger`), `url_generator` (`*routing.Generator`), and since cron `state`, `config.factory` (`*config.Factory`), `date.formatter` and `cron` (`cron.Interface`). |
 | `r.Middleware(id, priority, factory)` | The doc 09 shape, not `mw.Definition` (doc 13). The factory returns `func(http.Handler) http.Handler`; the host orders by priority, then ID. |
 | `r.Form(phpClass, factory)` | The factory returns `any`, which the host checks is a `form.Form`: `core/form` imports `sdk`, so `sdk` cannot name the type. A leading `\` in the class name is ignored, as in `_form`. |
 | `sdk.DefineHook[F](name)`, `sdk.Implement(r, hook, fn)`, `sdk.Implementations(regs, hook)` | No ordering options yet. `help.Hook` (hook_help) is declared in `modules/help`, a host module, not in an `api` package. |
 | `r.Schema(table, spec)` | `spec` is Drupal's Schema API array (`*phparray.Array`), what `core/db`'s `CreateTable` takes, not a `db.TableSpec`. |
 | Permissions | Read by the host from `<name>.permissions.yml` (`site.Permissions`); no `r.PermissionCallback` yet. |
+| `sdk.DefineEvent[E](name)`, `sdk.Subscribe(r, ev, id, priority, fn)`, `sdk.Subscribers(regs, ev)` (`sdk/events.go`, 2026-12-07) | The event is a typed value that the dispatching package declares (`eventsubscriber.KernelTerminate`), not a type parameter alone; `id` is Drupal's `service:method`. Listeners run by priority, then in module order. The host dispatches kernel.terminate after the response is sent (`automated_cron`). |
+| `sdk.HookCron` (`sdk/cron.go`), `r.QueueWorker(definition, factory, deriver)` | hook_cron() is declared in `sdk`, not as `system.HookCron`: the host's `core/cron` runs it, and `modules/system` is a host module that sdk modules cannot import. The queue worker factory returns `any`, which the host checks is a `queue.Worker`. |
+| `form.AlterHook(hook)` (`core/form/alter_hook.go`) | hook_form_alter(), hook_form_BASE_FORM_ID_alter() and hook_form_FORM_ID_alter() as one sdk hook per name: `form.AlterHook("form_system_cron_settings")` is `form_system_cron_settings_alter`. The host calls each module's implementations in module order. |
 | `r.Container()`, `sdk.Recover(module, &err)`, `*sdk.PanicError` | A hook implementation keeps the container and looks services up when it runs. The host wraps `Register`, service constructors, form and middleware factories and hook calls in `Recover`. |
 
 Routes and local tasks come from `<name>.routing.yml` and `<name>.links.task.yml` in `Path()`, as §3 says.

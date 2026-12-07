@@ -50,6 +50,10 @@ type Registrations struct {
 	Forms       []FormDefinition
 	Hooks       []HookImplementation
 	Schemas     []SchemaDefinition
+	// Subscribers are the modules' event listeners (events.go); QueueWorkers their queue
+	// worker plugins (cron.go).
+	Subscribers  []SubscriberDefinition
+	QueueWorkers []QueueWorkerDefinition
 }
 
 // NewRegistrations is an empty set of registrations on c (a new Container when nil).

@@ -30,6 +30,7 @@ const (
 	accessCheckLogin    = "access_check.user.login_status"
 	accessCheckRegister = "access_check.user.register"
 	accessCheckUnported = "gopal.access_check.unported"
+	accessCheckCron     = "access_check.cron"
 	// userRegisterSetting is user.settings register (the standard profile's value);
 	// registerAdminsOnly is UserInterface::REGISTER_ADMINISTRATORS_ONLY.
 	userRegisterSetting = "admin_only"
@@ -119,6 +120,7 @@ func (s *Site) buildAccess() error {
 		{accessCheckPerm, user.PermissionAccessCheck{}, "_permission", false},
 		{accessCheckLogin, user.LoginStatusCheck{}, "_user_is_logged_in", false},
 		{accessCheckRegister, access.CheckFunc(registerAccess), "_access_user_register", false},
+		{accessCheckCron, access.CheckFunc(s.cronAccess), "_access_system_cron", false},
 	}
 	provider := access.NewCheckProvider([]string{accessCheckUnported})
 	ported := map[string]bool{}
