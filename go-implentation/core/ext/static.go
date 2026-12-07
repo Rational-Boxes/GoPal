@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk/mw"
 )
 
 var (
@@ -49,4 +50,25 @@ func StaticNames() []string {
 	}
 	slices.Sort(names)
 	return names
+}
+
+var staticMiddleware = map[string]func() []mw.Definition{}
+
+// RegisterStaticMiddleware records a server-tier middleware plugin compiled into the binary
+// (doc 13 §4, the static-link fallback): its GopalMiddleware function under the plugin name
+// gopal.server.yaml's plugin: key uses. Registering a name twice panics.
+func RegisterStaticMiddleware(name string, definitions func() []mw.Definition) {
+	staticMu.Lock()
+	defer staticMu.Unlock()
+	if _, dup := staticMiddleware[name]; dup {
+		panic(fmt.Sprintf("ext: middleware plugin %s registered twice", name))
+	}
+	staticMiddleware[name] = definitions
+}
+
+// StaticMiddleware is the compiled-in middleware plugin name, or nil.
+func StaticMiddleware(name string) func() []mw.Definition {
+	staticMu.Lock()
+	defer staticMu.Unlock()
+	return staticMiddleware[name]
 }

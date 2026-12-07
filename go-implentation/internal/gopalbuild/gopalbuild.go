@@ -167,6 +167,17 @@ func BuildHost(ctx context.Context, o Options, out string) (string, error) {
 // plugin from its plugin/ shim: pluginDir/<name>/<name>.so stamped with the fingerprint, and
 // the manifest beside it. The name is the directory's base name.
 func BuildModule(ctx context.Context, o Options, moduleDir, pluginDir string) (*ext.Manifest, error) {
+	return build(ctx, o, moduleDir, pluginDir, "")
+}
+
+// BuildMiddleware builds a server-tier middleware plugin (doc 13 §4) the way BuildModule
+// builds a module: dir's plugin/ shim (which exports GopalABI and GopalMiddleware) into
+// pluginDir/<name>/<name>.so, with a manifest of kind "middleware".
+func BuildMiddleware(ctx context.Context, o Options, dir, pluginDir string) (*ext.Manifest, error) {
+	return build(ctx, o, dir, pluginDir, ext.KindMiddleware)
+}
+
+func build(ctx context.Context, o Options, moduleDir, pluginDir, kind string) (*ext.Manifest, error) {
 	if _, err := o.root(ctx); err != nil {
 		return nil, err
 	}
@@ -198,8 +209,11 @@ func BuildModule(ctx context.Context, o Options, moduleDir, pluginDir string) (*
 		version = "dev"
 	}
 	m := &ext.Manifest{
-		Name: name, Version: version, DrupalEquivalent: name + "@" + sdk.DrupalVersion,
+		Name: name, Kind: kind, Version: version, DrupalEquivalent: name + "@" + sdk.DrupalVersion,
 		ABI: abi, SDKAPI: sdk.APIVersion, Go: e[0], GOOS: e[1], GOARCH: e[2], Dependencies: []string{},
+	}
+	if kind == ext.KindMiddleware {
+		m.DrupalEquivalent = "" // server-tier middleware has no Drupal counterpart
 	}
 	if err := m.Write(ext.ManifestPath(pluginDir, name)); err != nil {
 		return nil, err

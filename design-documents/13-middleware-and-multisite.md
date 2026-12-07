@@ -5,7 +5,7 @@ Requirements added 2026-12-05:
 - Gopal needs a **capable, pluggable middleware** framework.
 - **Multisite is an optional, loadable middleware layer.** A deployment that does not load it runs a single site with no multisite overhead.
 
-**Status:** proposed. The decisions "Middleware framework" and "Multisite" are recorded in `project-memory.db` as `proposed`.
+**Status:** the framework, both tiers, the built-in server-tier middleware, the `metrics` collector and `singlesite` are built (Stage 2, 2026-12-07; §7). Multisite and prometheus are not (Stage 4). The decisions "Middleware framework" and "Multisite" are recorded in `project-memory.db`.
 
 ## 1. Why the framework needs two tiers
 
@@ -316,3 +316,82 @@ registered ──first request──► booting ──ok──► active ──i
 | Stage 2 (foundations) | **The mw framework, both tiers**, the built-in server-tier middleware (including the `metrics` collector) and `singlesite`. Every later stage depends on it. |
 | Stage 4 (M-H) | **The `multisite` plugin, the first middleware module** (and the pilot for §4 loading), built early because it shapes the settings, DB, cache-key and cron design. It ships as optional. Plus `site:import-drupal` for Drupal multisite installs. **Then `prometheus`, the second middleware module**, on the `metrics` collector from Stage 2. |
 | Stage 5 and later | Optional middleware plugins (`rate_limit`, `ip_filter`, `security_headers`, `maintenance_gate`) as needed. |
+
+## 7. What is built (Stage 2, 2026-12-07)
+
+**Where it lives.**
+
+| Path | Contents |
+|---|---|
+| `sdk/mw` | The contract (§2): `Definition`, `Middleware` (and `mw.Func`), `Starter`/`Stopper`/`Reconfigurer`/`HealthReporter`, `BuildContext`, `ServerInfo`, `SiteHandle`, `SiteDirectory`, `TrustedHosts`; the matchers and `MatchConfig` (the `match:` block); the request scope; `Intercept`; `Fail` and `mw.Error`; the metrics interfaces. |
+| `internal/server` | The server tier: `gopal.server.yaml` (`config.go`), chain compilation, ordering, validation and composition (`chain.go`), the `Server` with its atomic chain, reload and drain (`server.go`), the built-ins (`builtins.go`, `realip.go`, `compression.go`, `singlesite.go`). |
+| `internal/metrics` | The exporter-neutral collector: `Registry` (counters, gauges, histograms; `Gather`) and `Namespaced`. |
+| `core/ext` | `RegisterStaticMiddleware`/`StaticMiddleware` and `LoadMiddleware`, on the module loader's sequence (doc 03 §5, §11): same manifest, toolchain, ABI, permission and file-identity checks. A manifest has `"kind": "middleware"`; each loader refuses the other kind before `plugin.Open`. |
+| `internal/gopalbuild`, `cmd/gopal-build` | `BuildMiddleware` / `gopal-build middleware DIR`: builds `DIR/plugin` like a module, with a manifest of kind `middleware`. |
+| `cmd/gopal` | `gopal serve -config gopal.server.yaml` (`GOPAL_SERVER_CONFIG`), `gopal mw:list -config FILE`. |
+| `internal/server/servertest/testmw` | A test-only plugin that proves static and `.so` loading. |
+
+**The tiers compose as §1 draws them:** `net/http` → `server.Server` (edge → security → resolve → dispatch) → `singlesite` binds the request to the site → the dispatcher calls the site handle's `Kernel()`, which is `site.Site.ServeHTTP` → the site tier (`internal/site/middleware.go`: `ban` at 250, the request sanitizer at 100, Drupal priorities) → the kernel. The site reports its matched route to the server tier with `mw.SetRoute` (`internal/site/handler.go`), for metrics and the access log.
+
+**Built-ins, outermost first** (`gopal mw:list` with no configuration file):
+
+| ID | Phase, priority | Default | Notes |
+|---|---|---|---|
+| `recover` | edge 1000 | | Panic → 500 through `mw.Fail` if nothing was sent; logged with the request ID and stack. `http.ErrAbortHandler` is re-panicked. |
+| `request_id` | edge 900 | `header: X-Request-Id`, `trust_incoming: false` | Provides `request.id`; sets the response header. |
+| `real_ip` | edge 800 | `trusted_proxies: []`, `headers:` all five | Drupal's `reverse_proxy*`: with no trusted proxies the headers are ignored. Behind a trusted peer, the client IP is Symfony's `getClientIp()` over `X-Forwarded-For` (or `Forwarded: for=`); proto, host and port are applied. The request is rewritten for the site: `RemoteAddr` is the client's, `Host` the forwarded host, and a forwarded https request has a non-nil (empty) `r.TLS`. Provides `client.ip`. |
+| `health` | edge 750 | | `/_gopal/health` aggregates `HealthReporter`s (503 with the failures); `/_gopal/ready` is 503 once shutdown begins. Never reaches a site. |
+| `access_log` | edge 700 | `format: text` (or `json`) | One slog line per request: request ID, client IP, method, host, path, status, bytes, duration, site, route, user agent. Requires `request.id`. |
+| `metrics` | edge 600 | | Provides `metrics`. Records `gopal_http_requests_total{site,route,method,status}`, `gopal_http_request_duration_seconds{site,route,method}` and `gopal_http_requests_in_flight`. A no-op when collection is off (below). |
+| `max_body` | edge 500 | `limit: 32MiB` (sizes: bytes, KB/MB/GB, KiB/MiB/GiB) | 413 for a larger declared body; `http.MaxBytesReader` for the rest. `0` disables. |
+| `timeout` | edge 400 | `request: 60s` | A deadline on the request context. `0` disables. |
+| `compression` | edge 300 | `min_size: 1024`, `types:` HTML, JSON, JSON:API, CSS, JS, SVG, plain text, XML; `level: -1` | gzip. Holds the first `min_size` bytes to decide; adds `Vary: Accept-Encoding`, weakens a strong `ETag`; skips HEAD, ranges, 204/206/304, `no-transform` and encoded responses. |
+| `singlesite` | resolve 0 | `site:` (the only site), `trusted_host_patterns: []` | The default `site.resolver` (§5.1). Only checks `trusted_host_patterns` (its own plus the site handle's `mw.TrustedHosts`): Symfony's `isHostValid()` and `{pattern}i` matching; failure is `DrupalKernel::handleException()`'s 400, `text/plain`, "The provided host name is not valid for this server." |
+| (dispatch) | end | | `mw.Site(ctx).Kernel()`, or 421 without a site. |
+
+**`gopal.server.yaml`.** A missing file is the defaults. Unknown keys are errors, at the top level and in every config struct.
+
+```yaml
+listen: ["127.0.0.1:8080"]            # empty: serve's -addr
+plugin_paths: [/opt/gopal/plugins]    # middleware plugins; the first is also the module plugin dir unless -plugin-dir is given
+middleware:
+  real_ip: { trusted_proxies: [10.0.0.0/8, 192.168.0.1], headers: [X-Forwarded-For, X-Forwarded-Proto] }
+  access_log: { format: json }
+  compression: false                  # or { enabled: false }: leave a built-in out
+  singlesite: { trusted_host_patterns: ['^www\.example\.com$'] }
+  rate_limit:                         # a plugin's block: the key is the Definition ID
+    plugin: rate_limit                # compiled in (ext.RegisterStaticMiddleware) first, then plugin_paths/<name>/<name>.so
+    match: { path_prefix: [/user/login], method: [POST] }   # also host, header, site, not
+    config: { per_ip: 20/s }
+```
+
+A built-in's settings may sit directly in its block; a plugin's go under `config:`. The framework keys are `plugin`, `match`, `enabled` and `config`.
+
+**Adding a server-tier plugin.**
+1. Write a package with `func Definitions() []mw.Definition` (Tier `mw.TierServer`, a phase, a priority, a `ConfigType` pointer whose field values are the defaults and with an optional `Validate() error`, and `New`).
+2. **Compiled in:** call `ext.RegisterStaticMiddleware("name", pkg.Definitions)` from an `init` the host links (as `internal/staticmodules` does for modules).
+3. **As a `.so`:** add `plugin/main.go` (`package main`; `var GopalABI string`; `func GopalMiddleware() []mw.Definition`; an empty `main`), run `gopal-build middleware path/to/pkg -o /opt/gopal/plugins`, and run a host built by `gopal-build host` with the same options.
+4. Name it in `gopal.server.yaml` with `plugin: name`. Static wins over `.so`, as for modules.
+
+**Compilation (§3).** Collect (built-ins minus disabled ones, plus each configured plugin's definition with the block's ID; `singlesite` is dropped when another middleware provides `site.resolver`); decode each config into a copy of `*ConfigType` and `Validate()` it; check `Exclusive` (and `site.resolver`, exclusive and mandatory); order by phase, a topological sort on `Before`/`After` (unknown IDs ignored; a constraint against the phase order, or a cycle, is an error naming the constraints), priority descending, then ID; check that every `Requires` is provided by an outer middleware; build with `New`, run `Start`, and compose. The `Placed` column of `gopal mw:list` says whether the phase and priority or a constraint placed an entry.
+
+**Reload.** `SIGHUP` (or `Server.Reload`) re-reads the file, builds the new chain, swaps it in (`atomic.Pointer`), waits until the old chain's in-flight requests finish, then stops the old instances. An instance whose definition implements `Reconfigurer` is kept and, if its config changed, reconfigured instead of rebuilt. A broken configuration leaves the current chain in place. `SIGINT`/`SIGTERM` shut down gracefully: ready turns 503, the listeners drain, then the middleware stops.
+
+**The metrics collector.** `mw.Metrics` (`Counter`, `Gauge`, `Histogram(name, help, buckets, labels…)`) is the recording side; `mw.Gatherer` (`Gather() []mw.Family`) the reading side for exporters; `mw.Noop` the default. The chain uses the in-memory `metrics.Registry` only when a middleware **requires** the `metrics` capability, which is what an exporter such as `prometheus` declares; otherwise every recorder is a no-op and the per-middleware timing wrappers are not added. With a collector, every server-tier middleware gets `gopal_middleware_duration_seconds{middleware}` (its own time, without what it wraps) and `gopal_middleware_short_circuits_total{middleware}`. `BuildContext.Metrics()` prefixes names with `gopal_mw_<id>_` and implements `Gatherer` over the whole registry. Site code records with `mw.MetricsOf(ctx)`. Names follow Prometheus conventions, but nothing in the interface is Prometheus-specific.
+
+**Tests.**
+- `sdk/mw`: `Intercept` keeps exactly the writer's `Flusher`/`Hijacker`/`ReaderFrom` (and works with `http.ResponseController`); hooks; capped buffering, overflow and flush; matchers and `MatchConfig`; the request scope; `Fail`.
+- `internal/server`: ordering, constraints, cycles and contradictions; capabilities; the default chain; each built-in; config errors; `real_ip`'s client-IP algorithm; trusted hosts; the access log; testmw **compiled in** (config, matcher, short circuit, health, metrics, reload with `Reconfigure`, removal with `Stop`, a broken reload); metrics off by default. `TestSiteBehindServerTier` serves a real site through the default server tier: the ban admin pages stay byte-identical to Drupal's (gzip on the wire), a client forwarded by a trusted proxy is banned by `ban` on the site tier with Drupal's 403, and the site's routes reach the metrics.
+- `internal/server/plugintest`: testmw built by `gopalbuild.BuildMiddleware` and **loaded from the `.so`**, refused for another ABI and by the module loader; skips like `internal/site/plugintest` (no cgo, `-race`, `-cover`, `-short`, no `go`).
+
+**Departures from §1–§4.**
+- **Names:** the tiers are `mw.TierServer`/`mw.TierSite`, and the `Site(ids…)` matcher is `mw.SiteIs`, because `mw.Site(ctx)` is the accessor. `mw.Site(ctx)` returns the `mw.SiteHandle` interface (`ID`, `BasePath`, `Kernel`), not `*site.Handle`: `sdk` cannot import the host.
+- **Not built:** `mw.Trace(ctx)` and OpenTelemetry spans; `gopal server:reload` and config-file watching (`SIGHUP` only); `gopal mw:list --site` (the server tier only); plugin signatures (as for modules).
+- **The site tier is not migrated to `mw.Definition`.** `r.Middleware(id, priority, factory)` and `internal/site/middleware.go` are unchanged (Drupal priorities, then ID), so ported modules and the byte-identical tests are untouched. Sites do not yet install a `mw.WithFailHandler`, so `mw.Fail` inside a site renders the server tier's plain error.
+- **`static_assets` stays in the site.** `site.Site.ServeHTTP` still serves `/core` files and CSS/JS aggregates before its site tier. Moving it needs each site's directories in the server tier, which comes with multisite's site handles (Stage 4).
+- **`compression`** is gzip only. Instead of "disabled for BigPipe until the first flush", a flush ends the `min_size` holding and flushes the gzip stream too (sync flush), so streamed chunks still reach the client at once.
+- **`timeout`** sets a context deadline instead of `http.TimeoutHandler`, which would buffer and break streaming; a handler that ignores its context is not cut off, and no 503 is written.
+- **The `metrics` middleware** is always in the chain but collects only when a middleware requires `metrics` (an exporter), so a deployment without an exporter pays nothing. Exporters read through a `Gatherer` type assertion on `BuildContext.Metrics()`, so `BuildContext` keeps §2's shape. Database, cache, render-cache, cron and queue metrics are not recorded yet; those subsystems will use `mw.MetricsOf(ctx)` or their own `Metrics`.
+- **`singlesite`** binds requests to the host's one site handle (ID `default`), since Gopal has no `sites/` directory yet. `trusted_host_patterns` comes from its block (Gopal has no `settings.php` equivalent yet) plus `mw.TrustedHosts` on the site handle. The `DrupalKernelSiteTest`/`ValidateHostnameTest`/`TrustedHostsRequestFactoryTest`/`TrustedHostsTest` ports (§5.3) are not done; they come with multisite.
+- **Configuration syntax:** the block key is the definition's ID; built-in settings may be inline; `enabled: false` (or `false`) disables a built-in; `listen` defaults to `-addr`; the first `plugin_paths` entry is the module plugin directory unless `-plugin-dir`/`GOPAL_PLUGIN_DIR` is set.
+- **Defaults chosen here** (the doc names none): `max_body` 32 MiB, `timeout` 60 s, `request_id` on `X-Request-Id` (added to every response), compression `min_size` 1024 and the type list above. `access_log` requires `request.id`.

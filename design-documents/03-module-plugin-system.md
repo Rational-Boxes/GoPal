@@ -246,6 +246,7 @@ Routes and local tasks come from `<name>.routing.yml` and `<name>.links.task.yml
 - `ext.Load` follows the §5 loader sequence: steps 0–2 and 4–7, plus the §9 refusal of group- or world-writable files. It keeps one handle per module and re-checks the file identity (inode, size, mtime, sha256) before reuse. Step 3 (signatures) is not built.
 - A host without a stamped fingerprint (`buildinfo.ABI` = `unset`, so any `go build`/`go run`) loads no plugins. On platforms without plugin support (no cgo, Windows), `ext.PluginsSupported` is false and `Load` refuses.
 - **Plugin layout:** `<plugin-dir>/<name>/<name>.so` and `<name>.module.json` (the default `-plugin-dir` is `dist/modules`).
+- **Server-tier middleware plugins** (doc 13 §4, §7) share the loader: `ext.LoadMiddleware` runs the same sequence and looks up `GopalMiddleware() []mw.Definition`; `ext.RegisterStaticMiddleware` is their static registry. Their manifest has `"kind": "middleware"` (a module's has none, or `"module"`), and each loader refuses the other kind before `plugin.Open`. `gopal-build middleware DIR` builds one.
 
 **Lifecycle (`core/extension/module_installer.go`, `theme_installer.go`).** Both installers follow Drupal step for step:
 - Dependency resolution through `component/graph`, with `ModuleDependencyMessageTrait`'s messages.

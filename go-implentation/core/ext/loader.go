@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk/mw"
 )
 
 // PluginsSupported is whether this binary can load Go plugins: cgo on Linux, macOS or
@@ -22,10 +23,10 @@ const PluginsSupported = true
 // handle is an opened plugin (doc 03 §5 step 7). A plugin can never be closed, so handles
 // live as long as the process.
 type handle struct {
-	path    string
-	info    os.FileInfo
-	sum     string
-	factory func() sdk.Module
+	path string
+	info os.FileInfo
+	sum  string
+	p    *plugin.Plugin
 }
 
 var (
@@ -46,6 +47,42 @@ var (
 // Group- or world-writable files and directories are refused (doc 03 §9). Signatures (step 3)
 // are not implemented yet.
 func Load(pluginDir, name, hostABI string) (func() sdk.Module, string, error) {
+	p, so, err := open(pluginDir, name, hostABI, KindModule)
+	if err != nil {
+		return nil, "", err
+	}
+	sym, err := p.Lookup("GopalModule")
+	if err != nil {
+		return nil, "", fmt.Errorf("%s: %w", name, err)
+	}
+	factory, ok := sym.(func() sdk.Module)
+	if !ok {
+		return nil, "", fmt.Errorf("%s: GopalModule has type %T, want func() sdk.Module", name, sym)
+	}
+	return factory, so, nil
+}
+
+// LoadMiddleware opens the middleware plugin name (doc 13 §4) from pluginDir, with the
+// same manifest, ABI and file checks as Load, and returns its GopalMiddleware function and
+// the .so's canonical path. Its manifest must have "kind": "middleware".
+func LoadMiddleware(pluginDir, name, hostABI string) (func() []mw.Definition, string, error) {
+	p, so, err := open(pluginDir, name, hostABI, KindMiddleware)
+	if err != nil {
+		return nil, "", err
+	}
+	sym, err := p.Lookup("GopalMiddleware")
+	if err != nil {
+		return nil, "", fmt.Errorf("%s: %w", name, err)
+	}
+	defs, ok := sym.(func() []mw.Definition)
+	if !ok {
+		return nil, "", fmt.Errorf("%s: GopalMiddleware has type %T, want func() []mw.Definition", name, sym)
+	}
+	return defs, so, nil
+}
+
+// open is the loader sequence shared by modules and middleware plugins.
+func open(pluginDir, name, hostABI, kind string) (*plugin.Plugin, string, error) {
 	so, err := filepath.Abs(PluginPath(pluginDir, name))
 	if err == nil {
 		so, err = filepath.EvalSymlinks(so)
@@ -55,7 +92,8 @@ func Load(pluginDir, name, hostABI string) (func() sdk.Module, string, error) {
 	}
 	handlesMu.Lock()
 	defer handlesMu.Unlock()
-	if h := handles[name]; h != nil {
+	key := kind + ":" + name
+	if h := handles[key]; h != nil {
 		if h.path != so {
 			return nil, "", fmt.Errorf("%s: %w: already loaded from %s; a process opens a module from one path only (restart to change it)", name, ErrRefused, h.path)
 		}
@@ -66,14 +104,14 @@ func Load(pluginDir, name, hostABI string) (func() sdk.Module, string, error) {
 		if !os.SameFile(info, h.info) || info.Size() != h.info.Size() || !info.ModTime().Equal(h.info.ModTime()) || sum != h.sum {
 			return nil, "", fmt.Errorf("%s: %w: module upgraded on disk: restart required", name, ErrRefused)
 		}
-		return h.factory, so, nil
+		return h.p, so, nil
 	}
 
 	m, err := ReadManifest(pluginDir, name)
 	if err != nil {
 		return nil, "", err
 	}
-	if err := m.Check(name, hostABI); err != nil {
+	if err := m.CheckKind(name, kind, hostABI); err != nil {
 		return nil, "", err
 	}
 	for _, p := range []string{so, filepath.Dir(so)} {
@@ -107,16 +145,8 @@ func Load(pluginDir, name, hostABI string) (func() sdk.Module, string, error) {
 		return nil, "", fmt.Errorf("%s: opened, but its stamped ABI %q does not match the host's %s (stale manifest); the code stays mapped until the process restarts",
 			name, short(got), short(hostABI))
 	}
-	sym, err = p.Lookup("GopalModule")
-	if err != nil {
-		return nil, "", fmt.Errorf("%s: %w", name, err)
-	}
-	factory, ok := sym.(func() sdk.Module)
-	if !ok {
-		return nil, "", fmt.Errorf("%s: GopalModule has type %T, want func() sdk.Module", name, sym)
-	}
-	handles[name] = &handle{path: so, info: info, sum: sum, factory: factory}
-	return factory, so, nil
+	handles[key] = &handle{path: so, info: info, sum: sum, p: p}
+	return p, so, nil
 }
 
 // identity is the file's stat and sha256.

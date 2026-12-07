@@ -2,7 +2,7 @@
 
 A guide to the Go source of GoPal: where things live, and which files to read first. The
 design behind it is in `../design-documents/` (start with `02-architecture.md`). This page
-describes the tree as of 2026-12-06.
+describes the tree as of 2026-12-07.
 
 ## Naming rule
 
@@ -25,20 +25,27 @@ How a request is served, in order:
 
 1. **`cmd/gopal/main.go`**: the binary. `gopal install` creates the tables and the
    administrator account; `gopal module list|install|uninstall NAME` and
-   `gopal theme list|install|uninstall NAME` change the installed extensions (core.extension); `gopal serve` reads the site's state, calls `site.New` and listens
-   on HTTP. `-css-preprocess`/`-js-preprocess` (default on) control aggregation and
+   `gopal theme list|install|uninstall NAME` change the installed extensions (core.extension); `gopal serve` reads the site's state, calls `site.New`, puts the
+   server tier in front of it (`internal/server`, configured by `-config gopal.server.yaml`; a missing file means the defaults) and listens
+   on HTTP; `gopal mw:list` prints the server-tier chain. `-css-preprocess`/`-js-preprocess` (default on) control aggregation and
    `-public-files` where aggregates are written.
-2. **`internal/site/site.go`**: `site.New` wires the services that Drupal's container would
+2. **`internal/server`**: the server tier (doc 13 §7), the process-wide chain in front of the
+   sites: `server.go` (the `Server`, its atomic chain, reload and drain), `chain.go`
+   (collecting, ordering and composing the middleware), `config.go` (`gopal.server.yaml`),
+   the built-ins (`builtins.go`: recover, request_id, health, access_log, metrics, max_body,
+   timeout; `realip.go`, `compression.go`, `singlesite.go`, the default site resolver). The
+   dispatcher at its end calls the resolved site's `ServeHTTP`.
+3. **`internal/site/site.go`**: `site.New` wires the services that Drupal's container would
    hold: database, theme and Twig, renderer, Form API, routing, blocks, assets, sessions and
    users.
-3. **`internal/site/handler.go`**: `ServeHTTP`, the request pipeline. It serves static files
+4. **`internal/site/handler.go`**: `ServeHTTP`, the request pipeline. It serves static files
    under `/core`, loads the session, authenticates the current user, matches the route,
    checks access (CSRF included), runs the controller (a form, a page, a redirect), renders the HTML page, builds the
    Response (`buildResponse`), runs the kernel.response listeners (FinishResponseSubscriber,
    ResponseGeneratorSubscriber, the user module's addCheckToUrl), saves the session and sends the response. `internal/site/assets.go` wires CSS/JS aggregation, `internal/site/middleware.go` the site-tier middleware list (doc 13), `param_conversion.go` route parameter conversion (the {user} converter), `exceptions.go` the kernel.exception subscribers (403/404 pages and redirects), `access.go`,
    `current_user.go`, `logger.go` and `request_sanitizer.go` Drupal's access, authentication
    and current user, logger and request sanitizer services, `mail.go` plugin.manager.mail (with the logging backend) and the user module's mail, `user_controller.go` date.formatter and the user module's UserController (one-time login links), `menu.go` the menu link system (menu_tree storage, plugin.manager.menu.link, menu.link_tree, the per-request menu.active_trail, the system admin pages and /admin/compact), and `internal/site/modules.go` the module set (the host's own modules plus the installed sdk modules such as ban, compiled in or loaded as Go plugins; their `Register` calls; `gopal install`, module and theme install and uninstall, and the migration of the legacy `gopal.module_list` state key). `internal/site/extensions.go` wires the extension lists, theme_handler, module_installer and theme_installer over `core.extension`, the source of truth for installed modules and themes, with the installers' kernel (Register, schema, sdk install hooks, router/menu rebuild, cache flush). `internal/site/config.go` wires configuration synchronisation: the `config` table as config.storage, the config factory, typed config, ConfigManager, ConfigInstaller (with the DefaultConfigMode modes and checkConfigurationToInstall), the export storage manager, the import transformer and the ConfigImporter with its validators, installing and uninstalling modules during an import.
-4. **`core/routing/router.go`** matches the route; **`core/render/renderer.go`** turns
+5. **`core/routing/router.go`** matches the route; **`core/render/renderer.go`** turns
    render arrays into HTML; **`core/theme/twig_environment.go`** renders Claro's Twig
    templates.
 
@@ -50,11 +57,13 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 
 | Path | What it is |
 |---|---|
-| `cmd/gopal` | The host binary (`install`, `serve`, `module`, `version`, and `config:export`, `config:import`, `config:get`, `config:set` in `config.go`, drush's counterparts on the `config` table). `-tags gopal_dynamic` leaves the sdk modules out (plugin mode). |
-| `cmd/gopal-build` | The module build pipeline (doc 03 §5): `host`, `module DIR` (a Go plugin + manifest), `abi`. |
+| `cmd/gopal` | The host binary (`install`, `serve`, `module`, `version`, `mw:list`, and `config:export`, `config:import`, `config:get`, `config:set` in `config.go`, drush's counterparts on the `config` table). `-tags gopal_dynamic` leaves the sdk modules out (plugin mode). |
+| `cmd/gopal-build` | The module build pipeline (doc 03 §5): `host`, `module DIR` (a Go plugin + manifest), `middleware DIR` (a server-tier middleware plugin, doc 13 §4), `abi`. |
 | `cmd/gopal-testport` | Turns a Drupal PHPUnit class into a Go test skeleton (doc 12). |
 | `cmd/gopal-testgate` | The CI gate over ported tests; `-record` writes `testkit/expect.yaml`. |
 | `internal/site` | Site assembly and the HTTP handler. `sitetest` holds site checks shared by test binaries; `plugintest` runs ban as a plugin end to end. |
+| `internal/server` | The server tier (doc 13): middleware before a site is known, the `singlesite` resolver, server-tier plugin loading. `servertest/testmw` is a test-only middleware plugin; `plugintest` loads it as a `.so`. |
+| `internal/metrics` | The exporter-neutral metrics collector (`Registry`) the server tier and sites record into. |
 | `internal/staticmodules` | The sdk modules compiled into the binary (static mode, doc 03 §8). |
 | `internal/gopalbuild` | The ABI fingerprint and the host and plugin builds behind `gopal-build`. |
 | `internal/buildinfo` | Version values stamped at build time. |
@@ -62,7 +71,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | `core/` | `Drupal\Core` ports. |
 | `modules/` | Core modules ported so far. |
 | `themes/claro` | The PHP part of Claro (its hooks); its templates come from the checkout. |
-| `sdk/` | The contract between the host and modules (doc 03): `Module`, `Registrar`, services, hooks, middleware, forms, schema. |
+| `sdk/` | The contract between the host and modules (doc 03): `Module`, `Registrar`, services, hooks, middleware, forms, schema. `sdk/mw` is the middleware contract (doc 13 §2): `Definition`, lifecycle, matchers, the request scope (`RequestID`, `ClientIP`, `Scheme`, `Site`, `Route`), `Intercept`, `Fail`, the metrics interfaces. |
 | `testkit/` | Harness for ported Drupal tests. |
 | `spikes/` | Stage 0 experiments (plugin ABI, Twig engine, JSON:API), with results. |
 | `go.mod`, `go.work` | The module; the workspace adds the spikes. |
@@ -140,7 +149,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | `validation`, `validation/constraint` | Symfony's validator as Drupal uses it: constraints and their option handling (`constraint.go`), violations, the execution context and violation builder, `DrupalTranslator`, the `ConstraintManager` (validation.constraint) and the Symfony constraints core uses. `validation/constraint` is Drupal's constraint plugins (NotNull, Null, PrimitiveType, ComplexData, AllowedValues, Serialized, CountryCode, Range, Length, Count, Regex, Email), the config ones (`config_constraints.go`: ValidKeys, AtLeastOneOf, Sequentially, MappingCollection, Required/Optional, Uuid, UriHost, FullyValidatable, StringEqualsConcatenatedValues, ClassResolver), PluginExists (`plugin_exists.go`) and ExtensionExists/ExtensionName (`extension_constraints.go`); import it for its registrations. `validation/composite.go` holds Symfony's Composite, AtLeastOneOf, Sequentially, Collection and Uuid; `file_constraints.go` GreaterThanOrEqual/PositiveOrZero and Image; `pcre.go` translates PCRE patterns to RE2. `validation/kernel` holds the ported Validation kernel tests. |
 | `kv`, `state`, `lock`, `queue` | Key/value stores, state, locks, queues. |
 | `extension` | Module and theme discovery, `.info.yml` parsing, the module handler. The extension lists (`module_list.go`: extension.list.module and extension.list.profile, `ModuleConfigSort`; the theme and theme engine lists), `DatabaseDriverList`, `ModuleInstaller` and `ThemeInstaller` (`module_installer.go`, `theme_installer.go`: dependency resolution, `ModuleDependencyMessageTrait`, schema, config, hooks and the router rebuild), and the uninstall validators. `extension/kernel` holds the ported Extension kernel tests (Module/Theme/ThemeEngine ExtensionListTest). |
-| `ext` | The module system's host side (doc 03; not a Drupal namespace): the static module registry and the Go plugin loader with its manifest and ABI checks. |
+| `ext` | The module system's host side (doc 03; not a Drupal namespace): the static module registry and the Go plugin loader with its manifest and ABI checks, for modules and for server-tier middleware plugins (doc 13 §4). |
 | `hook` | Hook implementation lists and ordering. |
 | `site` | `Settings`. |
 
@@ -177,6 +186,7 @@ Tests are Drupal's own, ported first (doc 12):
 go test ./...                                                # everything
 .bin/gopal-testgate check -db ../project-memory.db ./...     # the gate
 go test ./internal/site                                      # the login demo, end to end
+go test ./internal/server/...                                # the server tier, with a real site behind it
 ```
 
 ## Related records

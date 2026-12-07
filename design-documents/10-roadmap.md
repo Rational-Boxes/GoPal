@@ -60,6 +60,10 @@ Each stage has exit criteria. Durations are deliberately not estimated yet. Stag
 
 **Exit:** the Component and foundation test groups pass. The pilot module `ban` is ported end to end with the doc 09 procedure, in both static and plugin mode.
 
+**Status on 2026-12-07 (Stage 2 in progress):**
+- **Done:** the two-tier middleware framework (doc 13 §7): `sdk/mw`, the server tier with its built-in middleware and the exporter-neutral `metrics` collector, the `singlesite` resolver, `gopal.server.yaml`, and server-tier plugins compiled in or loaded as `.so` through `core/ext` (proved with a test-only plugin). The plugin loader and `ban` in both modes (doc 03 §11).
+- **Not built yet:** cron; DI beyond the sdk container; the other items are tracked in `project-memory.db`.
+
 ### Stage 3: Entity, field and configuration completeness
 
 Entity API (storage mapping, revisions, translations, query, validation), field API and core field types, config entities, the config importer and exporter, recipes and default content, the CLI (`install`, `config:*`, `recipe`, `cr`).

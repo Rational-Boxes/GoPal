@@ -30,6 +30,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/session"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/user"
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
+	"github.com/Rational-Boxes/GoPal/go-implentation/sdk/mw"
 )
 
 // response is what a controller returns: a page (main content and title), or a redirect.
@@ -335,6 +336,10 @@ func (s *Site) handleRaw(ctxp *context.Context, req *sdk.Request, request *routi
 		defaults.Set(name, v)
 	}
 	defaults.Set(routing.RouteNameAttribute, match.RouteName())
+	// The server tier's metrics and access log report the main request's route (doc 13).
+	if mw.Route(ctx) == "" {
+		mw.SetRoute(ctx, match.RouteName())
+	}
 	defaults.Set(routing.RouteObjectAttribute, match.Route)
 	if defaults, err = s.paramConversion.Enhance(ctx, defaults, request); err != nil {
 		return nil, err

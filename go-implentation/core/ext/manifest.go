@@ -1,6 +1,7 @@
 package ext
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,7 +13,10 @@ import (
 // Manifest is the sidecar <name>.module.json gopal-build writes next to <name>.so (doc 03
 // §5 step 4). Signatures are not implemented yet.
 type Manifest struct {
-	Name             string   `json:"name"`
+	Name string `json:"name"`
+	// Kind is "middleware" for a server-tier middleware plugin (doc 13 §4); empty (or
+	// "module") is an sdk module.
+	Kind             string   `json:"kind,omitempty"`
 	Version          string   `json:"version"`
 	DrupalEquivalent string   `json:"drupal_equivalent"`
 	ABI              string   `json:"abi"`
@@ -23,6 +27,12 @@ type Manifest struct {
 	Dependencies     []string `json:"dependencies"`
 	Required         bool     `json:"required"`
 }
+
+// The plugin kinds of a manifest.
+const (
+	KindModule     = "module"
+	KindMiddleware = "middleware"
+)
 
 // ErrRefused wraps every refusal made before plugin.Open.
 var ErrRefused = errors.New("module refused before plugin.Open")
@@ -66,6 +76,14 @@ func (m *Manifest) Write(path string) error {
 // and ABI fingerprint must be the host's. hostABI "" or "unset" is a host that gopal-build
 // did not build, which loads no plugins.
 func (m *Manifest) Check(name, hostABI string) error {
+	return m.CheckKind(name, KindModule, hostABI)
+}
+
+// CheckKind is Check for a plugin of kind (KindModule or KindMiddleware).
+func (m *Manifest) CheckKind(name, kind, hostABI string) error {
+	if got := cmp.Or(m.Kind, KindModule); got != kind {
+		return fmt.Errorf("%s: %w: the manifest is for a %s plugin, not a %s", name, ErrRefused, got, kind)
+	}
 	if m.Name != name {
 		return fmt.Errorf("%s: %w: the manifest is for module %q", name, ErrRefused, m.Name)
 	}

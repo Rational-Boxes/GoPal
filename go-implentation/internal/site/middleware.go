@@ -17,9 +17,13 @@ type Middleware struct {
 
 // middlewares are the site's middlewares: core's kernel_pre_handle (100, its request
 // sanitizing; request_sanitizer.go) and those the enabled sdk modules registered
-// (ban.middleware, 250) when the database is there (modules.go). Drupal's other ones
-// (negotiation 400, reverse_proxy 300, page_cache 200, session 50) are not separate yet:
-// serve does their part.
+// (ban.middleware, 250) when the database is there (modules.go). Drupal's reverse_proxy
+// (300) is the server tier's real_ip (internal/server), which runs before the site is
+// resolved; Drupal's other ones (negotiation 400, page_cache 200, session 50) are not
+// separate yet: serve does their part.
+//
+// The tiers compose as doc 13 §1 draws them: the server tier (internal/server) resolves
+// the site and calls its ServeHTTP, which runs this chain and then the kernel (serve).
 func (s *Site) middlewares() []Middleware {
 	list := []Middleware{{ID: kernelPreHandleID, Priority: kernelPreHandlePriority, Wrap: s.kernelPreHandle}}
 	return append(list, s.moduleMiddlewares...)
