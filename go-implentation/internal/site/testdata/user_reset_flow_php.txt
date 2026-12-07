@@ -1,0 +1,90 @@
+== anonymous: link
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/reset/1
+== anonymous: confirm page
+HTTP/1.1 200 OK
+== anonymous: confirm page again
+HTTP/1.1 403 Forbidden
+== anonymous: log in (form submission)
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/1/edit?pass-reset-token=hYpOrS_RlLH7iFdDU_So8F_cgMgdtxbccFNWDxKY8AVjChaGtO8Q7WL6lDWfflgHmDwNGwCTyw&check_logged_in=1
+== logged in: edit page
+HTTP/1.1 200 OK
+== logged in: user.reset.login again
+HTTP/1.1 403 Forbidden
+== logged in: user.reset.form
+HTTP/1.1 403 Forbidden
+== logged in: own link
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/reset/1/1796621862/bY1dgr8dPBImG8-_SmoCHcHHDudki_16Md3oIujlgao
+== logged out: own link again
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/reset/1
+== logged out: own link again (confirm page)
+HTTP/1.1 200 OK
+== anonymous: used link
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/password
+== anonymous: used link (next page)
+HTTP/1.1 200 OK
+== anonymous: expired link
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/password
+== anonymous: expired link (next page)
+HTTP/1.1 200 OK
+== anonymous: expired link, login
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/password
+== anonymous: invalid hash
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/password
+== anonymous: invalid hash (next page)
+HTTP/1.1 200 OK
+== anonymous: invalid hash, login
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/password
+== anonymous: future timestamp
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/password
+== anonymous: unknown user
+HTTP/1.1 403 Forbidden
+== anonymous: /user/reset/999/1796621861/invalidhash/login
+HTTP/1.1 403 Forbidden
+== anonymous: /user/reset/0/1796621861/invalidhash
+HTTP/1.1 403 Forbidden
+== anonymous: /user/reset/abc/1796621861/invalidhash
+HTTP/1.1 403 Forbidden
+== anonymous: /user/reset/01/1796621861/invalidhash
+HTTP/1.1 403 Forbidden
+== anonymous: /user/reset/1
+HTTP/1.1 403 Forbidden
+== anonymous: /user/reset/1/abc/invalidhash
+HTTP/1.1 500 500 Service unavailable (with message)
+== anonymous: /user/reset/1/12abc/invalidhash
+HTTP/1.1 500 500 Service unavailable (with message)
+== anonymous: /user/reset/1/1.5/invalidhash
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/password
+== anonymous: first login link
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/reset/TUID
+== anonymous: first login confirm page
+HTTP/1.1 200 OK
+== drush uli
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/user/1/edit?pass-reset-token=BorYeqXYNO_aKg5eXrtvNn_wvB99JitfIzgvEZVs8zvnUi9Gm8GwmzHJGqpf6tcuY6vKjCb07Q&check_logged_in=1
+== admin: another user's link
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/
+== admin: another user's link (next page)
+HTTP/1.1 200 OK
+== admin: unknown user's link
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/
+== admin: unknown user's link (next page)
+HTTP/1.1 200 OK
+== admin: another user's link, wrong hash
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8088/
+== admin: user.reset.login
+HTTP/1.1 403 Forbidden

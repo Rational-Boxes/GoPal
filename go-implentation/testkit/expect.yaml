@@ -128,6 +128,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestAttributeH
 github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestAttributeTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestTwigExtensionTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate.TestTwigSandboxTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/datetime.TestDateTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConditionTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestConnectionTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/db.TestDatabaseEventsTest: passing
@@ -318,5 +319,7 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/tempstore.TestSharedTempSto
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanAdminTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanIpTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/ban.TestBanMiddlewareTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestOneTimeAuthenticationTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestPermissionAccessCheckTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserControllerTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/modules/user.TestUserNameValidatorTest: passing

@@ -37,7 +37,7 @@ How a request is served, in order:
    Response (`buildResponse`), runs the kernel.response listeners (FinishResponseSubscriber,
    ResponseGeneratorSubscriber, the user module's addCheckToUrl), saves the session and sends the response. `internal/site/assets.go` wires CSS/JS aggregation, `internal/site/middleware.go` the site-tier middleware list (doc 13), `param_conversion.go` route parameter conversion (the {user} converter), `exceptions.go` the kernel.exception subscribers (403/404 pages and redirects), `access.go`,
    `current_user.go`, `logger.go` and `request_sanitizer.go` Drupal's access, authentication
-   and current user, logger and request sanitizer services, `mail.go` plugin.manager.mail (with the logging backend) and the user module's mail, and `internal/site/modules.go` the module set (the host's own modules plus the enabled sdk modules such as ban, compiled in or loaded as Go plugins; their `Register` calls, install and uninstall).
+   and current user, logger and request sanitizer services, `mail.go` plugin.manager.mail (with the logging backend) and the user module's mail, `user_controller.go` date.formatter and the user module's UserController (one-time login links), and `internal/site/modules.go` the module set (the host's own modules plus the enabled sdk modules such as ban, compiled in or loaded as Go plugins; their `Register` calls, install and uninstall).
 4. **`core/routing/router.go`** matches the route; **`core/render/renderer.go`** turns
    render arrays into HTML; **`core/theme/twig_environment.go`** renders Claro's Twig
    templates.
@@ -114,7 +114,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | `ajax` | Ajax responses and commands. |
 | `messenger`, `breadcrumb`, `menu` | Status messages, breadcrumbs, menu links and local tasks. |
 | `stringtranslation` | `t()`, `TranslatableMarkup`, plural formatting. |
-| `datetime` | Core date formatting (`format_diff.go`: "3 hours ago"). |
+| `datetime` | `DateFormatter` (date.formatter: `format()` with the date format patterns, `formatInterval()`, `formatDiff()` "3 hours 2 minutes", `getSampleDateFormats()`; `date_formatter.go`, `format_diff.go`) and `DrupalDateTime::format()`, in English. |
 
 **Forms**
 
@@ -142,7 +142,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 
 | Package | Contents |
 |---|---|
-| **`user`** | Accounts and their storage (`storage.go`), the login, logout and password reset forms (`password_form.go`), the account page, `AccessDeniedSubscriber`, the cookie provider with addCheckToUrl (`cookie.go`), `UserNameValidator`, the user mail (`mail.go`: _user_mail_notify, hook_mail, one-time login URLs and the tokens the user.mail templates use). |
+| **`user`** | Accounts and their storage (`storage.go`), the login, logout and password reset forms (`password_form.go`), the one-time login routes (`user_controller.go`: UserController's resetPass, getResetPassForm, resetPassLogin and userEditPage; `password_reset_form.go`, the confirm form; `one_time_authentication.go`, the links' HMAC), the account page, `AccessDeniedSubscriber`, the cookie provider with addCheckToUrl (`cookie.go`), `UserNameValidator`, the user mail (`mail.go`: _user_mail_notify, hook_mail, one-time login URLs and the tokens the user.mail templates use). |
 | `system` | The system module: its hooks and the CSS/JS aggregate controllers (`asset_controller.go`). |
 | `block` | Block placement and rendering in theme regions. |
 | `help`, `path_alias` | Help blocks; path aliases. |

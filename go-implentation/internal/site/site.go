@@ -26,6 +26,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/authentication"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/breadcrumb"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/datetime"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/enhancer"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/flood"
@@ -97,6 +98,10 @@ type Site struct {
 	Login    *user.LoginForm
 	Logout   *user.LogoutConfirmForm
 	Password *user.PasswordForm
+	// DateFormatter is date.formatter; UserController the user module's controller of the
+	// one-time login routes (user_controller.go).
+	DateFormatter  *datetime.DateFormatter
+	UserController *user.UserController
 	// Mail is plugin.manager.mail; UserMail the user module's mail (mail.go).
 	Mail        *mail.MailManager
 	UserMail    *user.Mailer
@@ -185,6 +190,9 @@ func New(cfg Config) (*Site, error) {
 		FloodConfig: user.DefaultFloodConfig,
 		Notify:      s.UserMail.NotifyAccount,
 		Logger:      s.logger("user"),
+	}
+	if err := s.buildUserController(); err != nil {
+		return nil, err
 	}
 	s.controllers = s.buildControllers()
 	if err := s.wireModules(); err != nil {

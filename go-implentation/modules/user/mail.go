@@ -176,11 +176,7 @@ func (m *Mailer) tokenValue(ctx context.Context, typ, name string, account *Acco
 
 // GenerateHmac is OneTimeAuthentication::generateHmac().
 func (m *Mailer) GenerateHmac(account *Account, timestamp int64) string {
-	data := strconv.FormatInt(timestamp, 10)
-	data += ":" + strconv.FormatInt(account.Login, 10)
-	data += ":" + strconv.FormatInt(account.UID, 10)
-	data += ":" + account.Mail
-	return utility.HmacBase64(data, m.HashSalt+account.Pass)
+	return (&OneTimeAuthentication{HashSalt: m.HashSalt}).GenerateHmac(account, timestamp)
 }
 
 // OneTimeLoginURL is OneTimeAuthentication::generateOneTimeLoginUrl()->toString(): the

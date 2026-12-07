@@ -406,7 +406,7 @@ func (s *Site) errorPage(ctx context.Context, status int, title, message string)
 // buildControllers maps the routes' _form, _controller and _entity_view values (and
 // route names for routes without one) to Go controllers.
 func (s *Site) buildControllers() map[string]controller {
-	return map[string]controller{
+	controllers := map[string]controller{
 		`Drupal\user\Form\UserLoginForm`:     s.formController(s.Login),
 		`Drupal\user\Form\UserLogoutConfirm`: s.formController(s.Logout),
 		`Drupal\user\Form\UserPasswordForm`:  s.formController(s.Password),
@@ -445,6 +445,11 @@ func (s *Site) buildControllers() map[string]controller {
 			return &response{main: phparray.Of("#markup", t("<p>No front page content has been created yet.</p>", nil))}, nil
 		},
 	}
+	// UserController's one-time login routes (user_controller.go).
+	for k, c := range s.userControllerRoutes() {
+		controllers[k] = c
+	}
+	return controllers
 }
 
 func (s *Site) redirectTo(ctx context.Context, route string, params *phparray.Array) (*response, error) {
