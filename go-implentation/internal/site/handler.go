@@ -13,7 +13,9 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	crender "github.com/Rational-Boxes/GoPal/go-implentation/component/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/access"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/form"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/logger"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/messenger"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/routing"
@@ -94,17 +96,11 @@ func (s *Site) serve(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	var account sdk.Account = user.Anonymous()
-	var uid int64
-	if sess.Get("uid", &uid) && uid > 0 {
-		if a, err := s.Users.Load(ctx, uid); err == nil && a != nil && !a.IsBlocked() {
-			account = a
-		} else {
-			sess.Invalidate()
-		}
-	}
-	req := &sdk.Request{HTTP: r, Session: sess, User: account, CurrentPath: r.URL.Path, FrontPage: r.URL.Path == "/"}
+	// The current user (current_user) is anonymous until authentication sets the account.
+	req := &sdk.Request{HTTP: r, Session: sess, CurrentPath: r.URL.Path, FrontPage: r.URL.Path == "/"}
 	ctx = sdk.NewContext(ctx, req)
+	current := s.newCurrentUser(ctx)
+	req.User = current
 	ctx = render.WithHTMLIDs(ctx, utility.NewHTMLIDs())
 	bag := &messenger.Bag{}
 	var stored []storedMessage
@@ -118,6 +114,10 @@ func (s *Site) serve(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	ctx = messenger.WithBag(ctx, bag)
+	if err := s.authenticate(ctx, r, current); err != nil {
+		s.fail(w, err)
+		return
+	}
 
 	var resp *response
 	ctx, resp, err = s.handle(ctx, req)
@@ -168,7 +168,7 @@ func (s *Site) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Site) fail(w http.ResponseWriter, err error) {
-	s.cfg.Logger.Error("request failed", "error", err)
+	s.cfg.Logger.Error("request failed", "channel", "php", "error", err)
 	http.Error(w, "The website encountered an unexpected error. Try again later.", http.StatusInternalServerError)
 }
 
@@ -192,22 +192,31 @@ func (s *Site) route(ctxp *context.Context, req *sdk.Request) (*response, error)
 	}
 	ctx = routing.WithMatch(ctx, match)
 	*ctxp = ctx
-	allowed, err := s.Access.Check(ctx, match.Route, match.ParamsArray(), req.User)
+	// AccessAwareRouter::checkAccess(): the access manager with the request (so the CSRF
+	// check runs too).
+	routeMatch := access.NewRouteMatch(match.RouteName(), match.Route, match.ParamsArray(), match.ParamsArray())
+	result, err := s.Access.Check(ctx, routeMatch, req.User, r)
 	if err != nil {
 		return nil, err
 	}
-	if allowed && !s.Access.CheckCSRF(ctx, match.Route, r.URL.Path, r.URL.Query().Get("token")) {
-		// CsrfExceptionSubscriber: a route with a confirm form falls back to it.
-		if confirm := phparray.ScalarString(match.Route.Option("_csrf_confirm_form_route")); confirm != "" {
-			u, err := s.URLs.GenerateFromRoute(ctx, confirm, nil, nil)
+	if !result.IsAllowed() {
+		// CsrfExceptionSubscriber: a _csrf_token route with a confirm form falls back to it.
+		// adapt: only when the CSRF token is what denies access (the checks without the
+		// request allow it); Drupal redirects on any 403 of such a route, after
+		// AccessDeniedSubscriber, which is not ported, had its turn.
+		if confirm := phparray.ScalarString(match.Route.Option("_csrf_confirm_form_route")); confirm != "" && match.Route.GetRequirements().Has("_csrf_token") {
+			withoutRequest, err := s.Access.Check(ctx, routeMatch, req.User, nil)
 			if err != nil {
 				return nil, err
 			}
-			return &response{redirect: u}, nil
+			if withoutRequest.IsAllowed() {
+				u, err := s.URLs.GenerateFromRoute(ctx, confirm, nil, nil)
+				if err != nil {
+					return nil, err
+				}
+				return &response{redirect: u}, nil
+			}
 		}
-		allowed = false
-	}
-	if !allowed {
 		if _, needsUser := match.Route.Requirement("_user_is_logged_in"); needsUser && !req.User.IsAuthenticated() && match.RouteName() == "user.page" {
 			// UserController::userPage for anonymous users: the login form.
 			u, err := s.URLs.GenerateFromRoute(ctx, "user.login", nil, nil)
@@ -332,9 +341,8 @@ func (s *Site) formController(f form.Form) controller {
 
 // loginFinalize is user_login_finalize().
 func (s *Site) loginFinalize(ctx context.Context, account *user.Account) error {
-	req := sdk.FromContext(ctx)
-	req.User = account
-	s.cfg.Logger.Info("Session opened for "+account.Name+".", "channel", "user")
+	currentUser(ctx).SetAccount(s.accountWithPermissions(ctx, account.UserSession()))
+	s.logger("user").Log(ctx, logger.Info, "Session opened for %name.", phparray.Of("%name", account.Name))
 	if err := s.Users.UpdateLastLoginTimestamp(ctx, account.UID, time.Now().Unix()); err != nil {
 		return err
 	}
@@ -348,10 +356,10 @@ func (s *Site) loginFinalize(ctx context.Context, account *user.Account) error {
 
 // logout is user_logout().
 func (s *Site) logout(ctx context.Context) error {
-	req := sdk.FromContext(ctx)
-	s.cfg.Logger.Info("Session closed for "+req.User.DisplayName()+".", "channel", "user")
+	current := currentUser(ctx)
+	s.logger("user").Log(ctx, logger.Info, "Session closed for %name.", phparray.Of("%name", current.AccountName()))
 	session.FromContext(ctx).Invalidate()
-	req.User = user.Anonymous()
+	current.SetAccount(s.anonymous(ctx))
 	return nil
 }
 

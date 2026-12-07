@@ -1,5 +1,6 @@
 // Package session is Drupal\Core\Session: the session of a request, kept in the sessions
-// table (SessionHandler's schema) and identified by a cookie, with the CSRF token generator.
+// table (SessionHandler's schema) and identified by a cookie, with the CSRF token seed the
+// csrf_token service (access.CsrfTokenGenerator) reads.
 //
 // The session column holds JSON, not PHP's session_encode() format, so a Gopal and a Drupal
 // site cannot share sessions. Anonymous users get a session only once something is stored
@@ -8,7 +9,6 @@ package session
 
 import (
 	"context"
-	"crypto/subtle"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -250,46 +250,13 @@ func FromContext(ctx context.Context) *Session {
 	return nil
 }
 
-// CSRFTokenGenerator is CsrfTokenGenerator: tokens are HMACs of a value keyed by the
-// session's seed, the private key and the hash salt.
-type CSRFTokenGenerator struct {
-	PrivateKey string
-	HashSalt   string
-}
-
+// seedKey is where a session keeps its CSRF token seed (MetadataBag's csrf_token_seed).
 const seedKey = "_sf2_meta.csrf_token_seed"
 
-// Get is get(): the token for value, creating the session's seed if needed.
-func (g *CSRFTokenGenerator) Get(ctx context.Context, value string) string {
-	s := FromContext(ctx)
-	if s == nil {
-		return ""
-	}
-	var seed string
-	if !s.Get(seedKey, &seed) || seed == "" {
-		seed = utility.RandomBytesBase64(32)
-		_ = s.Set(seedKey, seed)
-	}
-	return utility.HmacBase64(value, seed+g.PrivateKey+g.HashSalt)
-}
-
-// Validate is validate(): whether token is value's token for this session.
-func (g *CSRFTokenGenerator) Validate(ctx context.Context, token, value string) bool {
-	s := FromContext(ctx)
-	if s == nil {
-		return false
-	}
-	var seed string
-	if !s.Get(seedKey, &seed) || seed == "" {
-		return false
-	}
-	want := utility.HmacBase64(value, seed+g.PrivateKey+g.HashSalt)
-	return subtle.ConstantTimeCompare([]byte(want), []byte(token)) == 1
-}
-
 // SeedStore is a session's CSRF token seed, as MetadataBag's getCsrfTokenSeed() and
-// setCsrfTokenSeed() see it, stored under the key CSRFTokenGenerator has always used, so
-// tokens of existing sessions stay valid. A nil session has no seed.
+// setCsrfTokenSeed() see it (access.CsrfTokenGenerator's session metadata), stored under the
+// key Gopal's sessions have always used, so tokens of existing sessions stay valid. A nil
+// session has no seed.
 type SeedStore struct{ Session *Session }
 
 // CSRFTokenSeed is getCsrfTokenSeed(): "" when the session has no seed.

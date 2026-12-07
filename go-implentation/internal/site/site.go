@@ -1,6 +1,7 @@
 // Package site assembles a Gopal site: the services Drupal's container would hold (theme,
-// renderer, forms, routing, blocks, assets, sessions, users) wired for the ported modules
-// (system, user, block, help, ban) and the Claro theme, and the HTTP handler that serves it.
+// renderer, forms, routing, blocks, assets, sessions, users) wired for the host's modules
+// (system, user, block, help), the enabled sdk modules (ban; compiled in or loaded as Go
+// plugins, modules.go) and the Claro theme, and the HTTP handler that serves it.
 package site
 
 import (
@@ -20,12 +21,15 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	crender "github.com/Rational-Boxes/GoPal/go-implentation/component/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/serialization"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/access"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/asset"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/authentication"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/breadcrumb"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/coretemplate"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/flood"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/form"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/logger"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/menu"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/messenger"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/password"
@@ -36,7 +40,6 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/session"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/template/loader"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/theme"
-	"github.com/Rational-Boxes/GoPal/go-implentation/modules/ban"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/block"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/help"
 	"github.com/Rational-Boxes/GoPal/go-implentation/modules/system"
@@ -63,6 +66,11 @@ type Config struct {
 	// (DefaultPublicFiles when empty). See assets.go.
 	Performance *Performance
 	PublicFiles string
+	// Modules is the enabled module list; nil reads it from the database (modules.go).
+	Modules []string
+	// PluginDir and HostABI are where sdk modules that are not compiled in are loaded from,
+	// and the ABI fingerprint they must have (internal/buildinfo.ABI).
+	PluginDir, HostABI string
 }
 
 // Site is a running Gopal site.
@@ -72,34 +80,40 @@ type Site struct {
 	Router      *routing.Router
 	URLs        *routing.Generator
 	Links       *routing.LinkGenerator
-	Access      *routing.AccessManager
+	Access      *access.Manager
 	Titles      *routing.TitleResolver
 	Renderer    *render.Renderer
 	Forms       *form.Builder
 	HTML        *maincontent.HTMLRenderer
 	Users       *user.DBStorage
 	Sessions    *session.Manager
-	CSRF        *session.CSRFTokenGenerator
+	CSRF        *access.CsrfTokenGenerator
 	Flood       flood.Backend
 	Login       *user.LoginForm
 	Logout      *user.LogoutConfirmForm
 	controllers map[string]controller
 	aggregation *aggregation
 
-	// Bans is the ban.ip_manager service; BanAdmin and BanDelete are the ban module's forms
-	// (see ban.go).
-	Bans      ban.IPManager
-	BanAdmin  *ban.AdminForm
-	BanDelete *ban.DeleteForm
-	// handler is the request handling wrapped in the site-tier middlewares (middleware.go);
-	// banMiddleware is ban.middleware.
-	handler       http.Handler
-	banMiddleware *ban.Middleware
-}
+	// Authentication is the authentication manager (current_user.go); Loggers is
+	// logger.factory (logger.go).
+	Authentication *authentication.Manager
+	Loggers        *logger.ChannelFactory
+	// csrfTokens is CSRF with the signatures of the Form API and the URL generator;
+	// routeAccess is Access as local tasks and breadcrumbs ask it (access.go).
+	csrfTokens  csrfTokens
+	routeAccess routeAccess
 
-// modules are the enabled modules Gopal has, in module order, with their paths.
-var modules = []struct{ name, path string }{
-	{"ban", ban.Path}, {"block", block.Path}, {"help", help.Path}, {"system", system.Path}, {"user", user.Path},
+	// Modules are the enabled modules in module order; Registrations what the sdk modules
+	// among them registered, with the service container; Permissions the modules' static
+	// permissions (modules.go).
+	Modules       []ModuleInfo
+	Registrations *sdk.Registrations
+	Permissions   []Permission
+	modules       []ModuleInfo
+	// handler is the request handling wrapped in the site-tier middlewares (middleware.go);
+	// moduleMiddlewares are the sdk modules' (ban.middleware).
+	handler           http.Handler
+	moduleMiddlewares []Middleware
 }
 
 // New builds the site.
@@ -111,7 +125,11 @@ func New(cfg Config) (*Site, error) {
 		cfg.AssetQueryString = strconv.FormatInt(time.Now().Unix(), 36)
 	}
 	s := &Site{cfg: cfg, root: os.DirFS(cfg.DrupalRoot)}
-	s.CSRF = &session.CSRFTokenGenerator{PrivateKey: cfg.PrivateKey, HashSalt: cfg.HashSalt}
+	s.buildLoggers()
+	s.buildCSRF()
+	if err := s.setUpModules(context.Background()); err != nil {
+		return nil, err
+	}
 	if err := s.buildRouting(); err != nil {
 		return nil, err
 	}
@@ -126,6 +144,7 @@ func New(cfg Config) (*Site, error) {
 		s.Users = &user.DBStorage{DB: cfg.DB}
 		s.Sessions = &session.Manager{DB: cfg.DB}
 	}
+	s.buildAuthentication()
 	s.Flood = flood.NewMemoryBackend(func(ctx context.Context) string { return clientIP(ctx) }, nil)
 	s.Login = &user.LoginForm{
 		Storage:     s.Users,
@@ -141,7 +160,9 @@ func New(cfg Config) (*Site, error) {
 	}
 	s.Logout = &user.LogoutConfirmForm{Logout: s.logout}
 	s.controllers = s.buildControllers()
-	s.setUpBan()
+	if err := s.wireModules(); err != nil {
+		return nil, err
+	}
 	s.handler = s.buildHandler()
 	return s, nil
 }
@@ -162,11 +183,11 @@ func (s *Site) readInfo(path string) (*phparray.Array, error) {
 	return info, nil
 }
 
-// buildRouting loads the routes and access checks.
+// buildRouting loads the routes and builds the URL generator and the access manager.
 func (s *Site) buildRouting() error {
 	s.Router = routing.NewRouter()
-	for _, m := range modules {
-		if err := s.Router.LoadModuleRoutes(s.root, m.name, m.path, nil); err != nil {
+	for _, m := range s.modules {
+		if err := s.Router.LoadModuleRoutes(s.root, m.Name, m.Path, nil); err != nil {
 			return err
 		}
 	}
@@ -182,30 +203,10 @@ func (s *Site) buildRouting() error {
 		Defaults:     phparray.Of("_entity_form", "user.default", "_title_callback", `Drupal\user\Controller\UserController::userTitle`),
 		Requirements: phparray.Of("user", `\d+`, "_entity_access", "user.update"),
 		Options:      phparray.Of("_admin_route", true)})
-	s.URLs = &routing.Generator{Router: s.Router, CSRF: s.CSRF}
-	checks := routing.DefaultChecks()
-	// UserAccessControlHandler for the user entity's view and update operations.
-	checks["_entity_access"] = func(ctx context.Context, route *routing.Route, params *phparray.Array, account sdk.Account, value string) (bool, error) {
-		target, err := s.Users.Load(ctx, phparray.ToInt(params.Value("user")))
-		if err != nil || target == nil || target.UID == 0 {
-			return false, err
-		}
-		if account.HasPermission("administer users") {
-			return true, nil
-		}
-		switch value {
-		case "user.view":
-			return account.ID() == target.UID || (account.HasPermission("access user profiles") && target.Status), nil
-		case "user.update":
-			return account.ID() == target.UID && account.IsAuthenticated(), nil
-		}
-		return false, nil
+	s.URLs = &routing.Generator{Router: s.Router, RouteProcessor: csrfRouteProcessor{&access.RouteProcessorCsrf{CsrfToken: quietCSRF{s.CSRF}}}}
+	if err := s.buildAccess(); err != nil {
+		return err
 	}
-	// RegisterAccessCheck with user.settings register: admin_only (the standard default).
-	checks["_access_user_register"] = func(ctx context.Context, _ *routing.Route, _ *phparray.Array, account sdk.Account, _ string) (bool, error) {
-		return false, nil
-	}
-	s.Access = &routing.AccessManager{Checks: checks, CSRF: s.CSRF}
 	s.Titles = &routing.TitleResolver{Callbacks: map[string]func(context.Context, *routing.Match) (any, error){
 		`Drupal\user\Controller\UserController::userTitle`: func(ctx context.Context, m *routing.Match) (any, error) {
 			account, err := s.Users.Load(ctx, phparray.ToInt(m.Parameters["user"]))
@@ -290,7 +291,7 @@ func (s *Site) buildRendering(claroInfo *phparray.Array) error {
 	s.Links = &routing.LinkGenerator{URLs: s.URLs, Renderer: s.Renderer}
 	s.Forms = &form.Builder{
 		ElementInfo:     s.Renderer.ElementInfo,
-		CSRF:            s.CSRF,
+		CSRF:            s.csrfTokens,
 		Messenger:       messenger.Messenger{},
 		URLs:            s.URLs,
 		HTML5Validation: true,
@@ -298,13 +299,13 @@ func (s *Site) buildRendering(claroInfo *phparray.Array) error {
 	}
 
 	// Blocks.
-	tasks := menu.NewLocalTaskManager(s.Router, s.Access)
-	for _, m := range modules {
-		if err := tasks.LoadModuleTasks(s.root, m.name, m.path); err != nil {
+	tasks := menu.NewLocalTaskManager(s.Router, s.routeAccess)
+	for _, m := range s.modules {
+		if err := tasks.LoadModuleTasks(s.root, m.Name, m.Path); err != nil {
 			return err
 		}
 	}
-	crumbs := &breadcrumb.PathBasedBuilder{Router: s.Router, Access: s.Access, Titles: s.Titles, URLs: s.URLs, FrontPath: "/"}
+	crumbs := &breadcrumb.PathBasedBuilder{Router: s.Router, Access: s.routeAccess, Titles: s.Titles, URLs: s.URLs, FrontPath: "/"}
 	plugins := map[string]*block.Plugin{}
 	for _, set := range []map[string]*block.Plugin{block.CorePlugins(tasks), system.BlockPlugins(crumbs), help.BlockPlugins(s.helpHooks()...)} {
 		for k, v := range set {
@@ -332,8 +333,8 @@ func (s *Site) buildRendering(claroInfo *phparray.Array) error {
 
 	// Assets.
 	var extensions []asset.Extension
-	for _, m := range modules {
-		extensions = append(extensions, asset.Extension{Name: m.name, Type: "module", Path: m.path})
+	for _, m := range s.modules {
+		extensions = append(extensions, asset.Extension{Name: m.Name, Type: "module", Path: m.Path})
 	}
 	extensions = append(extensions, asset.Extension{Name: "claro", Type: "theme", Path: claro.Path})
 	assetTheme := &asset.ActiveTheme{Name: "claro", LibrariesOverride: phparray.Of(claro.Path, claroInfo.Value("libraries-override"))}

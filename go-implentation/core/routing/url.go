@@ -11,16 +11,14 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/sdk"
 )
 
-// CSRFTokenGenerator is the csrf_token service's get().
-type CSRFTokenGenerator interface {
-	Get(ctx context.Context, value string) string
-}
-
-// Generator is Drupal\Core\Routing\UrlGenerator with the outbound route processors Gopal
-// has: <current> and _csrf_token (CsrfRouteProcessor, which adds the token query argument).
+// Generator is Drupal\Core\Routing\UrlGenerator with <current> and the outbound route
+// processors (route_processor_manager).
 type Generator struct {
 	Router *Router
-	CSRF   CSRFTokenGenerator
+	// RouteProcessor is the route_processor_manager service (such as RouteProcessorCsrf, which
+	// adds the token parameter to _csrf_token routes); nil runs none. It is called without
+	// bubbleable metadata.
+	RouteProcessor OutboundRouteProcessor
 }
 
 // decodedChars are the characters UrlGenerator keeps unencoded in paths.
@@ -98,14 +96,26 @@ func (g *Generator) GenerateFromRoute(ctx context.Context, name string, params, 
 	if err != nil {
 		return "", err
 	}
-	if route != nil {
-		if _, ok := route.Requirement("_csrf_token"); ok && g.CSRF != nil {
+	if route != nil && g.RouteProcessor != nil {
+		processed := params.Copy()
+		g.RouteProcessor.ProcessOutbound(ctx, name, route, processed, nil)
+		// doGenerate(): $query_params += array_diff_key($parameters, $variables, $defaults),
+		// where $query_params is the query option. adapt: only the parameters the processors
+		// added become query arguments; callers' other extra parameters are still dropped.
+		for k, v := range processed.All() {
+			if params.Has(k) {
+				continue
+			}
 			query, _ := options.Value("query").(*phparray.Array)
 			if query == nil {
 				query = phparray.New()
-				options.Set("query", query)
+			} else {
+				query = query.Copy()
 			}
-			query.Set("token", g.CSRF.Get(ctx, strings.TrimPrefix(path, "/")))
+			if !query.Has(k) {
+				query.Set(k, v)
+			}
+			options.Set("query", query)
 		}
 	}
 	return g.finish(ctx, path, options), nil

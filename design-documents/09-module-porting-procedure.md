@@ -124,10 +124,18 @@ This checks:
 ## Step 7: Build both ways and load
 
 ```bash
-gopal-build module modules/<name>                     # → dist/modules/<name>/<name>.so + .module.json
-go test -race -tags gopal_static ./modules/<name>/...  # static mode (tests, race detector)
-gopal module:install <name> --site=test               # plugin mode, real host
+# static mode: add the module to internal/staticmodules, then
+go test -race ./modules/<name>/... ./internal/site     # tests and the race detector (static is the default)
+# plugin mode: a host with no sdk module compiled in, and the module as a plugin
+gopal-build host   -tags gopal_dynamic -o gopal                    # stamps the ABI fingerprint
+gopal-build module -tags gopal_dynamic modules/<name>              # → dist/modules/<name>/<name>.so + <name>.module.json
+./gopal install && ./gopal module install <name> && ./gopal serve  # -plugin-dir defaults to dist/modules
+./gopal module uninstall <name>                                    # drops its tables
 ```
+
+The module needs `module.go` (`New`, `Register`), the `plugin/main.go` shim and a line in
+`internal/staticmodules`. A plugin built with other `-tags` or `-trimpath` than its host, or
+from other host sources, is refused before `plugin.Open` (doc 03 §5, §11).
 
 The plugin-mode install must also pass on a fresh site and on a site that already has data:
 - install
@@ -260,20 +268,21 @@ func newMiddleware(c *sdk.Container) sdk.Middleware {
 }
 ```
 
-**Registration** (`module.go`). This mirrors `ban.services.yml`, with the middleware at priority 250, before the page cache:
+**Registration** (`module.go`). This mirrors `ban.services.yml`, with the middleware at priority 250, before the page cache. As built (2026-12-06), abridged; the constructors are closures that look their dependencies up with `sdk.Get`:
 
 ```go
 func (m *Module) Register(r *sdk.Registrar) error {
-    r.Schema(banIPTable)
-    sdk.Provide(r, "ban.ip_manager", newIPManager, sdk.BackendOverridable(), sdk.As[IPManager]())
-    r.Middleware("ban.middleware", 250, newMiddleware)
-    r.Form(`\Drupal\ban\Form\BanAdmin`, newBanAdminForm)
+    r.Schema("ban_ip", Schema()["ban_ip"])                           // Schema API array
+    sdk.Provide(r, "ban.ip_manager", newIPManager, sdk.BackendOverridable())
+    r.Middleware("ban.middleware", 250, newMiddleware)               // returns func(http.Handler) http.Handler
+    r.Form(`\Drupal\ban\Form\BanAdmin`, newBanAdminForm)             // returns any (a form.Form)
     r.Form(`\Drupal\ban\Form\BanDelete`, newBanDeleteForm)
-    sdk.Implement(r, help.HookHelp, helpText)
-    r.DrupalMigration(migrate.CopyTable("ban_ip"))
+    sdk.Implement(r, help.Hook, helpText)                            // url_generator looked up at call time
     return nil
 }
 ```
+
+`r.DrupalMigration` is not built yet (Step 10). **Status:** `ban` builds and runs both ways. Its static tests are `internal/site/ban_test.go` and `modules/ban`. The plugin-mode test, `internal/site/plugintest`, builds `ban.so`, installs it, runs the same checks against the plugin-loaded site, and uninstalls and reinstalls it without a restart.
 
 **Forms** (`forms.go`). `BanAdmin` builds a textfield `ip` (default from the route parameter `default_ip`), a submit button and a table of bans. `validateForm` checks the following, with Drupal's exact messages:
 - IP syntax (`net.ParseIP`)

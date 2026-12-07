@@ -3,10 +3,15 @@
 //	gopal version
 //	gopal install [flags]   create the database tables and the administrator account
 //	gopal serve [flags]     serve the site over HTTP
+//	gopal module list|install|uninstall [flags] [NAME]
+//	                        list the enabled modules, install or uninstall an sdk module
 //
-// Both take the database flags (-db-host, -db-port, -db-name, -db-user, -db-password, or the
+// They take the database flags (-db-host, -db-port, -db-name, -db-user, -db-password, or the
 // GOPAL_DB_* environment variables) and -drupal-root, the Drupal 11 checkout whose
-// templates, CSS, JavaScript and YAML files Gopal uses.
+// templates, CSS, JavaScript and YAML files Gopal uses. serve and module take -plugin-dir
+// (GOPAL_PLUGIN_DIR, default dist/modules): where sdk modules that are not compiled in are
+// loaded from as Go plugins built by gopal-build. A running server picks up installed or
+// uninstalled modules when it restarts.
 package main
 
 import (
@@ -26,6 +31,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db/dialect/pgsql"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/ext"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/password"
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/buildinfo"
 	"github.com/Rational-Boxes/GoPal/go-implentation/internal/site"
@@ -48,6 +54,8 @@ func main() {
 		err = install(os.Args[2:])
 	case "serve":
 		err = serve(os.Args[2:])
+	case "module":
+		err = module(os.Args[2:])
 	default:
 		usage()
 	}
@@ -58,7 +66,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: gopal version | install [flags] | serve [flags]   (gopal <command> -h for flags)")
+	fmt.Fprintln(os.Stderr, "usage: gopal version | install [flags] | serve [flags] | module list|install|uninstall [flags] [NAME]   (gopal <command> -h for flags)")
 	os.Exit(2)
 }
 
@@ -66,6 +74,7 @@ type options struct {
 	dbHost, dbName, dbUser, dbPassword string
 	dbPort                             int
 	drupalRoot, siteName               string
+	pluginDir                          string
 }
 
 func env(name, def string) string {
@@ -85,7 +94,13 @@ func commonFlags(fs *flag.FlagSet) *options {
 	fs.StringVar(&o.dbPassword, "db-password", env("GOPAL_DB_PASSWORD", ""), "PostgreSQL password")
 	fs.StringVar(&o.drupalRoot, "drupal-root", env("GOPAL_DRUPAL_ROOT", "../drupal-latest"), "Drupal 11 checkout (for templates and assets)")
 	fs.StringVar(&o.siteName, "site-name", env("GOPAL_SITE_NAME", "Gopal"), "site name")
+	fs.StringVar(&o.pluginDir, "plugin-dir", env("GOPAL_PLUGIN_DIR", "dist/modules"), "directory of modules built as Go plugins (<name>/<name>.so)")
 	return o
+}
+
+// moduleSource is where modules that are not compiled in come from.
+func (o *options) moduleSource() site.ModuleSource {
+	return site.ModuleSource{PluginDir: o.pluginDir, HostABI: buildinfo.ABI}
 }
 
 func (o *options) connect(ctx context.Context) (*db.Connection, error) {
@@ -93,19 +108,6 @@ func (o *options) connect(ctx context.Context) (*db.Connection, error) {
 		"host", o.dbHost, "port", int64(o.dbPort), "database", o.dbName,
 		"username", o.dbUser, "password", o.dbPassword,
 	))
-}
-
-// keyValue is the key_value table (DatabaseStorage's schema), where the site keeps its
-// state: the private key, the hash salt and the site name.
-func keyValueSchema() *phparray.Array {
-	return phparray.Of(
-		"fields", phparray.Of(
-			"collection", phparray.Of("type", "varchar_ascii", "length", int64(128), "not null", true, "default", ""),
-			"name", phparray.Of("type", "varchar_ascii", "length", int64(128), "not null", true, "default", ""),
-			"value", phparray.Of("type", "blob", "not null", true, "size", "big"),
-		),
-		"primary key", phparray.List("collection", "name"),
-	)
 }
 
 func getState(ctx context.Context, conn *db.Connection, name string) (string, error) {
@@ -147,14 +149,8 @@ func install(args []string) error {
 		return err
 	}
 	defer conn.Close()
-	exists, err := conn.Schema().TableExists(ctx, "key_value", true)
-	if err != nil {
+	if err := site.InstallKeyValue(ctx, conn); err != nil {
 		return err
-	}
-	if !exists {
-		if err := conn.Schema().CreateTable(ctx, "key_value", keyValueSchema()); err != nil {
-			return err
-		}
 	}
 	for _, name := range []string{"system.private_key", "gopal.hash_salt"} {
 		if v, err := getState(ctx, conn, name); err != nil {
@@ -168,8 +164,9 @@ func install(args []string) error {
 	if err := setState(ctx, conn, "gopal.site_name", o.siteName); err != nil {
 		return err
 	}
-	// The modules' tables: users, sessions, ban_ip (existing tables are kept).
-	if err := site.Install(ctx, conn); err != nil {
+	// The modules' tables: users, sessions and the enabled modules' (ban_ip); existing tables
+	// are kept. A new site enables the compiled-in modules of site.DefaultModules.
+	if err := site.InstallWith(ctx, conn, o.moduleSource()); err != nil {
 		return err
 	}
 	users := &user.DBStorage{DB: conn}
@@ -229,22 +226,84 @@ func serve(args []string) error {
 	if name == "" {
 		name = o.siteName
 	}
-	if exists, err := conn.Schema().TableExists(ctx, "ban_ip", true); err != nil {
-		return err
-	} else if !exists {
-		return errors.New("the ban module's table is missing: run `gopal install` again (it keeps existing data)")
-	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	s, err := site.New(site.Config{
 		DrupalRoot: o.drupalRoot, SiteName: name, HashSalt: hashSalt, PrivateKey: privateKey,
 		DB: conn, Logger: logger,
 		Performance: &site.Performance{CSSPreprocess: *cssPreprocess, JSPreprocess: *jsPreprocess, CSSCompress: true, JSCompress: true},
 		PublicFiles: *publicFiles,
+		PluginDir:   o.pluginDir, HostABI: buildinfo.ABI,
 	})
 	if err != nil {
 		return err
 	}
+	for _, m := range s.Modules {
+		if m.Origin == "plugin" {
+			logger.Info("module loaded as a plugin", "module", m.Name, "file", m.File)
+		}
+	}
 	logger.Info("serving", "addr", "http://"+*addr, "drupal_root", o.drupalRoot)
 	server := &http.Server{Addr: *addr, Handler: s, ReadHeaderTimeout: 10 * time.Second}
 	return server.ListenAndServe()
+}
+
+// module is `gopal module list|install|uninstall [flags] [NAME]` (doc 09 step 7): the
+// module lifecycle on the site's database. NAME may come before or after the flags.
+func module(args []string) error {
+	if len(args) < 1 {
+		usage()
+	}
+	op, args := args[0], args[1:]
+	var name string
+	if len(args) > 0 && len(args[0]) > 0 && args[0][0] != '-' {
+		name, args = args[0], args[1:]
+	}
+	fs := flag.NewFlagSet("module "+op, flag.ExitOnError)
+	o := commonFlags(fs)
+	_ = fs.Parse(args)
+	if name == "" && fs.NArg() > 0 {
+		name = fs.Arg(0)
+	}
+	if (op == "install" || op == "uninstall") && name == "" {
+		usage()
+	}
+	ctx := context.Background()
+	conn, err := o.connect(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	switch op {
+	case "list":
+		names, ok, err := site.EnabledModules(ctx, conn)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return errors.New("the site has no module list: run `gopal install`")
+		}
+		for _, n := range names {
+			origin := "plugin"
+			if ext.Static(n) != nil {
+				origin = "compiled in"
+			} else if site.IsHostModule(n) {
+				origin = "host"
+			}
+			fmt.Printf("%s\t%s\n", n, origin)
+		}
+		return nil
+	case "install":
+		if err := site.InstallModule(ctx, conn, name, o.moduleSource()); err != nil {
+			return err
+		}
+		fmt.Printf("Module %s is installed. Restart `gopal serve` to use it.\n", name)
+	case "uninstall":
+		if err := site.UninstallModule(ctx, conn, name, o.moduleSource()); err != nil {
+			return err
+		}
+		fmt.Printf("Module %s is uninstalled and its tables are dropped. Restart `gopal serve` to unload it.\n", name)
+	default:
+		usage()
+	}
+	return nil
 }

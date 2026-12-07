@@ -1,13 +1,16 @@
 // Package ban is Drupal's ban module (core/modules/ban): banning visits from IP addresses.
 //
-// It is a static-mode port: the module is compiled into the binary and internal/site wires
-// it in. The pieces map to Drupal's as follows:
+// It is an sdk module (doc 03): New and Module.Register (module.go) declare its pieces to
+// the host, which runs it compiled in (static mode, internal/staticmodules) or loads it as a
+// Go plugin built from plugin/main.go by `gopal-build module modules/ban` (plugin mode). The
+// pieces map to Drupal's as follows:
 //
-//   - ban.install hook_schema(): Schema, Install
+//   - ban.install hook_schema(): Schema (r.Schema), Install
 //   - BanIpManager / BanIpManagerInterface (service ban.ip_manager): IPManager, DBIPManager
-//   - BanMiddleware (http_middleware, priority 250): Middleware
-//   - Form\BanAdmin and Form\BanDelete: AdminForm, DeleteForm
-//   - Hook\BanHooks::help(): Help
+//     (sdk.Provide)
+//   - BanMiddleware (http_middleware, priority 250): Middleware (r.Middleware)
+//   - Form\BanAdmin and Form\BanDelete: AdminForm, DeleteForm (r.Form)
+//   - Hook\BanHooks::help(): Help (sdk.Implement with help.Hook)
 //
 // ban.info.yml, ban.routing.yml, ban.permissions.yml and ban.links.menu.yml are read from the
 // Drupal root, like the other ported modules' YAML files. The migrate plugins (d7_blocked_ips)

@@ -17,6 +17,10 @@ import (
 // render array), or nil.
 type HookHelp func(ctx context.Context, routeName string, match *routing.Match) (any, error)
 
+// Hook is hook_help() for sdk.Implement: modules register their HookHelp with
+// sdk.Implement(r, help.Hook, fn), and the host passes the implementations to BlockPlugins.
+var Hook = sdk.DefineHook[HookHelp]("help")
+
 // Implementation is a module's hook_help(), in module order.
 type Implementation struct {
 	Module string

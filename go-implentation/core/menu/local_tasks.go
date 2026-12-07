@@ -40,13 +40,14 @@ func (t *LocalTask) weight() int64 {
 // ported; definitions with a deriver or class are skipped.
 type LocalTaskManager struct {
 	Router *routing.Router
-	Access *routing.AccessManager
+	// Access is the access_manager service: checkNamedRoute().
+	Access routing.NamedRouteAccessChecker
 	tasks  []*LocalTask
 	byID   map[string]*LocalTask
 }
 
 // NewLocalTaskManager returns a manager without definitions.
-func NewLocalTaskManager(router *routing.Router, access *routing.AccessManager) *LocalTaskManager {
+func NewLocalTaskManager(router *routing.Router, access routing.NamedRouteAccessChecker) *LocalTaskManager {
 	return &LocalTaskManager{Router: router, Access: access, byID: map[string]*LocalTask{}}
 }
 
@@ -219,7 +220,7 @@ func (m *LocalTaskManager) LocalTasks(ctx context.Context, match *routing.Match,
 		access := false
 		if account != nil {
 			var err error
-			if access, err = m.Access.Check(ctx, route, params, account); err != nil {
+			if access, err = m.Access.CheckNamedRoute(ctx, t.RouteName, params, account); err != nil {
 				return nil, err
 			}
 		}

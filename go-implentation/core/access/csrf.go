@@ -41,7 +41,7 @@ var ErrNoSession = errors.New("access: no session metadata for the CSRF token ge
 
 // CsrfTokenGenerator is Drupal\Core\Access\CsrfTokenGenerator: tokens are
 // Crypt::hmacBase64($value, $seed . $private_key . $hash_salt), where the seed is kept in
-// the session's metadata bag. The algorithm is the one session.CSRFTokenGenerator uses.
+// the session's metadata bag (session.SeedStore in Gopal).
 //
 // PHP's generator is built per request around the session's MetadataBag; a Go generator is
 // shared, so it finds the request's bag through SessionMetadata.

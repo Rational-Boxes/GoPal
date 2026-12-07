@@ -36,7 +36,8 @@ func (l *RouteLink) URLString(ctx context.Context) (string, error) {
 // not ported.
 type PathBasedBuilder struct {
 	Router *routing.Router
-	Access *routing.AccessManager
+	// Access is the access_manager service.
+	Access routing.NamedRouteAccessChecker
 	Titles *routing.TitleResolver
 	URLs   *routing.Generator
 	// FrontPath is system.site page.front.
@@ -67,7 +68,7 @@ func (b *PathBasedBuilder) Build(ctx context.Context) (*phparray.Array, error) {
 		if err != nil {
 			continue
 		}
-		allowed, err := b.Access.Check(ctx, match.Route, match.ParamsArray(), req.User)
+		allowed, err := b.Access.CheckNamedRoute(ctx, match.RouteName(), match.ParamsArray(), req.User)
 		if err != nil {
 			return nil, err
 		}

@@ -24,16 +24,19 @@ PHP class has a Go counterpart, the Go type keeps the class name (`FormBuilder`,
 How a request is served, in order:
 
 1. **`cmd/gopal/main.go`**: the binary. `gopal install` creates the tables and the
-   administrator account; `gopal serve` reads the site's state, calls `site.New` and listens
+   administrator account; `gopal module list|install|uninstall NAME` changes the enabled
+   modules; `gopal serve` reads the site's state, calls `site.New` and listens
    on HTTP. `-css-preprocess`/`-js-preprocess` (default on) control aggregation and
    `-public-files` where aggregates are written.
 2. **`internal/site/site.go`**: `site.New` wires the services that Drupal's container would
    hold: database, theme and Twig, renderer, Form API, routing, blocks, assets, sessions and
    users.
 3. **`internal/site/handler.go`**: `ServeHTTP`, the request pipeline. It serves static files
-   under `/core`, loads the session and the current user, matches the route, checks access
-   and CSRF, runs the controller (a form, a page, a redirect), renders the HTML page and saves
-   the session. `internal/site/assets.go` wires CSS/JS aggregation, `internal/site/middleware.go` the site-tier middleware list (doc 13), and `internal/site/ban.go` the ban module.
+   under `/core`, loads the session, authenticates the current user, matches the route,
+   checks access (CSRF included), runs the controller (a form, a page, a redirect), renders the HTML page and saves
+   the session. `internal/site/assets.go` wires CSS/JS aggregation, `internal/site/middleware.go` the site-tier middleware list (doc 13), `access.go`,
+   `current_user.go`, `logger.go` and `request_sanitizer.go` Drupal's access, authentication
+   and current user, logger and request sanitizer services, and `internal/site/modules.go` the module set (the host's own modules plus the enabled sdk modules such as ban, compiled in or loaded as Go plugins; their `Register` calls, install and uninstall).
 4. **`core/routing/router.go`** matches the route; **`core/render/renderer.go`** turns
    render arrays into HTML; **`core/theme/twig_environment.go`** renders Claro's Twig
    templates.
@@ -46,16 +49,19 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 
 | Path | What it is |
 |---|---|
-| `cmd/gopal` | The host binary (`install`, `serve`, `version`). |
+| `cmd/gopal` | The host binary (`install`, `serve`, `module`, `version`). `-tags gopal_dynamic` leaves the sdk modules out (plugin mode). |
+| `cmd/gopal-build` | The module build pipeline (doc 03 §5): `host`, `module DIR` (a Go plugin + manifest), `abi`. |
 | `cmd/gopal-testport` | Turns a Drupal PHPUnit class into a Go test skeleton (doc 12). |
 | `cmd/gopal-testgate` | The CI gate over ported tests; `-record` writes `testkit/expect.yaml`. |
-| `internal/site` | Site assembly and the HTTP handler. |
+| `internal/site` | Site assembly and the HTTP handler. `sitetest` holds site checks shared by test binaries; `plugintest` runs ban as a plugin end to end. |
+| `internal/staticmodules` | The sdk modules compiled into the binary (static mode, doc 03 §8). |
+| `internal/gopalbuild` | The ABI fingerprint and the host and plugin builds behind `gopal-build`. |
 | `internal/buildinfo` | Version values stamped at build time. |
 | `component/` | `Drupal\Component` ports. |
 | `core/` | `Drupal\Core` ports. |
 | `modules/` | Core modules ported so far. |
 | `themes/claro` | The PHP part of Claro (its hooks); its templates come from the checkout. |
-| `sdk/` | The contract between the host and modules (doc 03). |
+| `sdk/` | The contract between the host and modules (doc 03): `Module`, `Registrar`, services, hooks, middleware, forms, schema. |
 | `testkit/` | Harness for ported Drupal tests. |
 | `spikes/` | Stage 0 experiments (plugin ABI, Twig engine, JSON:API), with results. |
 | `go.mod`, `go.work` | The module; the workspace adds the spikes. |
@@ -82,7 +88,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 |---|---|
 | **`routing`** | Routes from `*.routing.yml` (`route_builder.go`), Symfony's `Route` and route compiler, matching (`router.go`, and Drupal's `CoreRouter` in `core_router.go`), route matches, `UrlGenerator`, `Url` (`url_object.go`), request filters, redirects. |
 | **`session`** | Sessions in the `sessions` table with Drupal's cookie (`session_configuration.go`), user and anonymous accounts, access policies and the permission checker. |
-| `access` | `AccessResult`, the access manager and checks, the CSRF token generator and access check. Not yet used by `internal/site`, which still has its own checks. |
+| `access` | `AccessResult`, the access manager and checks, the CSRF token generator, access check and route processor. `internal/site/access.go` wires them (with the user module's `PermissionAccessCheck` and `LoginStatusCheck`). |
 | `authentication`, `corehttp`, `security`, `tempstore`, `logger` | Authentication providers, cacheable HTTP errors and the HTTP client, the request sanitizer and trusted callbacks, shared and private temp stores, logger channels. |
 | `paramconverter`, `enhancer`, `routeprocessor`, `pathprocessor` | Route parameter conversion (entities, revisions), route enhancers, outbound route processors, inbound/outbound path processors (front page). |
 | `password`, `flood` | Drupal's password hashes (`PhpPassword`), flood control. |
@@ -123,6 +129,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | `config`, `config/…` | Configuration storage, schema and typed casting, config actions, checkpoints, config entities (entities *in progress*). |
 | `kv`, `state`, `lock`, `queue` | Key/value stores, state, locks, queues. |
 | `extension` | Module and theme discovery, `.info.yml` parsing, the module handler. |
+| `ext` | The module system's host side (doc 03; not a Drupal namespace): the static module registry and the Go plugin loader with its manifest and ABI checks. |
 | `hook` | Hook implementation lists and ordering. |
 | `site` | `Settings`. |
 
@@ -134,7 +141,7 @@ tree: GoPal reads them at run time from a Drupal 11 checkout (`-drupal-root`, by
 | `system` | The system module: its hooks and the CSS/JS aggregate controllers (`asset_controller.go`). |
 | `block` | Block placement and rendering in theme regions. |
 | `help`, `path_alias` | Help blocks; path aliases. |
-| `ban` | The pilot module for the porting procedure (doc 09): the `ban_ip` table, the middleware (priority 250) and the admin and delete forms. Static mode only; plugin mode is still to do. |
+| `ban` | The pilot module for the porting procedure (doc 09): the `ban_ip` table, the middleware (priority 250) and the admin and delete forms, declared in `Register` (`module.go`). Runs compiled in or as a Go plugin (`plugin/main.go`). |
 
 Modules that declare theme hooks (system, user, block) have `theme_hooks_gen.go`, generated from the PHP `hook_theme()`
 (`../scripts/reference-fixtures/gen_hook_theme.py`).

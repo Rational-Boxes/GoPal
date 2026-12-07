@@ -1,6 +1,6 @@
 # 03: The module system built on Go plugins
 
-Requirement R3: Drupal modules are reimplemented as Go plugins loaded with the standard library `plugin` package. This document is the central design. Doc 09 turns it into a step-by-step porting procedure.
+Requirement R3: Drupal modules are reimplemented as Go plugins loaded with the standard library `plugin` package. This document is the central design. Doc 09 turns it into a step-by-step porting procedure. §11 records what has been built so far and where it departs from this design.
 
 ## 1. What the stdlib `plugin` package gives us, and what it costs
 
@@ -217,3 +217,74 @@ CI must build and test **both** modes.
 A theme that contains only Twig, YAML and assets needs **no Go code and no `.so` file**. The host loads it straight from its directory (doc 06).
 
 A theme with PHP logic (`*.theme` file, `src/Hook`, theme settings form) gets the same layout as a module: a library package plus a `plugin/main.go` shim. It registers preprocess functions, suggestion alters and a settings form. Claro (admin) and Olivero (front end) are ported this way. `default_admin` is not ported.
+
+## 11. What is built (Stage 2, pilot module `ban`, 2026-12-06)
+
+`ban` runs end to end in both modes. What exists, and where it departs from §3–§8:
+
+**SDK (`go-implentation/sdk/module.go`).**
+
+| Built | Departure from §4 |
+|---|---|
+| `sdk.Module` (`Name()`, `Path()`, `Register(*sdk.Registrar) error`), `sdk.BaseModule{ModName, ModPath}` | `Path()` is the module's directory **in the Drupal checkout**. The host reads the module's YAML from there, like the host modules' YAML, so there is no `embed.go` and no `Files` FS yet. |
+| `sdk.Provide[T](r, id, ctor func(*Container) (T, error), opts...)`, options `Tag(name, prio)` and `BackendOverridable()`; `sdk.Get[T](c, id) (T, error)` | `Get` returns an error instead of panicking. All services are lazy; `As`, `Decorates`, `RequestScoped`, `Tagged`, `Param` are not built. The host's own services in the container: `database` (`*db.Connection`), `logger` (`*slog.Logger`), `url_generator` (`*routing.Generator`). |
+| `r.Middleware(id, priority, factory)` | The doc 09 shape, not `mw.Definition` (doc 13). The factory returns `func(http.Handler) http.Handler`; the host orders by priority, then ID. |
+| `r.Form(phpClass, factory)` | The factory returns `any`, which the host checks is a `form.Form`: `core/form` imports `sdk`, so `sdk` cannot name the type. A leading `\` in the class name is ignored, as in `_form`. |
+| `sdk.DefineHook[F](name)`, `sdk.Implement(r, hook, fn)`, `sdk.Implementations(regs, hook)` | No ordering options yet. `help.Hook` (hook_help) is declared in `modules/help`, a host module, not in an `api` package. |
+| `r.Schema(table, spec)` | `spec` is Drupal's Schema API array (`*phparray.Array`), what `core/db`'s `CreateTable` takes, not a `db.TableSpec`. |
+| Permissions | Read by the host from `<name>.permissions.yml` (`site.Permissions`); no `r.PermissionCallback` yet. |
+| `r.Container()`, `sdk.Recover(module, &err)`, `*sdk.PanicError` | A hook implementation keeps the container and looks services up when it runs. The host wraps `Register`, service constructors, form and middleware factories and hook calls in `Recover`. |
+
+Routes and local tasks come from `<name>.routing.yml` and `<name>.links.task.yml` in `Path()`, as §3 says.
+
+**Host (`internal/site/modules.go`, `core/ext`).**
+- The module set is the host's own modules plus the enabled sdk modules. The host's own are `system`, `user`, `block` and `help`; they are still wired by hand and are always enabled.
+- The enabled list is stored in `key_value` (collection `state`, name `gopal.module_list`, a JSON list) instead of `core.extension`. A new site gets `site.DefaultModules` (the five modules Gopal had), limited to the sdk modules that are compiled in.
+- An enabled sdk module is resolved **static first** (`ext.Static`, §8), then from the plugin directory (`ext.Load`). `site.New` runs every `Register`, checks that the registered tables exist, then builds routing, blocks, assets, forms, middleware and the help hooks from the registrations.
+- `ext.Load` follows the §5 loader sequence: steps 0–2 and 4–7, plus the §9 refusal of group- or world-writable files. It keeps one handle per module and re-checks the file identity (inode, size, mtime, sha256) before reuse. Step 3 (signatures) is not built.
+- A host without a stamped fingerprint (`buildinfo.ABI` = `unset`, so any `go build`/`go run`) loads no plugins. On platforms without plugin support (no cgo, Windows), `ext.PluginsSupported` is false and `Load` refuses.
+- **Plugin layout:** `<plugin-dir>/<name>/<name>.so` and `<name>.module.json` (the default `-plugin-dir` is `dist/modules`).
+
+**Lifecycle.** This is the part of §7 that `ban` needs:
+- `site.InstallModule` creates the module's `r.Schema` tables and adds it to the list.
+- `site.UninstallModule` drops them and removes it.
+- Both work without a restart, any number of times. The CLI is `gopal module list|install|uninstall NAME [-plugin-dir DIR]`.
+- **Later:**
+  - kernel snapshot swapping: a running `gopal serve` picks up an install or uninstall only when it restarts, so no hot reload yet;
+  - dependency resolution and topological load order;
+  - uninstall validators, `config/install`, hook `install`/`uninstall`/`modules_installed`;
+  - one transaction around install;
+  - `kernel_generation` for several nodes;
+  - graceful restart (E6).
+
+**Static mode.**
+- `internal/staticmodules` registers the compiled-in sdk modules with `ext.RegisterStatic` from its `init`. It is hand-written; gopal-build does not generate it yet.
+- `cmd/gopal` imports it **by default**: `cmd/gopal/static_modules.go` has the tag `!gopal_dynamic`. This inverts §8's opt-in `gopal_static` tag, so that `go build`, `go test` and the race detector stay static.
+- `-tags gopal_dynamic` builds a host with no sdk module inside: every one is then loaded as a plugin.
+- `internal/site` itself imports no sdk module. Its tests get `ban` through a blank import of `internal/staticmodules`.
+
+**`gopal-build` (`cmd/gopal-build`, `internal/gopalbuild`).**
+- `host [-o FILE]` builds `cmd/gopal` with `buildinfo.ABI` stamped.
+- `module [-o DIR] modules/<name>` builds `modules/<name>/plugin` with `-buildmode=plugin`, stamps `main.GopalABI` and writes the manifest.
+- `abi` prints the fingerprint.
+- Flags shared by all three: `-tags`, `-trimpath` (default on), `-version`.
+- **The fingerprint** is sha256 over:
+  - `go env GOVERSION GOOS GOARCH`;
+  - the tags and `-trimpath`;
+  - `go list -m all`;
+  - the sha256 of every Go file of this Go module that the host packages link (`go list -deps ./cmd/gopal` with the tags).
+- A dynamic host does not link `ban`, so editing `ban` needs no host rebuild. Editing anything the host links changes the fingerprint. A shared dependency at another version changes `go list -m all`; there is no separate comparison step.
+- `release`, `static`, `vet` and `new-module` are not built.
+
+**Spike A caveats, as they apply here.**
+- The host and its plugins must be built with the same toolchain, the same `-tags` and `-trimpath`, and the same sources and module versions. All of these are in the fingerprint; the manifest check refuses a mismatch before `plugin.Open`.
+- cgo is required (`CGO_ENABLED=1`; gopal-build sets it).
+- `ban.so` is about 16 MB on darwin/arm64 with `-trimpath` (Spike A's trivial module was 4 MB), because it carries its own copy of every core package it uses.
+- A plugin cannot be unloaded, so uninstalling `ban` leaves its code mapped. Replacing `ban.so` on disk after it was opened is refused with "module upgraded on disk: restart required".
+- `-race` and `-cover` test binaries cannot load plugins that were built without them.
+
+**End-to-end test (`internal/site/plugintest`).**
+- `TestBanAsPlugin` uses the test binary as the host. That binary links no sdk module.
+- It builds `ban` as a plugin into a temporary directory. The fingerprint covers `./internal/site`, and the build has no `-trimpath`, because `go test` builds the host that way.
+- It installs `ban` on a fresh site, serves the site with `ban` loaded from the `.so`, and runs the same checks as the static tests (`internal/site/sitetest`): admin pages byte-identical to Drupal's, ban and unban through the forms, the banned client's 403. It uninstalls and reinstalls the module between checks without a restart.
+- It skips with a reason without plugin support, under `-race`, `-cover` or `-short`, and without the `go` command.
