@@ -29,8 +29,8 @@ type Kernel struct {
 
 // NewBareKernel is the container of a kernel test with the field, field_test, entity_test
 // and user modules enabled but no entity schema installed (KernelTestBase::setUp() with
-// those modules).
-func NewBareKernel(t testing.TB) *Kernel {
+// those modules). extra are further entity types of the test's other modules.
+func NewBareKernel(t testing.TB, extra ...entity.EntityTypeInterface) *Kernel {
 	t.Helper()
 	storageType, err := fieldmodule.FieldStorageConfigEntityType()
 	if err != nil {
@@ -40,7 +40,7 @@ func NewBareKernel(t testing.TB) *Kernel {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ek := entitytest.NewKernel(t, storageType, configType)
+	ek := entitytest.NewKernel(t, append([]entity.EntityTypeInterface{storageType, configType}, extra...)...)
 	k := &Kernel{Kernel: ek, FieldTestData: map[string]any{}}
 	// The field_test module's field types join the core ones.
 	k.FieldTypes.PluginManager().Discovery = plugin.NewAttributeClassDiscovery(field.FieldTypePluginSubdir, []string{field.CoreNamespace, EntityTestNamespace, Namespace})
@@ -69,10 +69,10 @@ func NewBareKernel(t testing.TB) *Kernel {
 	return k
 }
 
-// NewKernel is FieldKernelTestBase::setUp().
-func NewKernel(t testing.TB) *Kernel {
+// NewKernel is FieldKernelTestBase::setUp(); extra are as for NewBareKernel.
+func NewKernel(t testing.TB, extra ...entity.EntityTypeInterface) *Kernel {
 	t.Helper()
-	k := NewBareKernel(t)
+	k := NewBareKernel(t, extra...)
 	k.InstallEntitySchema("entity_test", "user")
 	// adapt: the user stand-in of entitytest has no mail or status field.
 	k.Save(k.Create("user", phparray.Of("uid", int64(1), "name", "entity-test")))

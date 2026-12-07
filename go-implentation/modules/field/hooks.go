@@ -62,8 +62,8 @@ type dynamicallyFieldable interface {
 
 // Hooks are the field module's hook implementations (FieldHooks) that the entity system
 // needs: hook_entity_field_storage_info(), hook_entity_bundle_field_info() and
-// hook_entity_bundle_delete(). hook_cron() is FieldPurger.PurgeBatch(ctx,
-// field.purge_batch_size) and is not wired here (core/cron is ported separately).
+// hook_entity_bundle_delete(). The cron purge pass (FieldPurger.PurgeBatch with
+// field.settings:purge_batch_size) is CronHook (cron.go).
 type Hooks struct {
 	EntityTypes coreentity.EntityTypeManagerInterface
 }

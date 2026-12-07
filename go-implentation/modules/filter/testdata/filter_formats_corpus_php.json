@@ -1,0 +1,756 @@
+{
+    "formats": {
+        "basic_html": {
+            "filters": {
+                "editor_file_reference": {
+                    "id": "editor_file_reference",
+                    "provider": "editor",
+                    "status": true,
+                    "weight": 11,
+                    "settings": []
+                },
+                "filter_align": {
+                    "id": "filter_align",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": 7,
+                    "settings": []
+                },
+                "filter_caption": {
+                    "id": "filter_caption",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": 8,
+                    "settings": []
+                },
+                "filter_html": {
+                    "id": "filter_html",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": -10,
+                    "settings": {
+                        "allowed_html": "<br> <p> <h2 id> <h3 id> <h4 id> <h5 id> <h6 id> <cite> <dl> <dt> <dd> <a hreflang href> <blockquote cite> <ul type> <ol start type> <strong> <em> <code> <li> <img src alt data-entity-uuid data-entity-type height width data-caption data-align>",
+                        "filter_html_help": false,
+                        "filter_html_nofollow": false
+                    }
+                },
+                "filter_html_image_secure": {
+                    "id": "filter_html_image_secure",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": 9,
+                    "settings": []
+                },
+                "filter_image_lazy_load": {
+                    "id": "filter_image_lazy_load",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": 15,
+                    "settings": []
+                }
+            }
+        },
+        "restricted_html": {
+            "filters": {
+                "filter_autop": {
+                    "id": "filter_autop",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": 0,
+                    "settings": []
+                },
+                "filter_html": {
+                    "id": "filter_html",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": -10,
+                    "settings": {
+                        "allowed_html": "<a href hreflang> <em> <strong> <cite> <blockquote cite> <code> <ul type> <ol start type> <li> <dl> <dt> <dd> <h2 id> <h3 id> <h4 id> <h5 id> <h6 id>",
+                        "filter_html_help": true,
+                        "filter_html_nofollow": false
+                    }
+                },
+                "filter_url": {
+                    "id": "filter_url",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": 0,
+                    "settings": {
+                        "filter_url_length": 72
+                    }
+                }
+            }
+        },
+        "full_html": {
+            "filters": {
+                "editor_file_reference": {
+                    "id": "editor_file_reference",
+                    "provider": "editor",
+                    "status": true,
+                    "weight": 11,
+                    "settings": []
+                },
+                "filter_align": {
+                    "id": "filter_align",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": 8,
+                    "settings": []
+                },
+                "filter_caption": {
+                    "id": "filter_caption",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": 9,
+                    "settings": []
+                },
+                "filter_htmlcorrector": {
+                    "id": "filter_htmlcorrector",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": 10,
+                    "settings": []
+                },
+                "filter_image_lazy_load": {
+                    "id": "filter_image_lazy_load",
+                    "provider": "filter",
+                    "status": true,
+                    "weight": 15,
+                    "settings": []
+                }
+            }
+        }
+    },
+    "results": [
+        {
+            "text": "Hello world",
+            "format": "basic_html",
+            "markup": "Hello world"
+        },
+        {
+            "text": "First line\nSecond line",
+            "format": "basic_html",
+            "markup": "First line\nSecond line"
+        },
+        {
+            "text": "Paragraph one.\n\nParagraph two.",
+            "format": "basic_html",
+            "markup": "Paragraph one.\n\nParagraph two."
+        },
+        {
+            "text": "Line one\r\nLine two\r\n\r\nNew paragraph",
+            "format": "basic_html",
+            "markup": "Line one\nLine two\n\nNew paragraph"
+        },
+        {
+            "text": "<p>Already a paragraph</p>\n\nLoose text",
+            "format": "basic_html",
+            "markup": "<p>Already a paragraph</p>\n\nLoose text"
+        },
+        {
+            "text": "<div>Block</div>\nText after a block",
+            "format": "basic_html",
+            "markup": "Block\nText after a block"
+        },
+        {
+            "text": "<pre>keep\n\nthis</pre>\n\nafter",
+            "format": "basic_html",
+            "markup": "keep\n\nthis\n\nafter"
+        },
+        {
+            "text": "<ul>\n<li>one</li>\n<li>two</li>\n</ul>",
+            "format": "basic_html",
+            "markup": "<ul>\n<li>one</li>\n<li>two</li>\n</ul>"
+        },
+        {
+            "text": "<blockquote>Quoted\n\ntext</blockquote>",
+            "format": "basic_html",
+            "markup": "<blockquote>Quoted\n\ntext</blockquote>"
+        },
+        {
+            "text": "<strong>bold</strong> <em>em</em> <b>b</b> <i>i</i> <u>u</u>",
+            "format": "basic_html",
+            "markup": "<strong>bold</strong> <em>em</em> b i u"
+        },
+        {
+            "text": "<h2 id=\"intro\">Heading</h2><h1>H1</h1><h7>h7</h7>",
+            "format": "basic_html",
+            "markup": "<h2 id=\"intro\">Heading</h2>H1h7"
+        },
+        {
+            "text": "<a href=\"https://example.com\" title=\"t\" target=\"_blank\" rel=\"nofollow\">link</a>",
+            "format": "basic_html",
+            "markup": "<a href=\"https://example.com\">link</a>"
+        },
+        {
+            "text": "<a href=\"javascript:alert(1)\">js</a>",
+            "format": "basic_html",
+            "markup": "<a href=\"alert(1)\">js</a>"
+        },
+        {
+            "text": "<a href=\"/node/1\" onclick=\"evil()\">relative</a>",
+            "format": "basic_html",
+            "markup": "<a href=\"/node/1\">relative</a>"
+        },
+        {
+            "text": "<script>alert(\"x\")</script>after script",
+            "format": "basic_html",
+            "markup": "alert(\"x\")after script"
+        },
+        {
+            "text": "<style>p{color:red}</style>styled",
+            "format": "basic_html",
+            "markup": "p{color:red}styled"
+        },
+        {
+            "text": "<img src=\"https://example.com/a.png\" alt=\"external\" onerror=\"evil()\">",
+            "format": "basic_html",
+            "markup": "<img src=\"/core/misc/icons/e32700/error.svg\" alt=\"Image removed.\" title=\"This image has been removed. For security reasons, only images from the local domain are allowed.\" height=\"16\" width=\"16\" class=\"filter-image-invalid\" loading=\"lazy\">"
+        },
+        {
+            "text": "<img src=\"/sites/default/files/missing.png\" alt=\"local missing\">",
+            "format": "basic_html",
+            "markup": "<img src=\"/core/misc/icons/e32700/error.svg\" alt=\"Image removed.\" title=\"This image has been removed. For security reasons, only images from the local domain are allowed.\" height=\"16\" width=\"16\" class=\"filter-image-invalid\" loading=\"lazy\">"
+        },
+        {
+            "text": "<img src=\"data:image/png;base64,AAAA\" alt=\"data\">",
+            "format": "basic_html",
+            "markup": "<img src=\"/core/misc/icons/e32700/error.svg\" alt=\"Image removed.\" title=\"This image has been removed. For security reasons, only images from the local domain are allowed.\" height=\"16\" width=\"16\" class=\"filter-image-invalid\" loading=\"lazy\">"
+        },
+        {
+            "text": "<iframe src=\"https://example.com\"></iframe>frame",
+            "format": "basic_html",
+            "markup": "frame"
+        },
+        {
+            "text": "<p style=\"color:red\" class=\"c\">styled paragraph</p>",
+            "format": "basic_html",
+            "markup": "<p>styled paragraph</p>"
+        },
+        {
+            "text": "<cite>c</cite> <code>x &lt; y</code> <dl><dt>t</dt><dd>d</dd></dl>",
+            "format": "basic_html",
+            "markup": "<cite>c</cite> <code>x &lt; y</code> <dl><dt>t</dt><dd>d</dd></dl>"
+        },
+        {
+            "text": "<table><tr><td>cell</td></tr></table>",
+            "format": "basic_html",
+            "markup": "cell"
+        },
+        {
+            "text": "<span lang=\"fr\" dir=\"rtl\">bonjour</span>",
+            "format": "basic_html",
+            "markup": "bonjour"
+        },
+        {
+            "text": "<p data-align=\"center\">centered</p><img data-align=\"right\" src=\"https://example.com/b.png\" alt=\"\">",
+            "format": "basic_html",
+            "markup": "<p>centered</p><img src=\"/core/misc/icons/e32700/error.svg\" alt=\"Image removed.\" class=\"align-right filter-image-invalid\" title=\"This image has been removed. For security reasons, only images from the local domain are allowed.\" height=\"16\" width=\"16\" loading=\"lazy\">"
+        },
+        {
+            "text": "<p>unclosed <strong>bold",
+            "format": "basic_html",
+            "markup": "<p>unclosed <strong>bold</strong></p>"
+        },
+        {
+            "text": "<div><p>nested</div>",
+            "format": "basic_html",
+            "markup": "<p>nested</p>"
+        },
+        {
+            "text": "<em>overlap <strong>tags</em> here</strong>",
+            "format": "basic_html",
+            "markup": "<em>overlap <strong>tags</strong></em> here"
+        },
+        {
+            "text": "a < b and c > d & e",
+            "format": "basic_html",
+            "markup": "a &lt; b and c &gt; d &amp; e"
+        },
+        {
+            "text": "<!-- a comment --><p>after comment</p>",
+            "format": "basic_html",
+            "markup": "<p>after comment</p>"
+        },
+        {
+            "text": "<<script>script>alert(1)<</script>/script>",
+            "format": "basic_html",
+            "markup": "&lt;script&gt;alert(1)&lt;/script&gt;"
+        },
+        {
+            "text": "<img src=x onerror=alert(1)//",
+            "format": "basic_html",
+            "markup": "<img src=\"/core/misc/icons/e32700/error.svg\" alt=\"Image removed.\" title=\"This image has been removed. For security reasons, only images from the local domain are allowed.\" height=\"16\" width=\"16\" class=\"filter-image-invalid\" loading=\"lazy\">"
+        },
+        {
+            "text": "Visit https://www.drupal.org/project/drupal today.",
+            "format": "basic_html",
+            "markup": "Visit https://www.drupal.org/project/drupal today."
+        },
+        {
+            "text": "Mail me at someone@example.com please.",
+            "format": "basic_html",
+            "markup": "Mail me at someone@example.com please."
+        },
+        {
+            "text": "www.example.com/path?query=1&b=2#frag",
+            "format": "basic_html",
+            "markup": "www.example.com/path?query=1&amp;b=2#frag"
+        },
+        {
+            "text": "Link in parentheses (http://example.com/x).",
+            "format": "basic_html",
+            "markup": "Link in parentheses (http://example.com/x)."
+        },
+        {
+            "text": "Already linked <a href=\"http://example.com\">http://example.com</a>",
+            "format": "basic_html",
+            "markup": "Already linked <a href=\"http://example.com\">http://example.com</a>"
+        },
+        {
+            "text": "ftp://files.example.com/file.txt and mailto:a@b.co",
+            "format": "basic_html",
+            "markup": "ftp://files.example.com/file.txt and mailto:a@b.co"
+        },
+        {
+            "text": "A very long URL http://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/end",
+            "format": "basic_html",
+            "markup": "A very long URL http://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/end"
+        },
+        {
+            "text": "<code>http://example.com/in-code</code>",
+            "format": "basic_html",
+            "markup": "<code>http://example.com/in-code</code>"
+        },
+        {
+            "text": "Ünïcödé ✓ 日本語のテキスト\n\n😀 emoji",
+            "format": "basic_html",
+            "markup": "Ünïcödé ✓ 日本語のテキスト\n\n😀 emoji"
+        },
+        {
+            "text": "<p>&nbsp;&amp;&copy;&#8212;&#x263A;</p>",
+            "format": "basic_html",
+            "markup": "<p>&nbsp;&amp;©—☺</p>"
+        },
+        {
+            "text": "Hello world",
+            "format": "restricted_html",
+            "markup": "<p>Hello world</p>\n"
+        },
+        {
+            "text": "First line\nSecond line",
+            "format": "restricted_html",
+            "markup": "<p>First line<br />\nSecond line</p>\n"
+        },
+        {
+            "text": "Paragraph one.\n\nParagraph two.",
+            "format": "restricted_html",
+            "markup": "<p>Paragraph one.</p>\n<p>Paragraph two.</p>\n"
+        },
+        {
+            "text": "Line one\r\nLine two\r\n\r\nNew paragraph",
+            "format": "restricted_html",
+            "markup": "<p>Line one<br />\nLine two</p>\n<p>New paragraph</p>\n"
+        },
+        {
+            "text": "<p>Already a paragraph</p>\n\nLoose text",
+            "format": "restricted_html",
+            "markup": "<p>Already a paragraph</p>\n<p>Loose text</p>\n"
+        },
+        {
+            "text": "<div>Block</div>\nText after a block",
+            "format": "restricted_html",
+            "markup": "<p>Block<br />\nText after a block</p>\n"
+        },
+        {
+            "text": "<pre>keep\n\nthis</pre>\n\nafter",
+            "format": "restricted_html",
+            "markup": "<p>keep</p>\n<p>this</p>\n<p>after</p>\n"
+        },
+        {
+            "text": "<ul>\n<li>one</li>\n<li>two</li>\n</ul>",
+            "format": "restricted_html",
+            "markup": "<ul>\n<li>one</li>\n<li>two</li>\n</ul>\n"
+        },
+        {
+            "text": "<blockquote>Quoted\n\ntext</blockquote>",
+            "format": "restricted_html",
+            "markup": "<blockquote><p>Quoted</p>\n<p>text</p></blockquote>\n"
+        },
+        {
+            "text": "<strong>bold</strong> <em>em</em> <b>b</b> <i>i</i> <u>u</u>",
+            "format": "restricted_html",
+            "markup": "<p><strong>bold</strong> <em>em</em> b i u</p>\n"
+        },
+        {
+            "text": "<h2 id=\"intro\">Heading</h2><h1>H1</h1><h7>h7</h7>",
+            "format": "restricted_html",
+            "markup": "<h2 id=\"intro\">Heading</h2>\n<p>H1h7</p>\n"
+        },
+        {
+            "text": "<a href=\"https://example.com\" title=\"t\" target=\"_blank\" rel=\"nofollow\">link</a>",
+            "format": "restricted_html",
+            "markup": "<p><a href=\"https://example.com\">link</a></p>\n"
+        },
+        {
+            "text": "<a href=\"javascript:alert(1)\">js</a>",
+            "format": "restricted_html",
+            "markup": "<p><a href=\"alert(1)\">js</a></p>\n"
+        },
+        {
+            "text": "<a href=\"/node/1\" onclick=\"evil()\">relative</a>",
+            "format": "restricted_html",
+            "markup": "<p><a href=\"/node/1\">relative</a></p>\n"
+        },
+        {
+            "text": "<script>alert(\"x\")</script>after script",
+            "format": "restricted_html",
+            "markup": "<p>alert(\"x\")after script</p>\n"
+        },
+        {
+            "text": "<style>p{color:red}</style>styled",
+            "format": "restricted_html",
+            "markup": "<p>p{color:red}styled</p>\n"
+        },
+        {
+            "text": "<img src=\"https://example.com/a.png\" alt=\"external\" onerror=\"evil()\">",
+            "format": "restricted_html",
+            "markup": ""
+        },
+        {
+            "text": "<img src=\"/sites/default/files/missing.png\" alt=\"local missing\">",
+            "format": "restricted_html",
+            "markup": ""
+        },
+        {
+            "text": "<img src=\"data:image/png;base64,AAAA\" alt=\"data\">",
+            "format": "restricted_html",
+            "markup": ""
+        },
+        {
+            "text": "<iframe src=\"https://example.com\"></iframe>frame",
+            "format": "restricted_html",
+            "markup": "<p>frame</p>\n"
+        },
+        {
+            "text": "<p style=\"color:red\" class=\"c\">styled paragraph</p>",
+            "format": "restricted_html",
+            "markup": "<p>styled paragraph</p>\n"
+        },
+        {
+            "text": "<cite>c</cite> <code>x &lt; y</code> <dl><dt>t</dt><dd>d</dd></dl>",
+            "format": "restricted_html",
+            "markup": "<p><cite>c</cite> <code>x &lt; y</code>\n<dl>\n<dt>t</dt>\n<dd>d</dd>\n</dl>\n"
+        },
+        {
+            "text": "<table><tr><td>cell</td></tr></table>",
+            "format": "restricted_html",
+            "markup": "<p>cell</p>\n"
+        },
+        {
+            "text": "<span lang=\"fr\" dir=\"rtl\">bonjour</span>",
+            "format": "restricted_html",
+            "markup": "<p>bonjour</p>\n"
+        },
+        {
+            "text": "<p data-align=\"center\">centered</p><img data-align=\"right\" src=\"https://example.com/b.png\" alt=\"\">",
+            "format": "restricted_html",
+            "markup": "<p>centered</p>\n"
+        },
+        {
+            "text": "<p>unclosed <strong>bold",
+            "format": "restricted_html",
+            "markup": "<p>unclosed <strong>bold</strong></p>\n"
+        },
+        {
+            "text": "<div><p>nested</div>",
+            "format": "restricted_html",
+            "markup": "<p>nested</p>\n"
+        },
+        {
+            "text": "<em>overlap <strong>tags</em> here</strong>",
+            "format": "restricted_html",
+            "markup": "<p><em>overlap <strong>tags</strong></em> here</p>\n"
+        },
+        {
+            "text": "a < b and c > d & e",
+            "format": "restricted_html",
+            "markup": "<p>a &lt; b and c &gt; d &amp; e</p>\n"
+        },
+        {
+            "text": "<!-- a comment --><p>after comment</p>",
+            "format": "restricted_html",
+            "markup": "<p>after comment</p>\n"
+        },
+        {
+            "text": "<<script>script>alert(1)<</script>/script>",
+            "format": "restricted_html",
+            "markup": "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n"
+        },
+        {
+            "text": "<img src=x onerror=alert(1)//",
+            "format": "restricted_html",
+            "markup": ""
+        },
+        {
+            "text": "Visit https://www.drupal.org/project/drupal today.",
+            "format": "restricted_html",
+            "markup": "<p>Visit <a href=\"https://www.drupal.org/project/drupal\">https://www.drupal.org/project/drupal</a> today.</p>\n"
+        },
+        {
+            "text": "Mail me at someone@example.com please.",
+            "format": "restricted_html",
+            "markup": "<p>Mail me at <a href=\"mailto:someone@example.com\">someone@example.com</a> please.</p>\n"
+        },
+        {
+            "text": "www.example.com/path?query=1&b=2#frag",
+            "format": "restricted_html",
+            "markup": "<p><a href=\"http://www.example.com/path?query=1&amp;b=2#frag\">www.example.com/path?query=1&amp;b=2#frag</a></p>\n"
+        },
+        {
+            "text": "Link in parentheses (http://example.com/x).",
+            "format": "restricted_html",
+            "markup": "<p>Link in parentheses (<a href=\"http://example.com/x\">http://example.com/x</a>).</p>\n"
+        },
+        {
+            "text": "Already linked <a href=\"http://example.com\">http://example.com</a>",
+            "format": "restricted_html",
+            "markup": "<p>Already linked <a href=\"http://example.com\">http://example.com</a></p>\n"
+        },
+        {
+            "text": "ftp://files.example.com/file.txt and mailto:a@b.co",
+            "format": "restricted_html",
+            "markup": "<p><a href=\"ftp://files.example.com/file.txt\">ftp://files.example.com/file.txt</a> and <a href=\"mailto:a@b.co\">mailto:a@b.co</a></p>\n"
+        },
+        {
+            "text": "A very long URL http://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/end",
+            "format": "restricted_html",
+            "markup": "<p>A very long URL <a href=\"http://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/end\">http://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…</a></p>\n"
+        },
+        {
+            "text": "<code>http://example.com/in-code</code>",
+            "format": "restricted_html",
+            "markup": "<p><code>http://example.com/in-code</code></p>\n"
+        },
+        {
+            "text": "Ünïcödé ✓ 日本語のテキスト\n\n😀 emoji",
+            "format": "restricted_html",
+            "markup": "<p>Ünïcödé ✓ 日本語のテキスト</p>\n<p>😀 emoji</p>\n"
+        },
+        {
+            "text": "<p>&nbsp;&amp;&copy;&#8212;&#x263A;</p>",
+            "format": "restricted_html",
+            "markup": "<p>&nbsp;&amp;©—☺</p>\n"
+        },
+        {
+            "text": "Hello world",
+            "format": "full_html",
+            "markup": "Hello world"
+        },
+        {
+            "text": "First line\nSecond line",
+            "format": "full_html",
+            "markup": "First line\nSecond line"
+        },
+        {
+            "text": "Paragraph one.\n\nParagraph two.",
+            "format": "full_html",
+            "markup": "Paragraph one.\n\nParagraph two."
+        },
+        {
+            "text": "Line one\r\nLine two\r\n\r\nNew paragraph",
+            "format": "full_html",
+            "markup": "Line one\nLine two\n\nNew paragraph"
+        },
+        {
+            "text": "<p>Already a paragraph</p>\n\nLoose text",
+            "format": "full_html",
+            "markup": "<p>Already a paragraph</p>\n\nLoose text"
+        },
+        {
+            "text": "<div>Block</div>\nText after a block",
+            "format": "full_html",
+            "markup": "<div>Block</div>\nText after a block"
+        },
+        {
+            "text": "<pre>keep\n\nthis</pre>\n\nafter",
+            "format": "full_html",
+            "markup": "<pre>keep\n\nthis</pre>\n\nafter"
+        },
+        {
+            "text": "<ul>\n<li>one</li>\n<li>two</li>\n</ul>",
+            "format": "full_html",
+            "markup": "<ul>\n<li>one</li>\n<li>two</li>\n</ul>"
+        },
+        {
+            "text": "<blockquote>Quoted\n\ntext</blockquote>",
+            "format": "full_html",
+            "markup": "<blockquote>Quoted\n\ntext</blockquote>"
+        },
+        {
+            "text": "<strong>bold</strong> <em>em</em> <b>b</b> <i>i</i> <u>u</u>",
+            "format": "full_html",
+            "markup": "<strong>bold</strong> <em>em</em> <b>b</b> <i>i</i> <u>u</u>"
+        },
+        {
+            "text": "<h2 id=\"intro\">Heading</h2><h1>H1</h1><h7>h7</h7>",
+            "format": "full_html",
+            "markup": "<h2 id=\"intro\">Heading</h2><h1>H1</h1><h7>h7</h7>"
+        },
+        {
+            "text": "<a href=\"https://example.com\" title=\"t\" target=\"_blank\" rel=\"nofollow\">link</a>",
+            "format": "full_html",
+            "markup": "<a href=\"https://example.com\" title=\"t\" target=\"_blank\" rel=\"nofollow\">link</a>"
+        },
+        {
+            "text": "<a href=\"javascript:alert(1)\">js</a>",
+            "format": "full_html",
+            "markup": "<a href=\"javascript:alert(1)\">js</a>"
+        },
+        {
+            "text": "<a href=\"/node/1\" onclick=\"evil()\">relative</a>",
+            "format": "full_html",
+            "markup": "<a href=\"/node/1\" onclick=\"evil()\">relative</a>"
+        },
+        {
+            "text": "<script>alert(\"x\")</script>after script",
+            "format": "full_html",
+            "markup": "<script>alert(\"x\")</script>after script"
+        },
+        {
+            "text": "<style>p{color:red}</style>styled",
+            "format": "full_html",
+            "markup": "<style>p{color:red}</style>styled"
+        },
+        {
+            "text": "<img src=\"https://example.com/a.png\" alt=\"external\" onerror=\"evil()\">",
+            "format": "full_html",
+            "markup": "<img src=\"https://example.com/a.png\" alt=\"external\" onerror=\"evil()\">"
+        },
+        {
+            "text": "<img src=\"/sites/default/files/missing.png\" alt=\"local missing\">",
+            "format": "full_html",
+            "markup": "<img src=\"/sites/default/files/missing.png\" alt=\"local missing\">"
+        },
+        {
+            "text": "<img src=\"data:image/png;base64,AAAA\" alt=\"data\">",
+            "format": "full_html",
+            "markup": "<img src=\"data:image/png;base64,AAAA\" alt=\"data\">"
+        },
+        {
+            "text": "<iframe src=\"https://example.com\"></iframe>frame",
+            "format": "full_html",
+            "markup": "<iframe src=\"https://example.com\"></iframe>frame"
+        },
+        {
+            "text": "<p style=\"color:red\" class=\"c\">styled paragraph</p>",
+            "format": "full_html",
+            "markup": "<p style=\"color:red\" class=\"c\">styled paragraph</p>"
+        },
+        {
+            "text": "<cite>c</cite> <code>x &lt; y</code> <dl><dt>t</dt><dd>d</dd></dl>",
+            "format": "full_html",
+            "markup": "<cite>c</cite> <code>x &lt; y</code> <dl><dt>t</dt><dd>d</dd></dl>"
+        },
+        {
+            "text": "<table><tr><td>cell</td></tr></table>",
+            "format": "full_html",
+            "markup": "<table><tr><td>cell</td></tr></table>"
+        },
+        {
+            "text": "<span lang=\"fr\" dir=\"rtl\">bonjour</span>",
+            "format": "full_html",
+            "markup": "<span lang=\"fr\" dir=\"rtl\">bonjour</span>"
+        },
+        {
+            "text": "<p data-align=\"center\">centered</p><img data-align=\"right\" src=\"https://example.com/b.png\" alt=\"\">",
+            "format": "full_html",
+            "markup": "<p class=\"align-center\">centered</p><img src=\"https://example.com/b.png\" alt class=\"align-right\">"
+        },
+        {
+            "text": "<p>unclosed <strong>bold",
+            "format": "full_html",
+            "markup": "<p>unclosed <strong>bold</strong></p>"
+        },
+        {
+            "text": "<div><p>nested</div>",
+            "format": "full_html",
+            "markup": "<div><p>nested</p></div>"
+        },
+        {
+            "text": "<em>overlap <strong>tags</em> here</strong>",
+            "format": "full_html",
+            "markup": "<em>overlap <strong>tags</strong></em> here"
+        },
+        {
+            "text": "a < b and c > d & e",
+            "format": "full_html",
+            "markup": "a  b and c &gt; d &amp; e"
+        },
+        {
+            "text": "<!-- a comment --><p>after comment</p>",
+            "format": "full_html",
+            "markup": "<!-- a comment --><p>after comment</p>"
+        },
+        {
+            "text": "<<script>script>alert(1)<</script>/script>",
+            "format": "full_html",
+            "markup": "<script>script>alert(1)<</script>/script&gt;"
+        },
+        {
+            "text": "<img src=x onerror=alert(1)//",
+            "format": "full_html",
+            "markup": "<img src=\"x\" onerror=\"alert(1)//\">"
+        },
+        {
+            "text": "Visit https://www.drupal.org/project/drupal today.",
+            "format": "full_html",
+            "markup": "Visit https://www.drupal.org/project/drupal today."
+        },
+        {
+            "text": "Mail me at someone@example.com please.",
+            "format": "full_html",
+            "markup": "Mail me at someone@example.com please."
+        },
+        {
+            "text": "www.example.com/path?query=1&b=2#frag",
+            "format": "full_html",
+            "markup": "www.example.com/path?query=1&amp;b=2#frag"
+        },
+        {
+            "text": "Link in parentheses (http://example.com/x).",
+            "format": "full_html",
+            "markup": "Link in parentheses (http://example.com/x)."
+        },
+        {
+            "text": "Already linked <a href=\"http://example.com\">http://example.com</a>",
+            "format": "full_html",
+            "markup": "Already linked <a href=\"http://example.com\">http://example.com</a>"
+        },
+        {
+            "text": "ftp://files.example.com/file.txt and mailto:a@b.co",
+            "format": "full_html",
+            "markup": "ftp://files.example.com/file.txt and mailto:a@b.co"
+        },
+        {
+            "text": "A very long URL http://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/end",
+            "format": "full_html",
+            "markup": "A very long URL http://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/end"
+        },
+        {
+            "text": "<code>http://example.com/in-code</code>",
+            "format": "full_html",
+            "markup": "<code>http://example.com/in-code</code>"
+        },
+        {
+            "text": "Ünïcödé ✓ 日本語のテキスト\n\n😀 emoji",
+            "format": "full_html",
+            "markup": "Ünïcödé ✓ 日本語のテキスト\n\n😀 emoji"
+        },
+        {
+            "text": "<p>&nbsp;&amp;&copy;&#8212;&#x263A;</p>",
+            "format": "full_html",
+            "markup": "<p>&nbsp;&amp;©—☺</p>"
+        }
+    ]
+}
