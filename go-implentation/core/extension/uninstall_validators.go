@@ -7,6 +7,7 @@ import (
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/stringtranslation"
 )
 
@@ -191,4 +192,40 @@ func joinNames(names *phparray.Array) string {
 		parts = append(parts, phpString(n))
 	}
 	return strings.Join(parts, ", ")
+}
+
+// DatabaseConnection is the part of the database connection DatabaseDriverUninstallValidator
+// reads; *db.Connection implements it.
+type DatabaseConnection interface {
+	Provider() string
+	Driver() db.Driver
+}
+
+// DatabaseDriverUninstallValidator is DatabaseDriverUninstallValidator: the module that
+// provides the database driver in use cannot be uninstalled.
+type DatabaseDriverUninstallValidator struct {
+	stringtranslation.StringTranslationTrait
+	modules    ModuleInfoSource
+	connection DatabaseConnection
+}
+
+var _ ModuleUninstallValidator = (*DatabaseDriverUninstallValidator)(nil)
+
+// NewDatabaseDriverUninstallValidator is DatabaseDriverUninstallValidator::__construct().
+func NewDatabaseDriverUninstallValidator(t stringtranslation.Translation, modules ModuleInfoSource, connection DatabaseConnection) *DatabaseDriverUninstallValidator {
+	return &DatabaseDriverUninstallValidator{StringTranslationTrait: stringtranslation.StringTranslationTrait{Translation: t}, modules: modules, connection: connection}
+}
+
+// Validate is validate().
+func (v *DatabaseDriverUninstallValidator) Validate(ctx context.Context, module string) ([]render.Markup, error) {
+	reasons := []render.Markup{}
+	if module == v.connection.Provider() {
+		e, err := v.modules.Get(ctx, module)
+		if err != nil {
+			return nil, err
+		}
+		reasons = append(reasons, v.T("The module '@module_name' is providing the database driver '@driver_name'.",
+			render.Args{"@module_name": e.Info.Value("name"), "@driver_name": v.connection.Driver().Name()}, nil))
+	}
+	return reasons, nil
 }

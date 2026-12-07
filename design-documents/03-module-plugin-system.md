@@ -237,25 +237,32 @@ A theme with PHP logic (`*.theme` file, `src/Hook`, theme settings form) gets th
 
 Routes and local tasks come from `<name>.routing.yml` and `<name>.links.task.yml` in `Path()`, as §3 says.
 
-**Host (`internal/site/modules.go`, `core/ext`).**
-- The module set is the host's own modules plus the enabled sdk modules. The host's own are `system`, `user`, `block` and `help`; they are still wired by hand and are always enabled.
-- The enabled list is stored in `key_value` (collection `state`, name `gopal.module_list`, a JSON list) instead of `core.extension`. A new site gets `site.DefaultModules` (the five modules Gopal had), limited to the sdk modules that are compiled in.
-- An enabled sdk module is resolved **static first** (`ext.Static`, §8), then from the plugin directory (`ext.Load`). `site.New` runs every `Register`, checks that the registered tables exist, then builds routing, blocks, assets, forms, middleware and the help hooks from the registrations.
+**Host (`internal/site/modules.go`, `internal/site/extensions.go`, `core/ext`, `core/extension`).**
+- The module set is the host's own modules plus the installed sdk modules. The host's own are `system`, `user`, `block`, `help`, `path_alias` and `pgsql` (the database driver module, as Drupal has it); they are still wired by hand.
+- **`core.extension` is the source of truth** (2026-12-07). It is written by `core/extension`'s `ModuleInstaller` and `ThemeInstaller`, ported from Drupal, with the module list sorted by `module_config_sort()` (weight, then name). A new site (`site.InstallWith`) runs what Drupal's installer runs without a profile: core's default configuration, then the `pgsql` driver module, `system`, the required modules, and `site.DefaultModules` with their dependencies, then Claro as both default and admin theme. The resulting `core.extension` has the same shape as the reference site's: `_core`, then `module`, then `theme`, no `profile` key, and the same `default_config_hash`.
+- **Migration:** a site that still has the legacy `state` key `gopal.module_list` (a JSON list) and no `core.extension` is installed with that list. Its existing tables are kept, and the key is deleted. `site.EnabledModules` reads `core.extension` and falls back to the legacy key.
+- Lists: `extension.list.module` (`ModuleList`), `extension.list.theme`, `extension.list.theme_engine` and `extension.list.profile` over the Drupal checkout. The module list holds only the modules Gopal can run: the host's, the compiled-in ones and the plugin directory's manifests. The theme list holds every theme in the checkout; Gopal still renders Claro.
+- An installed sdk module is resolved **static first** (`ext.Static`, §8), then from the plugin directory (`ext.Load`). `site.New` runs every `Register`, checks that the registered tables exist, then builds routing, blocks, assets, forms, middleware and the help hooks from the registrations.
 - `ext.Load` follows the §5 loader sequence: steps 0–2 and 4–7, plus the §9 refusal of group- or world-writable files. It keeps one handle per module and re-checks the file identity (inode, size, mtime, sha256) before reuse. Step 3 (signatures) is not built.
 - A host without a stamped fingerprint (`buildinfo.ABI` = `unset`, so any `go build`/`go run`) loads no plugins. On platforms without plugin support (no cgo, Windows), `ext.PluginsSupported` is false and `Load` refuses.
 - **Plugin layout:** `<plugin-dir>/<name>/<name>.so` and `<name>.module.json` (the default `-plugin-dir` is `dist/modules`).
 
-**Lifecycle.** This is the part of §7 that `ban` needs:
-- `site.InstallModule` creates the module's `r.Schema` tables and adds it to the list.
-- `site.UninstallModule` drops them and removes it.
-- Both work without a restart, any number of times. The CLI is `gopal module list|install|uninstall NAME [-plugin-dir DIR]`.
-- **Later:**
-  - kernel snapshot swapping: a running `gopal serve` picks up an install or uninstall only when it restarts, so no hot reload yet;
-  - dependency resolution and topological load order;
-  - uninstall validators, `config/install`, hook `install`/`uninstall`/`modules_installed`;
+**Lifecycle (`core/extension/module_installer.go`, `theme_installer.go`).** Both installers follow Drupal step for step:
+- Dependency resolution through `component/graph`, with `ModuleDependencyMessageTrait`'s messages.
+- Name length and reserved names, obsolete and missing extensions.
+- `ConfigInstaller::checkConfigurationToInstall` (pre-existing config, unmet dependencies).
+- The `module_preinstall`, `install`, `modules_installed`, `module_preuninstall`, `uninstall` and `modules_uninstalled` hooks, as sdk hooks (`sdk/install_hooks.go`).
+- `r.Schema` tables, the schema version in `key_value` (`system.schema`), and `config/install` and `config/optional` through `ConfigInstaller`, uninstall through `ConfigManager`.
+- Router and menu rebuilds, and cache flushes.
+- Uninstall validators: required modules, modules required by themes, the database driver, and a Gopal-only validator that refuses the host modules (`block`, `help`: "The @module module is part of the Gopal host").
+- The CLI is `gopal module list|install|uninstall NAME` and `gopal theme list|install|uninstall NAME`. A config import (un)installs through the same installers. The importer's earlier adapts for this are removed.
+- **Not built:**
+  - entity type and field storage installation (decision 10) and cache bin removal;
+  - kernel snapshot swapping: a running `gopal serve` picks up an install or uninstall only when it restarts;
   - one transaction around install;
   - `kernel_generation` for several nodes;
-  - graceful restart (E6).
+  - graceful restart (E6);
+  - the container rebuild between install groups: the module handler and the extension lists are reset instead.
 
 **Static mode.**
 - `internal/staticmodules` registers the compiled-in sdk modules with `ext.RegisterStatic` from its `init`. It is hand-written; gopal-build does not generate it yet.

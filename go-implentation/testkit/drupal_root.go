@@ -12,17 +12,27 @@ import (
 // scripts/fetch-drupal-reference.sh). The test is skipped when neither exists.
 func DrupalRoot(t testing.TB) string {
 	t.Helper()
+	root, ok := FindDrupalRoot()
+	if !ok {
+		t.Skip("no Drupal checkout: set GOPAL_DRUPAL_ROOT or run scripts/fetch-drupal-reference.sh")
+	}
+	return root
+}
+
+// FindDrupalRoot is DrupalRoot for code without a testing.TB (data providers that list the
+// checkout's files): the checkout's absolute path, and false when there is none.
+func FindDrupalRoot() (string, bool) {
 	if root := os.Getenv("GOPAL_DRUPAL_ROOT"); root != "" {
-		return root
+		return root, true
 	}
 	_, file, _, _ := runtime.Caller(0)
 	root := filepath.Join(filepath.Dir(file), "..", "..", "drupal-latest")
 	if st, err := os.Stat(filepath.Join(root, "core", "lib", "Drupal.php")); err != nil || st.IsDir() {
-		t.Skip("no Drupal checkout: set GOPAL_DRUPAL_ROOT or run scripts/fetch-drupal-reference.sh")
+		return "", false
 	}
 	abs, err := filepath.Abs(root)
 	if err != nil {
-		t.Fatal(err)
+		return "", false
 	}
-	return abs
+	return abs, true
 }

@@ -20,9 +20,10 @@ type EntityInstaller interface {
 	InstallFromStorageRecord(ctx context.Context, name string, data *phparray.Array, exists bool) error
 }
 
-// ConfigInstaller is Drupal\Core\Config\ConfigInstaller (config.installer), the part a
-// module install needs: installDefaultConfig() of config/install and config/optional, the
-// syncing mode the importer sets, and the source storage it installs from while syncing.
+// ConfigInstaller is Drupal\Core\Config\ConfigInstaller (config.installer), the part an
+// extension install needs: installDefaultConfig() of config/install and config/optional in
+// each DefaultConfigMode, checkConfigurationToInstall(), the syncing mode the importer sets,
+// and the source storage it installs from while syncing.
 //
 // Extension returns an extension's files (rooted at its directory, as
 // ExtensionPathResolver::getPath() gives the directory), or nil when unknown.
@@ -37,6 +38,10 @@ type ConfigInstaller struct {
 	// EnabledExtensions is getEnabledExtensions(): the modules and themes in core.extension.
 	// nil reads core.extension from the active storage.
 	EnabledExtensions func(ctx context.Context) ([]string, error)
+	// SiteOptionalStorage is `new ExtensionInstallStorage($active, 'config/optional', ...,
+	// FALSE, $profile)`: the installed extensions' optional configuration, which
+	// DefaultConfigMode::SiteOptional installs from. nil skips that step.
+	SiteOptionalStorage func() Storage
 
 	sourceStorage Storage
 	syncing       bool
@@ -63,13 +68,22 @@ var _ SyncingInstaller = (*ConfigInstaller)(nil)
 
 // InstallDefaultConfig is installDefaultConfig($type, $name) with DefaultConfigMode::All.
 func (c *ConfigInstaller) InstallDefaultConfig(ctx context.Context, typ, name string) error {
+	return c.InstallDefaultConfigMode(ctx, typ, name, DefaultConfigModeAll)
+}
+
+// InstallDefaultConfigMode is installDefaultConfig($type, $name, $mode).
+//
+// adapt: Gopal's installer is not Drupal's interactive installer
+// (InstallerKernel::installationAttempted() is FALSE), so optional configuration is
+// installed with the extension, as after a site is installed.
+func (c *ConfigInstaller) InstallDefaultConfigMode(ctx context.Context, typ, name string, mode DefaultConfigMode) error {
 	files := c.extensionFiles(typ, name)
 	if files != nil && (isDir(files, SchemaDirectory) || typ == "theme") {
 		if cl, ok := c.TypedConfig.(SchemaCacheClearer); ok {
 			cl.ClearCachedDefinitions()
 		}
 	}
-	if files != nil && isDir(files, InstallDirectory) {
+	if mode.CreateInstallConfig() && files != nil && isDir(files, InstallDirectory) {
 		var storage Storage
 		prefix := ""
 		if !c.syncing {
@@ -85,6 +99,7 @@ func (c *ConfigInstaller) InstallDefaultConfig(ctx context.Context, typ, name st
 			if err != nil {
 				return err
 			}
+			c.filterByMode(toCreate, mode)
 			if name == c.Profile {
 				existing, err := c.Active.ListAll(ctx, "")
 				if err != nil {
@@ -103,8 +118,15 @@ func (c *ConfigInstaller) InstallDefaultConfig(ctx context.Context, typ, name st
 			}
 		}
 	}
-	if !c.syncing && files != nil && isDir(files, OptionalDirectory) {
+	if mode.CreateOptionalConfig() && !c.syncing && files != nil && isDir(files, OptionalDirectory) {
 		if err := c.InstallOptionalConfig(ctx, NewFSStorage(files, OptionalDirectory, DefaultCollection), nil); err != nil {
+			return err
+		}
+	}
+	if mode.CreateSiteOptionalConfig() && !c.syncing && c.SiteOptionalStorage != nil {
+		// The installed extensions' config/optional entities that can now be installed
+		// because they depend on this extension.
+		if err := c.InstallOptionalConfig(ctx, c.SiteOptionalStorage(), map[string]string{typ: name}); err != nil {
 			return err
 		}
 	}

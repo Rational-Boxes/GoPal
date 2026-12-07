@@ -73,16 +73,16 @@ func TestBanAsPlugin(t *testing.T) {
 	if manifest.ABI != abi || manifest.Name != "ban" {
 		t.Fatalf("manifest %+v", manifest)
 	}
-	src := site.ModuleSource{PluginDir: pluginDir, HostABI: abi}
+	src := site.ModuleSource{PluginDir: pluginDir, HostABI: abi, DrupalRoot: root}
 
-	if err := site.Install(ctx, conn); err != nil {
+	if err := site.InstallWith(ctx, conn, site.ModuleSource{DrupalRoot: root}); err != nil {
 		t.Fatal(err)
 	}
 	if names, _, _ := site.EnabledModules(ctx, conn); slices.Contains(names, "ban") {
 		t.Fatalf("ban enabled without its plugin: %v", names)
 	}
 	// A host with another fingerprint refuses the plugin before plugin.Open.
-	if err := site.InstallModule(ctx, conn, "ban", site.ModuleSource{PluginDir: pluginDir, HostABI: "sha256:other"}); !errors.Is(err, ext.ErrRefused) {
+	if err := site.InstallModule(ctx, conn, "ban", site.ModuleSource{PluginDir: pluginDir, HostABI: "sha256:other", DrupalRoot: root}); !errors.Is(err, ext.ErrRefused) {
 		t.Fatalf("install with another ABI: %v", err)
 	}
 	if err := site.InstallModule(ctx, conn, "ban", src); err != nil {

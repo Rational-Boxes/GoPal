@@ -43,7 +43,7 @@ These keep the same semantics and table names as Drupal. Values are **JSON** ins
 
 Drupal uses four table layouts, depending on whether an entity type is revisionable and translatable. On top of that it adds shared versus dedicated field tables, a 48-character hashing rule for table names, and `field__prop` versus `field_prop` column naming.
 
-**Proposal (decision pending):** Gopal uses one layout for every content entity type. A non-revisionable type simply has no revision tables.
+**Decision 10 (accepted by the owner, 2026-12-07):** Gopal uses one layout for every content entity type. A non-revisionable type simply has no revision tables.
 
 ```
 {t}               id (serial|varchar), uuid UNIQUE, bundle, revision_id (current default), langcode (original)

@@ -44,7 +44,7 @@ func newSiteServer(t *testing.T, configure func(*site.Config)) (*site.Site, *htt
 	root := testkit.DrupalRoot(t)
 	conn := pgtest.Open(t)
 	ctx := context.Background()
-	if err := site.Install(ctx, conn); err != nil {
+	if err := site.InstallWith(ctx, conn, site.ModuleSource{DrupalRoot: root}); err != nil {
 		t.Fatal(err)
 	}
 	users := &user.DBStorage{DB: conn}

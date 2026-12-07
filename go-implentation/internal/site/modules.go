@@ -7,13 +7,13 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
-	"slices"
-	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/serialization"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/db"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/ext"
+	"github.com/Rational-Boxes/GoPal/go-implentation/core/extension"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/form"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/routing"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/session"
@@ -26,34 +26,34 @@ import (
 
 // The module set (doc 03 §7). Two kinds of module make up a site:
 //
-//   - the host's own (system, user, block, help), wired by hand in this package and always
-//     enabled;
+//   - the host's own (system, user, block, help, path_alias, pgsql), wired by hand in this
+//     package (or, for path_alias and pgsql, with nothing to wire yet) and always installed;
 //   - sdk modules (ban so far), which declare themselves through sdk.Module.Register. Each
 //     is compiled in (ext.RegisterStatic, see internal/staticmodules) or loaded from a Go
 //     plugin in Config.PluginDir (ext.Load).
 //
-// The enabled modules are stored in the key_value table (state gopal.module_list, a JSON
-// list), Drupal's core.extension module list. `gopal module install|uninstall` changes it;
-// a running site does not see the change until it restarts (no kernel snapshot swap yet).
+// The installed modules are core.extension's module list, in the config table, which
+// module_installer (`gopal module install|uninstall`, extensions.go) changes; a running
+// site does not see the change until it restarts (no kernel snapshot swap yet).
 
-// hostModules are the modules the host wires itself, with their paths.
+// hostModules are the modules the host provides, with their paths. system, user and
+// path_alias are Drupal's required modules, pgsql the database driver's module (Drupal
+// installs it first on PostgreSQL).
 var hostModules = map[string]string{
 	"block": block.Path, "help": help.Path, "system": system.Path, "user": user.Path,
+	"path_alias": "core/modules/path_alias", "pgsql": "core/modules/pgsql",
 }
 
-// IsHostModule is whether name is one of the host's own modules (always enabled).
+// IsHostModule is whether name is one of the host's own modules (always installed).
 func IsHostModule(name string) bool {
 	_, ok := hostModules[name]
 	return ok
 }
 
-// DefaultModules is the module list of a new site: the host's modules and ban (the modules
-// Gopal had before the list was stored). Install enables the sdk modules of it that are
-// compiled in; the others need `gopal module install`.
-var DefaultModules = []string{"ban", "block", "help", "system", "user"}
-
-// moduleListState is the state key of the enabled module list.
-const moduleListState = "gopal.module_list"
+// DefaultModules is the module list of a new site: the host's modules and ban. Install
+// installs the sdk modules of it that are compiled in; the others need `gopal module
+// install`.
+var DefaultModules = []string{"ban", "block", "help", "path_alias", "pgsql", "system", "user"}
 
 // ModuleSource is where sdk modules that are not compiled in come from: the plugin directory
 // (dist/modules, holding <name>/<name>.so and <name>/<name>.module.json) and the host's ABI
@@ -110,11 +110,25 @@ func newModule(name string, f func() sdk.Module) (m sdk.Module, err error) {
 	return m, nil
 }
 
-// resolveModules is the enabled module list as ModuleInfos, in the list's (sorted) order.
-func resolveModules(names []string, src ModuleSource) ([]ModuleInfo, error) {
-	names = slices.Clone(names)
-	slices.Sort(names)
-	names = slices.Compact(names)
+// resolveModules is the installed modules (name => weight) as ModuleInfos in module order
+// (module_config_sort(): weight, then name). The host's modules are there even when the
+// list misses them, at weight 0.
+func resolveModules(weights *phparray.Array, src ModuleSource) ([]ModuleInfo, error) {
+	weights = orEmpty(weights).Copy()
+	for name := range hostModules {
+		if !weights.Has(name) {
+			weights.Set(name, int64(0))
+		}
+	}
+	var names []string
+	for _, k := range extension.ModuleConfigSort(weights).Keys() {
+		names = append(names, phparray.ScalarString(k))
+	}
+	return resolveOrdered(names, src)
+}
+
+// resolveOrdered is the modules named, in that order, as ModuleInfos.
+func resolveOrdered(names []string, src ModuleSource) ([]ModuleInfo, error) {
 	var list []ModuleInfo
 	for _, name := range names {
 		if path, ok := hostModules[name]; ok {
@@ -128,13 +142,6 @@ func resolveModules(names []string, src ModuleSource) ([]ModuleInfo, error) {
 		info.Path = info.Module.Path()
 		list = append(list, info)
 	}
-	// The host's modules are required: they are there even when the list misses them.
-	for name, path := range hostModules {
-		if !slices.ContainsFunc(list, func(m ModuleInfo) bool { return m.Name == name }) {
-			list = append(list, ModuleInfo{Name: name, Path: path, Origin: "host"})
-		}
-	}
-	slices.SortFunc(list, func(a, b ModuleInfo) int { return strings.Compare(a.Name, b.Name) })
 	return list, nil
 }
 
@@ -160,15 +167,18 @@ func callRegister(m sdk.Module, regs *sdk.Registrations) (err error) {
 // setUpModules resolves the enabled modules and runs their Register; the routing, blocks
 // and assets are then built for s.modules.
 func (s *Site) setUpModules(ctx context.Context) error {
-	names := s.cfg.Modules
-	if names == nil {
+	weights := phparray.New()
+	for _, n := range s.cfg.Modules {
+		weights.Set(n, int64(0))
+	}
+	if s.cfg.Modules == nil {
 		var err error
-		if names, err = s.storedModules(ctx); err != nil {
+		if weights, err = s.storedModules(ctx); err != nil {
 			return err
 		}
 	}
 	var err error
-	if s.modules, err = resolveModules(names, ModuleSource{PluginDir: s.cfg.PluginDir, HostABI: s.cfg.HostABI}); err != nil {
+	if s.modules, err = resolveModules(weights, ModuleSource{PluginDir: s.cfg.PluginDir, HostABI: s.cfg.HostABI}); err != nil {
 		return err
 	}
 	s.Modules = s.modules
@@ -194,16 +204,20 @@ func (s *Site) setUpModules(ctx context.Context) error {
 	return s.loadPermissions()
 }
 
-// storedModules is the stored module list; a site without one has the host's modules and
-// the compiled-in default modules.
-func (s *Site) storedModules(ctx context.Context) ([]string, error) {
+// storedModules is core.extension's module list (name => weight); a site without one has
+// the host's modules and the compiled-in default modules.
+func (s *Site) storedModules(ctx context.Context) (*phparray.Array, error) {
 	if s.cfg.DB != nil {
-		names, ok, err := EnabledModules(ctx, s.cfg.DB)
+		weights, ok, err := storedModuleWeights(ctx, s.cfg.DB)
 		if err != nil || ok {
-			return names, err
+			return weights, err
 		}
 	}
-	return defaultModuleList(), nil
+	weights := phparray.New()
+	for _, n := range defaultModuleList() {
+		weights.Set(n, int64(0))
+	}
+	return weights, nil
 }
 
 func defaultModuleList() []string {
@@ -302,16 +316,22 @@ func (s *Site) helpHooks() []help.Implementation {
 	return list
 }
 
-// Install creates the tables of the host's modules (users, sessions, key_value) and of
-// the enabled sdk modules (hook_schema()). Tables that exist are kept, so it can run again
-// after modules were added. A site with no module list gets DefaultModules' compiled-in
-// modules.
-func Install(ctx context.Context, conn *db.Connection) error {
-	return InstallWith(ctx, conn, ModuleSource{})
-}
-
-// InstallWith is Install with plugin modules found in src.
+// InstallWith is `gopal install` for the site's database: the host's tables (users,
+// sessions, key_value), the config table, core's default configuration, then the modules
+// in the order Drupal's installer installs them (the database driver's module, system,
+// the required modules, the others) through module_installer, and Claro through
+// theme_installer as the default and administration theme. src.DrupalRoot is required:
+// the modules' info and configuration are read from the checkout.
+//
+// A site with no core.extension gets the modules of the legacy state list
+// gopal.module_list when it has one (the module list before core.extension; the state
+// key is then deleted), else DefaultModules' modules that Gopal has. A site that has
+// core.extension keeps its modules; missing tables of its modules are created, so the
+// command can run again.
 func InstallWith(ctx context.Context, conn *db.Connection, src ModuleSource) error {
+	if src.DrupalRoot == "" {
+		return errors.New("site: installing needs the Drupal checkout (ModuleSource.DrupalRoot)")
+	}
 	if err := (&user.DBStorage{DB: conn}).Install(ctx); err != nil {
 		return err
 	}
@@ -321,30 +341,46 @@ func InstallWith(ctx context.Context, conn *db.Connection, src ModuleSource) err
 	if err := InstallKeyValue(ctx, conn); err != nil {
 		return err
 	}
-	names, ok, err := EnabledModules(ctx, conn)
+	cs := NewConfigServices(conn, src)
+	if err := cs.Active.EnsureTableExists(ctx); err != nil {
+		return err
+	}
+	exists, err := cs.Active.Exists(ctx, "core.extension")
 	if err != nil {
 		return err
 	}
-	if !ok {
-		names = defaultModuleList()
-	}
-	modules, err := resolveModules(names, src)
+	legacy, hasLegacy, err := legacyModuleList(ctx, conn)
 	if err != nil {
 		return err
 	}
-	regs, err := register(modules, nil)
-	if err != nil {
-		return err
-	}
-	if err := createTables(ctx, conn, regs.Schemas); err != nil {
-		return err
-	}
-	if !ok {
-		if err := setEnabledModules(ctx, conn, moduleNames(modules)); err != nil {
+	if exists {
+		if hasLegacy {
+			if err := deleteLegacyModuleList(ctx, conn); err != nil {
+				return err
+			}
+		}
+		x, err := cs.bootExtensions(ctx)
+		if err != nil {
 			return err
 		}
+		if err := createTables(ctx, conn, x.kernel.regs.Schemas); err != nil {
+			return err
+		}
+		return installMenu(ctx, conn, src, x.kernel.modules)
 	}
-	return installMenu(ctx, conn, src, modules)
+	names := defaultModuleList()
+	if hasLegacy {
+		names = legacy
+		// The modules of a legacy list have their tables already.
+		cs.keepExistingTables = true
+	}
+	if err := cs.installSite(ctx, names); err != nil {
+		return err
+	}
+	if hasLegacy {
+		return deleteLegacyModuleList(ctx, conn)
+	}
+	return nil
 }
 
 // installMenu creates the menu_tree table and, with a Drupal root, rebuilds the menu links
@@ -357,115 +393,53 @@ func installMenu(ctx context.Context, conn *db.Connection, src ModuleSource, mod
 	return rebuildMenu(ctx, conn, src.DrupalRoot, modules)
 }
 
-// reinstallMenu is installMenu for the stored module list.
-func reinstallMenu(ctx context.Context, conn *db.Connection, src ModuleSource) error {
-	names, err := storedOrDefault(ctx, conn)
-	if err != nil {
-		return err
-	}
-	modules, err := resolveModules(names, src)
-	if err != nil {
-		return err
-	}
-	return installMenu(ctx, conn, src, modules)
-}
-
-// InstallModule installs the sdk module name (doc 03 §7, reduced to what ban needs): its
-// hook_schema() tables are created and it is added to the module list. On a site with a
-// config table it is added to core.extension and its default configuration installed. Installing an
-// installed module creates its missing tables only. A running site sees the module after
-// a restart.
+// InstallModule is `gopal module install NAME`: module_installer->install([name]), with
+// the modules it depends on. The module is resolved first (compiled in, else a plugin of
+// src.PluginDir), so a module the host cannot load changes nothing. Installing an
+// installed module does nothing. A running site sees the module after a restart.
 func InstallModule(ctx context.Context, conn *db.Connection, name string, src ModuleSource) error {
-	if _, ok := hostModules[name]; ok {
-		return fmt.Errorf("site: %s is part of the host and always installed", name)
-	}
-	info, err := resolveModule(name, src)
-	if err != nil {
-		return err
-	}
-	regs, err := register([]ModuleInfo{info}, nil)
-	if err != nil {
-		return err
-	}
-	if err := createTables(ctx, conn, regs.Schemas); err != nil {
-		return err
-	}
-	names, err := storedOrDefault(ctx, conn)
-	if err != nil {
-		return err
-	}
-	if !slices.Contains(names, name) {
-		names = append(names, name)
-	}
-	if err := setEnabledModules(ctx, conn, names); err != nil {
-		return err
-	}
-	if cs, err := configServicesFor(ctx, conn, src); err != nil {
-		return err
-	} else if cs != nil {
-		if err := cs.installModuleConfig(ctx, name); err != nil {
-			return fmt.Errorf("site: installing the configuration of %s: %w", name, err)
-		}
-	}
-	return reinstallMenu(ctx, conn, src)
-}
-
-// UninstallModule uninstalls the sdk module name: its tables are dropped and it leaves the
-// module list (and core.extension, its configuration removed, on a site with a config
-// table). A plugin's code stays mapped until the process ends (a Go plugin cannot be
-// unloaded); a running site drops the module after a restart.
-func UninstallModule(ctx context.Context, conn *db.Connection, name string, src ModuleSource) error {
-	if _, ok := hostModules[name]; ok {
-		return fmt.Errorf("site: %s is part of the host and cannot be uninstalled", name)
-	}
-	names, err := storedOrDefault(ctx, conn)
-	if err != nil {
-		return err
-	}
-	if !slices.Contains(names, name) {
-		return fmt.Errorf("site: module %s is not installed", name)
-	}
-	info, err := resolveModule(name, src)
-	if err != nil {
-		return err
-	}
-	regs, err := register([]ModuleInfo{info}, nil)
-	if err != nil {
-		return err
-	}
-	for _, schema := range regs.Schemas {
-		exists, err := conn.Schema().TableExists(ctx, schema.Table, true)
-		if err != nil {
+	if _, ok := hostModules[name]; !ok {
+		if _, err := resolveModule(name, src); err != nil {
 			return err
 		}
-		if exists {
-			if _, err := conn.Schema().DropTable(ctx, schema.Table); err != nil {
-				return fmt.Errorf("site: dropping %s: %w", schema.Table, err)
-			}
-		}
 	}
-	if cs, err := configServicesFor(ctx, conn, src); err != nil {
-		return err
-	} else if cs != nil {
-		if err := cs.uninstallModuleConfig(ctx, name); err != nil {
-			return fmt.Errorf("site: removing the configuration of %s: %w", name, err)
-		}
-	}
-	if err := setEnabledModules(ctx, conn, slices.DeleteFunc(names, func(n string) bool { return n == name })); err != nil {
+	cs, err := installedConfigServices(ctx, conn, src)
+	if err != nil {
 		return err
 	}
-	return reinstallMenu(ctx, conn, src)
+	return cs.InstallModules(ctx, []string{name}, true)
 }
 
-func storedOrDefault(ctx context.Context, conn *db.Connection) ([]string, error) {
-	if err := InstallKeyValue(ctx, conn); err != nil {
-		return nil, err
+// UninstallModule is `gopal module uninstall NAME`: module_installer->uninstall([name]),
+// with the installed modules that depend on it. The uninstall validators can refuse
+// (required modules, the database driver's, modules a theme needs, the host's own). A
+// plugin's code stays mapped until the process ends (a Go plugin cannot be unloaded); a
+// running site drops the module after a restart.
+func UninstallModule(ctx context.Context, conn *db.Connection, name string, src ModuleSource) error {
+	cs, err := installedConfigServices(ctx, conn, src)
+	if err != nil {
+		return err
 	}
-	names, ok, err := EnabledModules(ctx, conn)
-	if err != nil || ok {
-		return names, err
+	return cs.UninstallModules(ctx, []string{name}, true)
+}
+
+// InstallTheme is `gopal theme install NAME`: theme_installer->install([name]), with its
+// base themes.
+func InstallTheme(ctx context.Context, conn *db.Connection, name string, src ModuleSource) error {
+	cs, err := installedConfigServices(ctx, conn, src)
+	if err != nil {
+		return err
 	}
-	return defaultModuleList(), nil
+	return cs.InstallThemes(ctx, []string{name}, true)
+}
+
+// UninstallTheme is `gopal theme uninstall NAME`: theme_installer->uninstall([name]).
+func UninstallTheme(ctx context.Context, conn *db.Connection, name string, src ModuleSource) error {
+	cs, err := installedConfigServices(ctx, conn, src)
+	if err != nil {
+		return err
+	}
+	return cs.UninstallThemes(ctx, []string{name})
 }
 
 func createTables(ctx context.Context, conn *db.Connection, schemas []sdk.SchemaDefinition) error {
@@ -513,13 +487,59 @@ func InstallKeyValue(ctx context.Context, conn *db.Connection) error {
 	return conn.Schema().CreateTable(ctx, "key_value", KeyValueSchema())
 }
 
-// EnabledModules is the stored module list, and false when the site has none yet.
+// EnabledModules is the installed modules, in core.extension's order (weight, then name),
+// and false when the site has no module list yet. A site installed before core.extension
+// was the source of truth has its legacy state list until `gopal install` runs again.
 func EnabledModules(ctx context.Context, conn *db.Connection) ([]string, bool, error) {
+	weights, ok, err := storedModuleWeights(ctx, conn)
+	if err != nil || !ok {
+		return nil, ok, err
+	}
+	var names []string
+	for _, k := range weights.Keys() {
+		names = append(names, phparray.ScalarString(k))
+	}
+	return names, true, nil
+}
+
+// storedModuleWeights is core.extension's module list (name => weight), else the legacy
+// state list at weight 0.
+func storedModuleWeights(ctx context.Context, conn *db.Connection) (*phparray.Array, bool, error) {
+	exists, err := conn.Schema().TableExists(ctx, ConfigTable, true)
+	if err != nil {
+		return nil, false, err
+	}
+	if exists {
+		data, err := config.NewDatabaseStorage(conn, ConfigTable, nil, config.DefaultCollection).Read(ctx, "core.extension")
+		if err != nil {
+			return nil, false, err
+		}
+		if data != nil {
+			modules, _ := data.Value("module").(*phparray.Array)
+			return extension.ModuleConfigSort(orEmpty(modules)), true, nil
+		}
+	}
+	names, ok, err := legacyModuleList(ctx, conn)
+	if err != nil || !ok {
+		return nil, false, err
+	}
+	weights := phparray.New()
+	for _, n := range names {
+		weights.Set(n, int64(0))
+	}
+	return extension.ModuleConfigSort(weights), true, nil
+}
+
+// legacyModuleListState is the state key of the module list before core.extension.
+const legacyModuleListState = "gopal.module_list"
+
+// legacyModuleList is the legacy state list, and false when there is none.
+func legacyModuleList(ctx context.Context, conn *db.Connection) ([]string, bool, error) {
 	exists, err := conn.Schema().TableExists(ctx, "key_value", true)
 	if err != nil || !exists {
 		return nil, false, err
 	}
-	st, err := conn.Query(ctx, "SELECT value FROM {key_value} WHERE collection = 'state' AND name = :name", phparray.Of(":name", moduleListState), nil)
+	st, err := conn.Query(ctx, "SELECT value FROM {key_value} WHERE collection = 'state' AND name = :name", phparray.Of(":name", legacyModuleListState), nil)
 	if err != nil {
 		return nil, false, err
 	}
@@ -529,20 +549,30 @@ func EnabledModules(ctx context.Context, conn *db.Connection) ([]string, bool, e
 	}
 	var names []string
 	if err := json.Unmarshal([]byte(phparray.ScalarString(v)), &names); err != nil {
-		return nil, false, fmt.Errorf("site: state %s: %w", moduleListState, err)
+		return nil, false, fmt.Errorf("site: state %s: %w", legacyModuleListState, err)
 	}
 	return names, true, nil
 }
 
-func setEnabledModules(ctx context.Context, conn *db.Connection, names []string) error {
-	names = slices.Clone(names)
-	slices.Sort(names)
-	names = slices.Compact(names)
-	encoded, _ := json.Marshal(names)
-	if _, err := conn.Query(ctx, "DELETE FROM {key_value} WHERE collection = 'state' AND name = :name", phparray.Of(":name", moduleListState), nil); err != nil {
-		return err
-	}
-	_, err := conn.Query(ctx, "INSERT INTO {key_value} (collection, name, value) VALUES ('state', :name, :value)",
-		phparray.Of(":name", moduleListState, ":value", string(encoded)), nil)
+func deleteLegacyModuleList(ctx context.Context, conn *db.Connection) error {
+	_, err := conn.Query(ctx, "DELETE FROM {key_value} WHERE collection = 'state' AND name = :name", phparray.Of(":name", legacyModuleListState), nil)
 	return err
+}
+
+// InstalledThemes is core.extension's theme list.
+func InstalledThemes(ctx context.Context, conn *db.Connection) ([]string, error) {
+	exists, err := conn.Schema().TableExists(ctx, ConfigTable, true)
+	if err != nil || !exists {
+		return nil, err
+	}
+	data, err := config.NewDatabaseStorage(conn, ConfigTable, nil, config.DefaultCollection).Read(ctx, "core.extension")
+	if err != nil || data == nil {
+		return nil, err
+	}
+	themes, _ := data.Value("theme").(*phparray.Array)
+	var names []string
+	for _, k := range orEmpty(themes).Keys() {
+		names = append(names, phparray.ScalarString(k))
+	}
+	return names, nil
 }

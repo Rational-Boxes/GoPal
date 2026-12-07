@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/render"
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/utility"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/config"
 )
@@ -13,11 +14,25 @@ import (
 // ConfigImportSubscriber is Drupal\Core\EventSubscriber\ConfigImportSubscriber: the
 // config.importer.validate listener that checks names, extensions and dependencies.
 //
-// adapt: the module_install.uninstall_validator services are not ported, so uninstalls
-// are not checked by them; the database driver module is not exempt from the required-by
-// check (Gopal's pgsql driver is not a module).
+// UninstallValidators are the module_install.uninstall_validator services and
+// DatabaseDriverModule is the database connection's getProvider() (its module may be
+// required by the modules that stay).
 type ConfigImportSubscriber struct {
-	Extensions config.ExtensionLists
+	Extensions           config.ExtensionLists
+	UninstallValidators  []ModuleUninstallValidator
+	DatabaseDriverModule string
+}
+
+// ModuleUninstallValidator is ModuleUninstallValidatorInterface (core/extension's
+// validators implement it).
+type ModuleUninstallValidator interface {
+	Validate(ctx context.Context, module string) ([]render.Markup, error)
+}
+
+// ConfigImportModuleUninstallValidator is ConfigImportModuleUninstallValidatorInterface: a
+// validator that judges an uninstall against the configuration being imported.
+type ConfigImportModuleUninstallValidator interface {
+	ValidateConfigImport(ctx context.Context, module string, source config.Storage) ([]render.Markup, error)
 }
 
 // Register adds the listener (priority 0).
@@ -137,8 +152,24 @@ func (s *ConfigImportSubscriber) validateModules(ctx context.Context, importer *
 	uninstalls := importer.ExtensionChangelist("module", "uninstall")
 	for _, module := range uninstalls {
 		for _, dependent := range moduleData[module].RequiredBy {
-			if moduleData[dependent].Installed && !slices.Contains(uninstalls, dependent) && dependent != installProfile {
+			if moduleData[dependent].Installed && !slices.Contains(uninstalls, dependent) && dependent != installProfile && dependent != s.DatabaseDriverModule {
 				importer.LogError("Unable to uninstall the " + placeholder(label(moduleData, module)) + " module since the " + placeholder(label(moduleData, dependent)) + " module is installed.")
+			}
+		}
+		// Ensure that modules can be uninstalled.
+		for _, validator := range s.UninstallValidators {
+			var reasons []render.Markup
+			var err error
+			if v, ok := validator.(ConfigImportModuleUninstallValidator); ok {
+				reasons, err = v.ValidateConfigImport(ctx, module, comparer.SourceStorage(config.DefaultCollection))
+			} else {
+				reasons, err = validator.Validate(ctx, module)
+			}
+			if err != nil {
+				return err
+			}
+			for _, reason := range reasons {
+				importer.LogError("Unable to uninstall the " + placeholder(label(moduleData, module)) + " module because: " + reason.String() + ".")
 			}
 		}
 	}

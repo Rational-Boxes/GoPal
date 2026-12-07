@@ -56,14 +56,16 @@ func TestBannedClient(t *testing.T) {
 func TestBanModuleLifecycle(t *testing.T) {
 	ctx := context.Background()
 	conn := pgtest.Open(t)
-	if err := site.Install(ctx, conn); err != nil {
+	root := testkit.DrupalRoot(t)
+	src := site.ModuleSource{DrupalRoot: root}
+	if err := site.InstallWith(ctx, conn, src); err != nil {
 		t.Fatal(err)
 	}
 	names, ok, err := site.EnabledModules(ctx, conn)
 	if err != nil || !ok || !slices.Equal(names, site.DefaultModules) {
 		t.Fatalf("module list %v %v %v, want %v", names, ok, err, site.DefaultModules)
 	}
-	cfg := site.Config{DrupalRoot: testkit.DrupalRoot(t), SiteName: "GoPal reference", HashSalt: "salt", PrivateKey: "key", DB: conn, PublicFiles: t.TempDir(), Performance: &site.Performance{}}
+	cfg := site.Config{DrupalRoot: root, SiteName: "GoPal reference", HashSalt: "salt", PrivateKey: "key", DB: conn, PublicFiles: t.TempDir(), Performance: &site.Performance{}}
 	s, err := site.New(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -77,16 +79,16 @@ func TestBanModuleLifecycle(t *testing.T) {
 		}
 		return exists
 	}
-	if err := site.UninstallModule(ctx, conn, "ban", site.ModuleSource{}); err != nil {
+	if err := site.UninstallModule(ctx, conn, "ban", src); err != nil {
 		t.Fatal(err)
 	}
 	if tableExists() {
 		t.Error("ban_ip is still there after uninstalling")
 	}
-	if err := site.UninstallModule(ctx, conn, "ban", site.ModuleSource{}); err == nil {
+	if err := site.UninstallModule(ctx, conn, "ban", src); err == nil {
 		t.Error("uninstalling twice: no error")
 	}
-	if err := site.UninstallModule(ctx, conn, "user", site.ModuleSource{}); err == nil {
+	if err := site.UninstallModule(ctx, conn, "user", src); err == nil {
 		t.Error("uninstalling a host module: no error")
 	}
 	s, err = site.New(cfg)
@@ -103,7 +105,7 @@ func TestBanModuleLifecycle(t *testing.T) {
 		t.Errorf("/admin/config/people/ban without ban: status %d", status)
 	}
 
-	if err := site.InstallModule(ctx, conn, "ban", site.ModuleSource{}); err != nil {
+	if err := site.InstallModule(ctx, conn, "ban", src); err != nil {
 		t.Fatal(err)
 	}
 	if !tableExists() {

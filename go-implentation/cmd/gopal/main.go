@@ -4,7 +4,9 @@
 //	gopal install [flags]   create the database tables and the administrator account
 //	gopal serve [flags]     serve the site over HTTP
 //	gopal module list|install|uninstall [flags] [NAME]
-//	                        list the enabled modules, install or uninstall an sdk module
+//	                        list the installed modules, install or uninstall a module
+//	gopal theme list|install|uninstall [flags] [NAME]
+//	                        list the installed themes, install or uninstall a theme
 //	gopal config:export|config:import -dir DIR, config:get NAME [KEY],
 //	gopal config:set NAME KEY VALUE
 //	                        configuration synchronisation (config.go)
@@ -60,6 +62,8 @@ func main() {
 		err = serve(os.Args[2:])
 	case "module":
 		err = module(os.Args[2:])
+	case "theme":
+		err = theme(os.Args[2:])
 	case "config:export", "config:import", "config:get", "config:set":
 		err = configCommand(os.Args[1], os.Args[2:], os.Stdout)
 	default:
@@ -72,7 +76,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: gopal version | install [flags] | serve [flags] | module list|install|uninstall [flags] [NAME] | config:export|config:import -dir DIR | config:get NAME [KEY] | config:set NAME KEY VALUE   (gopal <command> -h for flags)")
+	fmt.Fprintln(os.Stderr, "usage: gopal version | install [flags] | serve [flags] | module list|install|uninstall [flags] [NAME] | theme list|install|uninstall [flags] [NAME] | config:export|config:import -dir DIR | config:get NAME [KEY] | config:set NAME KEY VALUE   (gopal <command> -h for flags)")
 	os.Exit(2)
 }
 
@@ -178,13 +182,14 @@ func install(args []string) error {
 			return err
 		}
 	}
-	// The modules' tables: users, sessions and the enabled modules' (ban_ip); existing tables
-	// are kept. A new site enables the compiled-in modules of site.DefaultModules.
+	// The host's tables, the config table, core's default configuration, and the modules
+	// (a new site gets the compiled-in modules of site.DefaultModules) and Claro through
+	// module_installer and theme_installer; core.extension lists them. A site installed
+	// already keeps its extensions.
 	if err := site.InstallWith(ctx, conn, o.moduleSource()); err != nil {
 		return err
 	}
-	// The config table and the default configuration of core, the enabled modules and
-	// Claro, with the site's name and mail in system.site.
+	// The site's UUID, name and mail in system.site.
 	siteMail, err := getState(ctx, conn, "gopal.site_mail")
 	if err != nil {
 		return err
@@ -334,7 +339,58 @@ func module(args []string) error {
 		if err := site.UninstallModule(ctx, conn, name, o.moduleSource()); err != nil {
 			return err
 		}
-		fmt.Printf("Module %s is uninstalled and its tables are dropped. Restart `gopal serve` to unload it.\n", name)
+		fmt.Printf("Module %s is uninstalled, its configuration and tables removed. Restart `gopal serve` to unload it.\n", name)
+	default:
+		usage()
+	}
+	return nil
+}
+
+// theme is `gopal theme list|install|uninstall [flags] [NAME]`: theme_installer on the
+// site's database. Gopal renders Claro whatever themes are installed.
+func theme(args []string) error {
+	if len(args) < 1 {
+		usage()
+	}
+	op, args := args[0], args[1:]
+	var name string
+	if len(args) > 0 && len(args[0]) > 0 && args[0][0] != '-' {
+		name, args = args[0], args[1:]
+	}
+	fs := flag.NewFlagSet("theme "+op, flag.ExitOnError)
+	o := commonFlags(fs)
+	_ = fs.Parse(args)
+	if name == "" && fs.NArg() > 0 {
+		name = fs.Arg(0)
+	}
+	if (op == "install" || op == "uninstall") && name == "" {
+		usage()
+	}
+	ctx := context.Background()
+	conn, err := o.connect(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	switch op {
+	case "list":
+		names, err := site.InstalledThemes(ctx, conn)
+		if err != nil {
+			return err
+		}
+		for _, n := range names {
+			fmt.Println(n)
+		}
+	case "install":
+		if err := site.InstallTheme(ctx, conn, name, o.moduleSource()); err != nil {
+			return err
+		}
+		fmt.Printf("Theme %s is installed.\n", name)
+	case "uninstall":
+		if err := site.UninstallTheme(ctx, conn, name, o.moduleSource()); err != nil {
+			return err
+		}
+		fmt.Printf("Theme %s is uninstalled and its configuration removed.\n", name)
 	default:
 		usage()
 	}
