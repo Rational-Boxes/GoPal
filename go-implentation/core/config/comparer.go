@@ -72,8 +72,8 @@ type StorageComparer struct {
 // NewStorageComparer is `new StorageComparer($source_storage, $target_storage)`. Both are
 // switched to the default collection. Reads are cached in memory for the comparer's life.
 //
-// PHP leaves a FileStorage source uncached; Gopal has no FileStorage yet, so the source is
-// always cached.
+// PHP leaves a FileStorage source uncached, relying on FileStorage's own file cache; Gopal's
+// FileStorage has no file cache, so the source is always cached here.
 func NewStorageComparer(source, target Storage) *StorageComparer {
 	if source.CollectionName() != DefaultCollection {
 		source = source.CreateCollection(DefaultCollection)

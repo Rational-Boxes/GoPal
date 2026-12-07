@@ -95,6 +95,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Everything else goes through the site's middlewares to the kernel (serve).
+	s.resetCacheTags()
 	s.handler.ServeHTTP(w, r)
 }
 

@@ -6,11 +6,12 @@ package kernel_test
 
 import (
 	"fmt"
+	"testing"
+
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/schema"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
-	"testing"
 )
 
 // TypedConfigTest_setUp ports:

@@ -5,15 +5,16 @@
 package kernel_test
 
 import (
+	"os"
+	"path/filepath"
+	"testing"
+
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/configtest"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/schema"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/typeddata"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/validation"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
-	"os"
-	"path/filepath"
-	"testing"
 )
 
 // ConfigSchemaTest_setUp ports:

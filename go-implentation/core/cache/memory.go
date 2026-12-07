@@ -4,11 +4,16 @@ import (
 	"context"
 	"slices"
 	"sync"
+
+	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 )
 
 // MemoryBackend is Drupal\Core\Cache\MemoryBackend: a bin kept in memory, timed by the
-// request time. Data is stored as given, not copied (PHP serializes it): callers must not
-// change a value after storing it or one they got back.
+// request time. PHP serializes the data on set() and unserializes it on get(), so neither
+// the stored value nor the one returned shares state with the other: Gopal deep-copies the
+// containers of the data (*phparray.Array, map[string]any, []any, []string) on both sides.
+// Other values (pointers to structs, for example) are stored as given; callers must not
+// change them after storing them or after getting them back.
 type MemoryBackend struct {
 	time  RequestTimer
 	mu    sync.Mutex
@@ -29,6 +34,7 @@ func NewMemoryBackend(time RequestTimer) *MemoryBackend {
 func (b *MemoryBackend) prepare(it *Item, allowInvalid bool) *Item {
 	p := *it
 	p.Tags = slices.Clone(it.Tags)
+	p.Data = copyValue(it.Data)
 	p.Valid = p.Expire == Permanent || p.Expire >= b.time.RequestTime()
 	if !allowInvalid && !p.Valid {
 		return nil
@@ -68,7 +74,7 @@ func (b *MemoryBackend) GetMultiple(_ context.Context, cids []string, allowInval
 func (b *MemoryBackend) Set(_ context.Context, cid string, data any, expire int64, tags []string) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.cache[cid] = &Item{CID: cid, Data: data, Created: float64(b.time.RequestTime()), Expire: expire, Tags: sortedUnique(tags)}
+	b.cache[cid] = &Item{CID: cid, Data: copyValue(data), Created: float64(b.time.RequestTime()), Expire: expire, Tags: sortedUnique(tags)}
 	return nil
 }
 
@@ -172,4 +178,52 @@ func (b *MemoryBackend) Reset() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.cache = map[string]*Item{}
+}
+
+// copyValue is serialize() then unserialize() for the containers of cache data: a deep copy
+// of *phparray.Array, map[string]any, []any and []string; any other value is returned as is.
+func copyValue(v any) any {
+	switch x := v.(type) {
+	case *phparray.Array:
+		if x == nil {
+			return x
+		}
+		out := x.Copy() // copies nested arrays, keeping the next free index
+		copyArrayMembers(out)
+		return out
+	case map[string]any:
+		if x == nil {
+			return x
+		}
+		out := make(map[string]any, len(x))
+		for k, val := range x {
+			out[k] = copyValue(val)
+		}
+		return out
+	case []any:
+		if x == nil {
+			return x
+		}
+		out := make([]any, len(x))
+		for i, val := range x {
+			out[i] = copyValue(val)
+		}
+		return out
+	case []string:
+		return slices.Clone(x)
+	}
+	return v
+}
+
+// copyArrayMembers replaces the maps and slices in a (freshly copied) array, at any depth,
+// with copies.
+func copyArrayMembers(a *phparray.Array) {
+	for k, val := range a.All() {
+		switch x := val.(type) {
+		case *phparray.Array:
+			copyArrayMembers(x)
+		case map[string]any, []any, []string:
+			a.Set(k, copyValue(x))
+		}
+	}
 }

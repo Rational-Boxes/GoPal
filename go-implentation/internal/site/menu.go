@@ -25,19 +25,13 @@ import (
 // The menu link system (Drupal\Core\Menu): static links of the enabled modules'
 // *.links.menu.yml in the menu_tree table, and the administrative pages built from them.
 //
-// Deviations: the cache.menu bin is a memory backend (one per site, it also invalidates the
-// tags); core.menu.static_menu_link_overrides lives in a memory config storage, so overrides
+// Deviations: core.menu.static_menu_link_overrides lives in a memory config storage, so overrides
 // do not survive a restart (nothing in Gopal writes them yet). The tree is rebuilt when the
 // site starts, which is when Gopal builds its router (Drupal rebuilds the menu links on
 // RoutingEvents::FINISHED), and by Install and InstallModule/UninstallModule.
 
 // MenuTreeTable is the menu tree storage's table.
 const MenuTreeTable = "menu_tree"
-
-// menuClock is the cache bin's request time.
-type menuClock struct{}
-
-func (menuClock) RequestTime() int64 { return time.Now().Unix() }
 
 // menuModules are the modules as menu link discovery sees them.
 func menuModules(modules []ModuleInfo) []menu.Module {
@@ -48,22 +42,20 @@ func menuModules(modules []ModuleInfo) []menu.Module {
 	return out
 }
 
-// newMenuLinkManager is plugin.manager.menu.link over the menu_tree table of conn.
-func newMenuLinkManager(conn *db.Connection, menuCache *cache.MemoryBackend, root fs.FS, modules []ModuleInfo) (*menu.MenuTreeStorage, *menu.MenuLinkManager) {
-	var invalidator cache.TagsInvalidator
-	var bin cache.Backend
-	if menuCache != nil {
-		invalidator, bin = menuCache, menuCache
-	}
+// newMenuLinkManager is plugin.manager.menu.link over the menu_tree table of conn, with the
+// cache.menu bin and cache_tags.invalidator (either may be nil).
+func newMenuLinkManager(conn *db.Connection, bin cache.Backend, invalidator cache.TagsInvalidator, root fs.FS, modules []ModuleInfo) (*menu.MenuTreeStorage, *menu.MenuLinkManager) {
 	storage := menu.NewMenuTreeStorage(conn, bin, invalidator, MenuTreeTable, phparray.New())
 	overrides := menu.NewStaticMenuLinkOverrides(menu.FactoryAdapter{Factory: config.NewFactory(config.Deps{Storage: config.NewMemoryStorage("")})})
 	return storage, menu.NewMenuLinkManager(storage, overrides, root, menuModules(modules))
 }
 
 // rebuildMenu creates the menu_tree table when it is missing and rebuilds the static menu
-// links of modules (MenuLinkManager::rebuild()) from drupalRoot's *.links.menu.yml.
+// links of modules (MenuLinkManager::rebuild()) from drupalRoot's *.links.menu.yml. The
+// cache tags of the menus are invalidated in the cachetags table, so the cache.menu bin
+// of a running site sees the change.
 func rebuildMenu(ctx context.Context, conn *db.Connection, drupalRoot string, modules []ModuleInfo) error {
-	storage, manager := newMenuLinkManager(conn, nil, os.DirFS(drupalRoot), modules)
+	storage, manager := newMenuLinkManager(conn, nil, newSiteCaches(conn).invalidator, os.DirFS(drupalRoot), modules)
 	if err := storage.EnsureTableExists(ctx); err != nil {
 		return err
 	}
@@ -75,8 +67,9 @@ func (s *Site) buildMenu(ctx context.Context) error {
 	if s.cfg.DB == nil {
 		return nil
 	}
-	s.menuCache = cache.NewMemoryBackend(menuClock{})
-	s.MenuTree, s.MenuLinks = newMenuLinkManager(s.cfg.DB, s.menuCache, s.root, s.modules)
+	s.buildCaches()
+	s.menuCache = s.caches.bin("menu")
+	s.MenuTree, s.MenuLinks = newMenuLinkManager(s.cfg.DB, s.menuCache, s.caches.invalidator, s.root, s.modules)
 	if err := s.MenuTree.EnsureTableExists(ctx); err != nil {
 		return err
 	}

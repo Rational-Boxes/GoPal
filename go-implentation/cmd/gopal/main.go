@@ -5,6 +5,9 @@
 //	gopal serve [flags]     serve the site over HTTP
 //	gopal module list|install|uninstall [flags] [NAME]
 //	                        list the enabled modules, install or uninstall an sdk module
+//	gopal config:export|config:import -dir DIR, config:get NAME [KEY],
+//	gopal config:set NAME KEY VALUE
+//	                        configuration synchronisation (config.go)
 //
 // They take the database flags (-db-host, -db-port, -db-name, -db-user, -db-password, or the
 // GOPAL_DB_* environment variables) and -drupal-root, the Drupal 11 checkout whose
@@ -15,6 +18,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -56,6 +60,8 @@ func main() {
 		err = serve(os.Args[2:])
 	case "module":
 		err = module(os.Args[2:])
+	case "config:export", "config:import", "config:get", "config:set":
+		err = configCommand(os.Args[1], os.Args[2:], os.Stdout)
 	default:
 		usage()
 	}
@@ -66,7 +72,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: gopal version | install [flags] | serve [flags] | module list|install|uninstall [flags] [NAME]   (gopal <command> -h for flags)")
+	fmt.Fprintln(os.Stderr, "usage: gopal version | install [flags] | serve [flags] | module list|install|uninstall [flags] [NAME] | config:export|config:import -dir DIR | config:get NAME [KEY] | config:set NAME KEY VALUE   (gopal <command> -h for flags)")
 	os.Exit(2)
 }
 
@@ -177,6 +183,15 @@ func install(args []string) error {
 	if err := site.InstallWith(ctx, conn, o.moduleSource()); err != nil {
 		return err
 	}
+	// The config table and the default configuration of core, the enabled modules and
+	// Claro, with the site's name and mail in system.site.
+	siteMail, err := getState(ctx, conn, "gopal.site_mail")
+	if err != nil {
+		return err
+	}
+	if err := site.InstallConfig(ctx, conn, o.moduleSource(), o.siteName, siteMail); err != nil {
+		return err
+	}
 	users := &user.DBStorage{DB: conn}
 	if existing, err := users.LoadByName(ctx, *adminName); err != nil {
 		return err
@@ -237,6 +252,12 @@ func serve(args []string) error {
 	siteMail, err := getState(ctx, conn, "gopal.site_mail")
 	if err != nil {
 		return err
+	}
+	// system.site, when the site has configuration (`gopal config:set system.site name …`).
+	if n, m, err := siteInformation(ctx, conn, o); err != nil {
+		return err
+	} else {
+		name, siteMail = cmp.Or(n, name), cmp.Or(m, siteMail)
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	s, err := site.New(site.Config{
@@ -318,4 +339,17 @@ func module(args []string) error {
 		usage()
 	}
 	return nil
+}
+
+// siteInformation is system.site's name and mail from the config table ("" without one).
+func siteInformation(ctx context.Context, conn *db.Connection, o *options) (name, mail string, err error) {
+	exists, err := conn.Schema().TableExists(ctx, site.ConfigTable, true)
+	if err != nil || !exists {
+		return "", "", err
+	}
+	data, err := site.NewConfigServices(conn, o.moduleSource()).Active.Read(ctx, "system.site")
+	if err != nil || data == nil {
+		return "", "", err
+	}
+	return phparray.ScalarString(data.Value("name")), phparray.ScalarString(data.Value("mail")), nil
 }

@@ -351,7 +351,7 @@ func InstallWith(ctx context.Context, conn *db.Connection, src ModuleSource) err
 // of modules (what Drupal's module installer gets from the router rebuild).
 func installMenu(ctx context.Context, conn *db.Connection, src ModuleSource, modules []ModuleInfo) error {
 	if src.DrupalRoot == "" {
-		storage, _ := newMenuLinkManager(conn, nil, nil, nil)
+		storage, _ := newMenuLinkManager(conn, nil, nil, nil, nil)
 		return storage.EnsureTableExists(ctx)
 	}
 	return rebuildMenu(ctx, conn, src.DrupalRoot, modules)
@@ -371,7 +371,8 @@ func reinstallMenu(ctx context.Context, conn *db.Connection, src ModuleSource) e
 }
 
 // InstallModule installs the sdk module name (doc 03 §7, reduced to what ban needs): its
-// hook_schema() tables are created and it is added to the module list. Installing an
+// hook_schema() tables are created and it is added to the module list. On a site with a
+// config table it is added to core.extension and its default configuration installed. Installing an
 // installed module creates its missing tables only. A running site sees the module after
 // a restart.
 func InstallModule(ctx context.Context, conn *db.Connection, name string, src ModuleSource) error {
@@ -399,11 +400,19 @@ func InstallModule(ctx context.Context, conn *db.Connection, name string, src Mo
 	if err := setEnabledModules(ctx, conn, names); err != nil {
 		return err
 	}
+	if cs, err := configServicesFor(ctx, conn, src); err != nil {
+		return err
+	} else if cs != nil {
+		if err := cs.installModuleConfig(ctx, name); err != nil {
+			return fmt.Errorf("site: installing the configuration of %s: %w", name, err)
+		}
+	}
 	return reinstallMenu(ctx, conn, src)
 }
 
 // UninstallModule uninstalls the sdk module name: its tables are dropped and it leaves the
-// module list. A plugin's code stays mapped until the process ends (a Go plugin cannot be
+// module list (and core.extension, its configuration removed, on a site with a config
+// table). A plugin's code stays mapped until the process ends (a Go plugin cannot be
 // unloaded); a running site drops the module after a restart.
 func UninstallModule(ctx context.Context, conn *db.Connection, name string, src ModuleSource) error {
 	if _, ok := hostModules[name]; ok {
@@ -433,6 +442,13 @@ func UninstallModule(ctx context.Context, conn *db.Connection, name string, src 
 			if _, err := conn.Schema().DropTable(ctx, schema.Table); err != nil {
 				return fmt.Errorf("site: dropping %s: %w", schema.Table, err)
 			}
+		}
+	}
+	if cs, err := configServicesFor(ctx, conn, src); err != nil {
+		return err
+	} else if cs != nil {
+		if err := cs.uninstallModuleConfig(ctx, name); err != nil {
+			return fmt.Errorf("site: removing the configuration of %s: %w", name, err)
 		}
 	}
 	if err := setEnabledModules(ctx, conn, slices.DeleteFunc(names, func(n string) bool { return n == name })); err != nil {

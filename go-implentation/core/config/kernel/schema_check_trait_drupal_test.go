@@ -5,10 +5,11 @@
 package kernel_test
 
 import (
+	"testing"
+
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
 	"github.com/Rational-Boxes/GoPal/go-implentation/core/config/schema"
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit/assert"
-	"testing"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/testkit"
 )

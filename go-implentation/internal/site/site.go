@@ -144,8 +144,10 @@ type Site struct {
 	MenuLinks        *menu.MenuLinkManager
 	MenuLinkTree     *menu.MenuLinkTree
 	SystemController *system.SystemController
-	menuCache        *cache.MemoryBackend
-	adminPreprocess  *system.AdminPreprocess
+	menuCache        cache.Backend
+	// caches are the cache services (cache.go).
+	caches          *siteCaches
+	adminPreprocess *system.AdminPreprocess
 }
 
 // New builds the site.
