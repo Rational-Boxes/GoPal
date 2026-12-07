@@ -59,24 +59,25 @@ type ContentEntityBase struct {
 
 	cthis ContentEntityInterface
 
-	values                         *phparray.Array
-	fields                         map[string]map[string]field.FieldItemListInterface
-	fieldDefinitions               *phparray.Array
-	languages                      map[string]*language.Language
-	langcodeKey                    string
-	defaultLangcodeKey             string
-	revisionTranslationAffectedKey string
-	activeLangcode                 string
-	defaultLangcode                string
-	translations                   map[string]*translationData
-	translationOrder               []string
-	entityKeys                     map[string]any
-	translatableEntityKeys         map[string]map[string]any
-	newRevision                    bool
-	isDefaultRevision              bool
-	loadedRevisionID               any
-	validated                      bool
-	validationRequired             bool
+	values                              *phparray.Array
+	fields                              map[string]map[string]field.FieldItemListInterface
+	fieldDefinitions                    *phparray.Array
+	languages                           map[string]*language.Language
+	langcodeKey                         string
+	defaultLangcodeKey                  string
+	revisionTranslationAffectedKey      string
+	activeLangcode                      string
+	defaultLangcode                     string
+	translations                        map[string]*translationData
+	translationOrder                    []string
+	entityKeys                          map[string]any
+	translatableEntityKeys              map[string]map[string]any
+	newRevision                         bool
+	isDefaultRevision                   bool
+	loadedRevisionID                    any
+	validated                           bool
+	validationRequired                  bool
+	revisionTranslationAffectedEnforced bool
 }
 
 // InitContent is ContentEntityBase::__construct($values, $entity_type, $bundle,
@@ -535,7 +536,7 @@ func (c *ContentEntityBase) setDefaultLangcode() {
 		}
 	}
 	if c.defaultLangcode == "" {
-		if c.langcodeKey != "" && c.HasField(c.langcodeKey) && c.languageManager() != nil {
+		if c.langcodeKey != "" && c.HasField(c.langcodeKey) && c.languageManager() != nil && c.languageManager().DefaultLanguage() != nil {
 			c.defaultLangcode = c.languageManager().DefaultLanguage().ID()
 		} else {
 			c.defaultLangcode = language.LangcodeNotSpecified

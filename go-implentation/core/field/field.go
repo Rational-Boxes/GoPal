@@ -2,6 +2,7 @@ package field
 
 import (
 	"errors"
+	"fmt"
 	"sync"
 
 	"github.com/Rational-Boxes/GoPal/go-implentation/component/phparray"
@@ -28,11 +29,25 @@ func (e *fieldError) Is(target error) bool { return target == e.kind }
 
 func errorf(kind error, msg string) error { return &fieldError{kind: kind, msg: msg} }
 
+// Errorf returns an error of the kind (ErrField, ErrLogic, ErrInvalidArgument) with a
+// formatted message.
+func Errorf(kind error, format string, args ...any) error {
+	return &fieldError{kind: kind, msg: fmt.Sprintf(format, args...)}
+}
+
 // Class names of the field API.
 const (
 	ClassFieldItemBase = `Drupal\Core\Field\FieldItemBase`
 	ClassFieldItemList = `Drupal\Core\Field\FieldItemList`
 	ClassBooleanItem   = `Drupal\Core\Field\Plugin\Field\FieldType\BooleanItem`
+	// InterfaceFieldItem and InterfaceFieldItemList are the interfaces field item and
+	// item list classes implement (for typeddata.IsA).
+	InterfaceFieldItem     = `Drupal\Core\Field\FieldItemInterface`
+	InterfaceFieldItemList = `Drupal\Core\Field\FieldItemListInterface`
+	// InterfaceOptionsProvider is OptionsProviderInterface.
+	InterfaceOptionsProvider = typeddata.InterfaceOptionsProvider
+	// InterfaceFieldDefinition is FieldDefinitionInterface.
+	InterfaceFieldDefinition = `Drupal\Core\Field\FieldDefinitionInterface`
 )
 
 // FieldableEntity is what field definitions need from a FieldableEntityInterface (default
@@ -118,6 +133,20 @@ type Class struct {
 	Schema func(storage FieldStorageDefinitionInterface) *phparray.Array
 	// ProcessDefaultValue is FieldItemListInterface::processDefaultValue().
 	ProcessDefaultValue func(defaultValue *phparray.Array, entity FieldableEntity, definition FieldDefinitionInterface) *phparray.Array
+	// DefaultStorageSettings is FieldItemInterface::defaultStorageSettings().
+	DefaultStorageSettings func() *phparray.Array
+	// DefaultFieldSettings is FieldItemInterface::defaultFieldSettings().
+	DefaultFieldSettings func() *phparray.Array
+	// StorageSettingsSummary is FieldItemInterface::storageSettingsSummary().
+	StorageSettingsSummary func(storage FieldStorageDefinitionInterface) []any
+	// FieldSettingsSummary is FieldItemInterface::fieldSettingsSummary().
+	FieldSettingsSummary func(definition FieldDefinitionInterface) []any
+	// GenerateSampleValue is FieldItemInterface::generateSampleValue(): nil is PHP's NULL
+	// (FieldItemBase generates nothing).
+	GenerateSampleValue func(definition FieldDefinitionInterface) (*phparray.Array, error)
+	// PreconfiguredOptions is PreconfiguredFieldUiOptionsInterface::getPreconfiguredOptions();
+	// nil for classes that do not implement the interface.
+	PreconfiguredOptions func() *phparray.Array
 }
 
 var (
@@ -162,18 +191,41 @@ func LookupClass(name string) *Class {
 		if out.ProcessDefaultValue == nil {
 			out.ProcessDefaultValue = p.ProcessDefaultValue
 		}
+		if out.DefaultStorageSettings == nil {
+			out.DefaultStorageSettings = p.DefaultStorageSettings
+		}
+		if out.DefaultFieldSettings == nil {
+			out.DefaultFieldSettings = p.DefaultFieldSettings
+		}
+		if out.StorageSettingsSummary == nil {
+			out.StorageSettingsSummary = p.StorageSettingsSummary
+		}
+		if out.FieldSettingsSummary == nil {
+			out.FieldSettingsSummary = p.FieldSettingsSummary
+		}
+		if out.GenerateSampleValue == nil {
+			out.GenerateSampleValue = p.GenerateSampleValue
+		}
+		if out.PreconfiguredOptions == nil {
+			out.PreconfiguredOptions = p.PreconfiguredOptions
+		}
 	}
 	return &out
 }
 
 func init() {
 	RegisterClass(Class{Name: ClassFieldItemBase,
-		MainPropertyName:    func() string { return "value" },
-		PropertyDefinitions: func(FieldStorageDefinitionInterface) *phparray.Array { return phparray.New() },
-		Schema:              func(FieldStorageDefinitionInterface) *phparray.Array { return phparray.New() },
+		MainPropertyName:       func() string { return "value" },
+		PropertyDefinitions:    func(FieldStorageDefinitionInterface) *phparray.Array { return phparray.New() },
+		Schema:                 func(FieldStorageDefinitionInterface) *phparray.Array { return phparray.New() },
+		DefaultStorageSettings: func() *phparray.Array { return phparray.New() },
+		DefaultFieldSettings:   func() *phparray.Array { return phparray.New() },
+		StorageSettingsSummary: func(FieldStorageDefinitionInterface) []any { return []any{} },
+		FieldSettingsSummary:   func(FieldDefinitionInterface) []any { return []any{} },
+		GenerateSampleValue:    func(FieldDefinitionInterface) (*phparray.Array, error) { return nil, nil },
 	})
-	// BooleanItem's propertyDefinitions() and schema() need the typed data API; only its
-	// inherited mainPropertyName() is registered so far.
+	// BooleanItem itself is registered by core/field/fieldtype; this stand-in keeps the
+	// inherited static methods available to code that does not import it.
 	RegisterClass(Class{Name: ClassBooleanItem, Parent: ClassFieldItemBase})
 	RegisterClass(Class{Name: ClassFieldItemList,
 		ProcessDefaultValue: func(v *phparray.Array, _ FieldableEntity, _ FieldDefinitionInterface) *phparray.Array { return v },

@@ -211,6 +211,13 @@ github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestRequiredModul
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestThemeExtensionListTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension.TestThemeHandlerTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/extension/requirement.TestRequirementSeverityTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/field.TestFieldFilteredMarkupTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/field.TestFieldInputValueNormalizerTraitTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/field.TestFieldItemListTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/field.TestFieldTypePluginManagerTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/field.TestPluginSettingsBaseTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/field.TestStringItemTest: passing
+github.com/Rational-Boxes/GoPal/go-implentation/core/field.TestUriItemTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/flood.TestMemoryBackendTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/form.TestConfigFormBaseTraitTest: passing
 github.com/Rational-Boxes/GoPal/go-implentation/core/form.TestConfigTargetTest: passing

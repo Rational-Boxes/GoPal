@@ -206,7 +206,7 @@ func (m *TypedDataManager) PropertyInstance(object TypedDataInterface, propertyN
 	rootDefinition := object.Root().DataDefinition()
 	// If the root object is a list, look at the data type and the settings of its item
 	// definition.
-	if l, ok := rootDefinition.(*ListDataDefinition); ok {
+	if l, ok := rootDefinition.(ListDataDefinitionInterface); ok && l.ItemDefinition() != nil {
 		rootDefinition = l.ItemDefinition()
 	}
 	parts := []string{rootDefinition.DataType()}
